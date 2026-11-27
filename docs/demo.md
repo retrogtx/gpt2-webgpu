@@ -25,6 +25,8 @@ The page is one screen, laid out for 1280 x 720 and scaled with the window, so a
 
 The page changes its text and numbers 10 times a second and the chart 5 times, not on every frame, and everything that moves (the switch thumbs, the gauge bar, the ring on a step, the camera) moves by `transform` or `opacity` alone. The gauge bar eases only in the 2.5 seconds after a switch; easing every small change kept Chrome compositing 60 frames a second. See "The page competes with the model" below.
 
+Two small things in the text card. An accepted draft token that is white space alone is not tinted: tinted indentation reads as a block, not as tokens. And while a pass takes 150 ms or longer, a thin line sweeps across the top of the text for as long as the last pass took, so a wait reads as the model working ([below](#the-page-stays-smooth-while-the-model-is-slow)).
+
 ## The tour
 
 One button plays the whole story on the real page. It uses the same code path a click does: it sets the prompt and the sampling settings, presses Generate, and calls the same function the switches call. Escape or "Stop the tour" stops it and leaves the switches where they are. Manual use is unchanged while it is not playing.
@@ -32,21 +34,25 @@ One button plays the whole story on the real page. It uses the same code path a 
 | Beat | What happens | What it runs |
 | --- | --- | --- |
 | Title card | "A language model, running in this browser tab." | Nothing yet. |
-| The naive baseline | The text crawls. The camera goes to the number. | The 413-token prompt of `scripts/record-prompt.txt`, temperature 1.0, top-k 40, a fresh continuation every 600 tokens. This one generation runs through step 4. |
-| Step 1 | The camera goes close on the step, a pointer presses "Cache keys and values" and "Last-position logits only", then the camera goes to the number. | |
-| Step 2 | `blocked` for the prompt, `split` for each new token. | |
-| Step 3 | Fast layernorm and attention. | |
-| Why it stops here | The camera goes to the gauge. No switch. | |
-| Step 4 | `fp16`, then `int8-mixed`. The narration's figures show tokens/sec rising while GB/s falls. | |
-| Step 5, text that repeats | A new generation; speculative decoding is switched on three seconds in. | The benchmark's `code` workload: getters and setters, decoded greedily, which GPT-2 small goes on writing for as long as it is left to. |
-| Step 5, prose | A new generation with speculative decoding still on. | The first prompt again, seed 7. |
+| The naive baseline | The whole page, then the text and the number alone, lit, while the text crawls and a line sweeps across the text card once per token. | The 413-token prompt of `scripts/record-prompt.txt`, temperature 1.0, top-k 40, a fresh continuation every 600 tokens. This one generation runs through step 4. |
+| Step 1 | The whole page stays in frame with the text and the number lit. The step is lifted, a pointer presses "Cache keys and values" and "Last-position logits only", and the text takes off in view. | |
+| Step 2 | The same shot for `blocked` and `split`, then the camera goes close on the number and the gauge, with everything else hidden. | |
+| Step 3 | Fast layernorm and attention, then the close shot again. | |
+| Why it stops here | The close shot holds on the gauge. No switch. | |
+| Step 4 | `fp16`, then `int8-mixed`. In the close shot the bar falls while the number rises: the bar keeps a pale trace of where it stood, and the line under it reads "247 MB of weights read per token, was 494". | |
+| Step 5, text that repeats | A new generation; speculative decoding is switched on three seconds in, with the text in frame as the tint appears. | The benchmark's `code` workload: getters and setters, decoded greedily, which GPT-2 small goes on writing for as long as it is left to. |
+| Step 5, prose | A new generation with speculative decoding still on: the whole page, every step on. | The first prompt again, seed 7. |
 | End card | The baseline and the last step's tokens/sec, their ratio, the rate on the repeating text, and the conditions in small print. | Nothing. |
 
-![The camera close on step 1 as the tour's pointer presses the KV cache switch, with the text streaming above it](demo/demo-switch.png)
+![The naive baseline: the text and the number lit, the rest dimmed, and the line that sweeps across the text card once per token](demo/demo-baseline.png)
 
-![The camera on the number after the switch: tokens per second, the faster tag, and the before and after figures beside the narration](demo/demo-number.png)
+![Step 1: the whole page in frame, the KV cache step lifted, the tour's pointer on its second switch](demo/demo-switch.png)
 
-![The gauge beat: the camera on the memory bandwidth gauge](demo/demo-gauge.png)
+![After the switch: the text streaming, tokens per second with the faster tag, and the before and after figures beside the narration](demo/demo-number.png)
+
+![The gauge beat: the camera close on the number and the memory bandwidth gauge](demo/demo-gauge.png)
+
+![Step 4 at int8-mixed: the pale part of the bar is where it stood at fp32, and the line under it says what a token reads now and read before](demo/demo-precision.png)
 
 ![Speculative decoding on code: accepted drafts tinted in the text, and the speculative figures under the number](demo/demo-speculative-code.png)
 
@@ -56,6 +62,8 @@ Three things in it are worth knowing:
 
 - **Every number is measured while it plays.** The tour keeps the median tokens/sec of each step and the end card is built from them. Nothing on the card is typed in. The machine's name, memory, and power state cannot be read by a page, so `pnpm record` reads them (`sysctl`, `system_profiler`, `pmset`) and passes them in the `conditions` query parameter; without it the card names the GPU adapter and the browser only. A recording made with a load average of 4 or more says so on the card.
 - **Two presses can share one before and after.** Step 1 presses two switches a second apart. The figures beside the narration compare with the rate before the first of them, not the half second between the two.
+- **Nothing is cropped at the edge of a shot.** There are three shots: the whole page, the whole page with the text and the number lit, and a close shot on the number and the gauge at 2.1 times. The close shot hides the rest of the page instead of dimming it, so no slice of the text card is left at the frame's edge. A switch is flipped in the whole-page shot: the step is drawn 1.3 times larger and the other steps fade.
+- **The end card is clean until the pointer moves.** "Back to the demo" appears when the pointer moves over the card or the button takes focus; Escape closes the card too.
 - **The camera is the page.** It is a CSS `transform` on the part of the page under the narration, the spotlight is `opacity`, and the pointer is an element the tour moves. Measured in a visible window with everything on: 222 and 245 tokens/sec wide, 225 and 244 zoomed, 236 and 239 dimmed, 241 and 242 with both (two rounds, 5 seconds each, on a loaded machine; `docs/demo/page-old-new.log`). The chart is drawn at 1.6 times the screen's pixels so it stays sharp when the camera is close.
 
 ## The look, and why
@@ -116,21 +124,47 @@ The whole-token figure depends on the token rate, and so on the context length. 
 
 ## What the recordings measured
 
-**The preview recording of the tour** (`docs/demo/demo-run.json`; 2026-11-27, Chrome 158.0.8127.37 in a visible window, the page at 1280 x 720 at 1.5 device pixels per pixel, captured at 1920 x 1080). It was made with the machine in a poor state for measuring: on battery, Low Power Mode on; recorded while other jobs kept this Mac's CPU busy (load average 17), so every number here is lower than on a quiet machine. It shows the page and the story; its rates are not the project's results.
+**The recording of the tour** (`docs/demo/demo-run.json`; 2026-11-27, 92.8 seconds, Chrome 158.0.8127.37 in a visible window, the page at 1280 x 720 at 1.5 device pixels per pixel, captured at 1920 x 1080). MacBook Pro, Apple M4 Pro, 16-core GPU, 24 GB, on AC power with Low Power Mode off, but with six CPU jobs from other work running on the machine (load average 10), which the end card says. Its int8-mixed rate is 49% under the first page's quiet-machine recording, so it shows the page and the story; its rates are not the project's results.
 
-| Step | Median tokens/sec in the preview | The first page's recording, quiet machine on AC |
+| Step | Median tokens/sec in this recording | The first page's recording, quiet machine on AC |
 | --- | ---: | ---: |
-| naive baseline | 1.2 | 3.1 |
-| KV cache and last-position logits | 26.7 | 34.7 |
-| blocked and split matmuls | 52.7 | 80.0 |
-| fast layernorm and attention | 93.0 | 224.3 |
-| fp16 weights | 117 | 290.8 |
-| int8-mixed weights | 120 | 313.0 |
-| code, speculative decoding off | 135 | 324 (sampled code) |
-| code, speculative decoding on | 364 | 858 (sampled code) |
-| prose, speculative decoding on | 130 | 324.1 |
+| naive baseline | 1.6 | 3.1 |
+| KV cache and last-position logits | 32.4 | 34.7 |
+| blocked and split matmuls | 68.7 | 80.0 |
+| fast layernorm and attention | 133 | 224.3 |
+| fp16 weights | 153 | 290.8 |
+| int8-mixed weights | 160 | 313.0 |
+| code, speculative decoding off | 185 | 324 (sampled code) |
+| code, speculative decoding on | 583 | 858 (sampled code) |
+| prose, speculative decoding on | 171 | 324.1 |
 
-On the prose the preview's own comparison read 0.96x against one token per pass, at 1.01 tokens per pass. `pnpm record` on a quiet machine on AC power replaces the preview; the end card then carries that run's numbers.
+On the prose the recording's own comparison read 0.82x against one token per pass, at 1.00 tokens per pass. A headless run of the same tour a few minutes earlier, with two of those jobs running instead of six, read 2.6, 34, 75, 210, 245, 251, then 256 and 712 on code and 267 on prose.
+
+### The page stays smooth while the model is slow
+
+The first recording of the tour looked like a broken video for its first 20 seconds. Counting the frames that differ from the one before (ffmpeg's `mpdecimate`), it showed 3.0 distinct frames a second in the baseline beat and 8.3 in step 1, against 15 to 18 in every later beat.
+
+What stalled was the page, not the recorder. A pass is one command buffer, and without the cache it runs every row of the text through every layer: about a second of GPU work on that machine. Until it finished the browser could not draw. The page's own animation frames came 5 a second with pauses of 0.8 to 0.9 seconds, and an element animated by the compositor alone reached the capture 3 to 5 times a second, so neither the pointer nor the camera could move.
+
+The page now hands a slow pass over many rows to the GPU six kernels at a time and waits for each piece (`kernelsPerSubmit`, [below](#engine-changes-behind-the-page)). One kernel at a time is no smoother, and forty at a time is visibly worse. One pause per token is left, of about a quarter of a second on that machine: the logits of every row are one kernel, and a kernel cannot be interrupted. The tour starts its moves just after a token for that reason.
+
+| Distinct frames per second, of the video's 30 | First recording | This recording |
+| --- | ---: | ---: |
+| title card (still by design) | 4.2 | 4.7 |
+| naive baseline | 3.0 | 20.2 |
+| step 1, KV cache | 8.3 | 15.9 |
+| step 2, matmul kernels | 16.6 | 18.4 |
+| step 3, layernorm and attention | 17.8 | 18.6 |
+| the gauge (close shot) | 12.5 | 11.2 |
+| step 4, smaller weights | 18.0 | 18.2 |
+| step 5 on code | 16.0 | 16.0 |
+| step 5 on prose | 15.2 | 15.3 |
+
+By 10-second window the first recording had 40 and 54 distinct frames in its first two windows and 144 to 182 after; this one has 132 and 184, then 147 to 193. The page updates its numbers 10 times a second and its chart 5, so a close shot with no text in it tops out near 11; streaming text and the sweeping line account for the rest.
+
+**What it costs.** With the option off and on in turn, six pairs of nine-token runs on the 413-token prompt in a visible window gave medians of 2.44 and 2.39 tokens/sec for the naive baseline: 2%. Under heavier load earlier the same day, five kernels at a time cost 11% (1.65 against 1.47, three pairs). The page drawing at all is most of that: the waits themselves are about a millisecond each. Fast passes are not split (a pass under 150 ms goes whole, since splitting an all-kernels prefill took it from 66 ms to 164 ms when every kernel was its own piece), and one-row passes never are. The switch is "Keep the page drawing during slow passes" under Details; the tour always uses it, and the baseline rate on its end card is the rate with it on.
+
+**The recorder checks its own take.** `pnpm record` prints the table above for the take it just made, writes it to `demo-run.json`, and fails the take when a beat with the model running shows less than half the typical beat's distinct frames.
 
 **The redesign did not slow the page.** The old page (commit `f1bb852`) and the new one were run in turn, headless and in a visible window, twice, with everything on at int8-mixed: 10 seconds of the benchmark's code prompt and prose prompt at temperature 0.8, speculative decoding off and on. AC power, Low Power Mode off, but with other jobs loading the CPU, so the level is about 30% under the quiet-machine level and only the comparison counts.
 
@@ -196,8 +230,10 @@ Holding pipelines and precisions resident was not quite enough for live switchin
 - **`generate` reads `engine.options` before every token** and refills the cache with one prefill when the cache it has no longer applies. It gained `slideTo` (what to keep when the context is full) and `profileEvery` (GPU timestamps on one decode pass in N, starting with the first after a change of options; the second half is in commit `d9538fd`).
 - **`src/engine/bandwidth.ts`** holds the two byte counts and the two peaks, so the page and the Benchmark page compute from one place.
 
+- **`kernelsPerSubmit`, added for the tour** (commit `d0da92c`). A pass can be submitted a few kernels at a time, waiting for each piece, so the browser can draw during a slow one. The kernels, their order, and their buffers are the same. `generate` passes it on for passes over more than one row and reads it before every pass. No benchmark and no other comparison path sets it.
+
 No kernel changed in the demo stage. Stage 5 later changed `softmax_parallel` and added `extend(..., { everyRow })` and `rollback`; see [stage5.md](stage5.md).
 
 ## Checking that switching is safe
 
-`pnpm compare` ends with two checks ([correctness](correctness.md)): a greedy fp32 run with nine switches at fixed token positions produces the same 64 tokens as the plain greedy run and as PyTorch, and a run that changes precision every 16 tokens matches, stretch by stretch, a fresh run at that precision from the same text.
+`pnpm compare` ends with two checks ([correctness](correctness.md)): a greedy fp32 run with nine switches at fixed token positions produces the same 64 tokens as the plain greedy run and as PyTorch, and a run that changes precision every 16 tokens matches, stretch by stretch, a fresh run at that precision from the same text. A third check covers split passes: a 131-token pass submitted six kernels at a time, and one at a time, gives the same 50,257 logits bit for bit as the pass submitted whole, for the naive baseline without the cache and for a cache prefill with every kernel at fp32 and at int8-mixed.

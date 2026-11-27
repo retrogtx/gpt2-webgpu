@@ -1,64 +1,116 @@
 {
  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
- "recordedAt": "2026-11-27T12:40:48.460Z",
- "conditions": "Apple M4 Pro, 16-core GPU, 24 GB · on battery, Low Power Mode on · recorded while other jobs kept this Mac's CPU busy (load average 17), so every number here is lower than on a quiet machine",
+ "recordedAt": "2026-11-27T13:23:10.226Z",
+ "conditions": "Apple M4 Pro, 16-core GPU, 24 GB · on AC power, Low Power Mode off · recorded while other jobs kept this Mac's CPU busy (load average 10), so every number here is lower than on a quiet machine",
  "viewport": {
   "width": 1280,
   "height": 720
  },
  "tokensPerSecond": {
-  "baseline": 1.1735023176588693,
-  "kvCache": 26.68034889687019,
-  "matmul": 52.722295450181484,
-  "others": 93.02325581395348,
-  "fp16": 117.03643394790315,
-  "mixed": 119.98500185331335,
-  "codeOff": 135.42193026781203,
-  "codeOn": 363.96821989336235,
-  "prose": 129.8569544423333,
-  "prosePerPass": 1.0078125,
-  "proseSpeedup": 0.9574638787884854
+  "baseline": 1.6301247045715748,
+  "kvCache": 32.36573278276017,
+  "matmul": 68.72852233842593,
+  "others": 133.15847875564992,
+  "fp16": 152.97906601887348,
+  "mixed": 159.53150242710373,
+  "codeOff": 185.2597664249404,
+  "codeOn": 582.6150171501616,
+  "prose": 171.0261569416499,
+  "prosePerPass": 1.00390625,
+  "proseSpeedup": 0.8189157520608316
  },
  "beats": [
   {
    "beat": "title",
-   "at": 0.003
+   "at": 0.002
   },
   {
    "beat": "baseline",
-   "at": 4.476
+   "at": 4.473
   },
   {
    "beat": "kv-cache",
-   "at": 13.41
+   "at": 12.483
   },
   {
    "beat": "matmul",
-   "at": 22.89
+   "at": 21.397
   },
   {
    "beat": "others",
-   "at": 31.567
+   "at": 30.049
   },
   {
    "beat": "gauge",
-   "at": 38.59
+   "at": 36.944
   },
   {
    "beat": "precision",
-   "at": 44.813
+   "at": 42.589
   },
   {
    "beat": "speculative-code",
-   "at": 59.145
+   "at": 57.281
   },
   {
    "beat": "speculative-prose",
-   "at": 74.468
+   "at": 72.436
   },
   {
    "beat": "end",
-   "at": 81.264
+   "at": 79.759
+  }
+ ],
+ "smoothness": [
+  {
+   "beat": "title",
+   "seconds": 4.47,
+   "distinctPerSecond": 4.7
+  },
+  {
+   "beat": "baseline",
+   "seconds": 8.01,
+   "distinctPerSecond": 20.2
+  },
+  {
+   "beat": "kv-cache",
+   "seconds": 8.91,
+   "distinctPerSecond": 15.9
+  },
+  {
+   "beat": "matmul",
+   "seconds": 8.65,
+   "distinctPerSecond": 18.4
+  },
+  {
+   "beat": "others",
+   "seconds": 6.9,
+   "distinctPerSecond": 18.6
+  },
+  {
+   "beat": "gauge",
+   "seconds": 5.64,
+   "distinctPerSecond": 11
+  },
+  {
+   "beat": "precision",
+   "seconds": 14.69,
+   "distinctPerSecond": 18.3
+  },
+  {
+   "beat": "speculative-code",
+   "seconds": 15.16,
+   "distinctPerSecond": 16
+  },
+  {
+   "beat": "speculative-prose",
+   "seconds": 7.32,
+   "distinctPerSecond": 15.3
+  },
+  {
+   "beat": "end",
+   "seconds": 12.6,
+   "distinctPerSecond": 2
   }
  ]
 }
