@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/pages/style.css" />
+    <title>GPT-2 on WebGPU: naive engine</title>
+  </head>
+  <body>
+    <nav><a href="/">Generate</a><a href="/compare.html">Compare with PyTorch</a><a href="/bench.html">Benchmark</a></nav>
+    <h1>GPT-2 small on WebGPU: naive engine</h1>
+    <p class="muted">124M parameters, 12 layers, running on this machine's GPU through hand-written WGSL compute shaders. Baseline build: one invocation per matmul output element, fp32, no KV cache, so every new token reruns the whole sequence.</p>
+    <div id="gpu"></div>
+    <p id="status">Checking for WebGPU…</p>
+
+    <textarea id="prompt" rows="3" spellcheck="false">Hello, I'm a language model,</textarea>
+    <div class="controls">
+      <label>New tokens <input id="max-tokens" type="number" min="1" max="1000" value="64" /></label>
+      <label>Temperature (0 = greedy) <input id="temperature" type="number" min="0" max="5" step="0.1" value="0.8" /></label>
+      <label>Top-k (0 = off) <input id="top-k" type="number" min="0" max="50257" value="40" /></label>
+      <label>Seed <input id="seed" type="number" min="0" value="1" /></label>
+      <label>Logits computed for
+        <select id="logits">
+          <option value="all">every position (baseline)</option>
+          <option value="last">last position only</option>
+        </select>
+      </label>
+      <button id="generate" disabled>Generate</button>
+      <button id="stop" disabled>Stop</button>
+    </div>
+
+    <div class="readout">
+      <div><strong id="rate">–</strong><span>tokens/sec, this run so far</span></div>
+      <div><strong id="last-ms">–</strong><span>ms for the last token</span></div>
+      <div><strong id="count">–</strong><span>tokens generated</span></div>
+      <div><strong id="seq-len">–</strong><span>sequence length</span></div>
+    </div>
+    <div id="output"><span class="muted">Generated text appears here.</span></div>
+    <p class="muted">Tokens/sec is tokens generated divided by wall-clock time since Generate was pressed. A token counts once its logits have been read back from the GPU and it has been sampled, so the time covers finished work only.</p>
+    <script type="module" src="/src/pages/main.ts"></script>
+  </body>
+</html>

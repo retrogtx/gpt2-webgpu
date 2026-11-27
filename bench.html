@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/pages/style.css" />
+    <title>GPT-2 WebGPU: benchmark</title>
+  </head>
+  <body>
+    <nav><a href="/">Generate</a><a href="/compare.html">Compare with PyTorch</a><a href="/bench.html">Benchmark</a></nav>
+    <h1>Baseline benchmark</h1>
+    <p class="muted">Greedy generation from the fixed 8-token prompt. Query parameters: <code>tokens</code> (default 256), <code>runs</code> (default 3), <code>logits</code> (<code>all</code> or <code>last</code>). Run it from the command line with <code>pnpm bench</code>.</p>
+    <p id="status">Starting…</p>
+    <div id="out"></div>
+    <script type="module" src="/src/pages/bench.ts"></script>
+  </body>
+</html>

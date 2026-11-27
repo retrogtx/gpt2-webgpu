@@ -10,6 +10,13 @@ import type { GpuReport } from "../src/gpu/device.ts";
 export const root = join(import.meta.dirname, "..");
 export const headed = process.argv.includes("--headed");
 
+export interface PageOptions {
+  viewport?: { width: number; height: number };
+  deviceScaleFactor?: number;
+  /** Forces a visible window regardless of --headed. */
+  headed?: boolean;
+}
+
 export function describeGpu(gpu: GpuReport): string {
   const a = gpu.adapter;
   return `${a.vendor} / ${a.architecture}${a.device ? ` / ${a.device}` : ""}${a.description ? ` / ${a.description}` : ""}${a.isFallbackAdapter ? " (SOFTWARE FALLBACK)" : ""}`;
@@ -22,22 +29,19 @@ export function assertRealGpu(gpu: GpuReport): void {
   }
 }
 
-export async function withPage<T>(path: string, run: (page: Page) => Promise<T>, options: { video?: string; viewport?: { width: number; height: number } } = {}): Promise<T> {
+export async function withPage<T>(path: string, run: (page: Page) => Promise<T>, options: PageOptions = {}): Promise<T> {
   const server = await createServer({ root, logLevel: "warn", server: { open: false } });
   await server.listen();
   const url = server.resolvedUrls!.local[0];
-  const browser = await chromium.launch({ channel: "chrome", headless: !headed, args: ["--enable-unsafe-webgpu", "--enable-features=WebGPU"] });
+  const browser = await chromium.launch({ channel: "chrome", headless: !(options.headed ?? headed), args: ["--enable-unsafe-webgpu", "--enable-features=WebGPU"] });
   try {
-    const context = await browser.newContext({
-      viewport: options.viewport ?? { width: 1280, height: 900 },
-      recordVideo: options.video ? { dir: options.video, size: options.viewport ?? { width: 1280, height: 900 } } : undefined,
-    });
+    const context = await browser.newContext({ viewport: options.viewport ?? { width: 1280, height: 900 }, deviceScaleFactor: options.deviceScaleFactor ?? 1 });
     const page = await context.newPage();
     page.on("console", (message) => {
       if (message.type() === "error" || process.argv.includes("--verbose")) console.error(`[page ${message.type()}] ${message.text()}`);
     });
     page.on("pageerror", (error) => console.error(`[page error] ${error.message}`));
-    console.error(`Chrome ${browser.version()} (${headed ? "headed" : "headless"}) -> ${url}${path}`);
+    console.error(`Chrome ${browser.version()} (${(options.headed ?? headed) ? "headed" : "headless"}) -> ${url}${path}`);
     await page.goto(new URL(path, url).href);
     const result = await run(page);
     await context.close();

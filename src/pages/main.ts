@@ -1,0 +1,84 @@
+import { Engine, type EngineOptions } from "../engine/engine.ts";
+import { generate } from "../engine/generate.ts";
+import { requestGpu, WebGpuUnavailable } from "../gpu/device.ts";
+import { loadModel } from "../model/gpt2.ts";
+import { decode, encode, END_OF_TEXT } from "../tokenizer.ts";
+import { escapeHtml, gpuPanel } from "./gpu-panel.ts";
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const status = $<HTMLParagraphElement>("status");
+const output = $<HTMLDivElement>("output");
+const generateButton = $<HTMLButtonElement>("generate");
+const stopButton = $<HTMLButtonElement>("stop");
+const number = (id: string) => Number($<HTMLInputElement>(id).value);
+
+function fail(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  status.className = "error";
+  status.textContent = error instanceof WebGpuUnavailable ? `WebGPU is not available. ${message}` : message;
+  console.error(error);
+}
+
+async function main() {
+  const { device, report } = await requestGpu();
+  $("gpu").innerHTML = gpuPanel(report);
+  device.lost.then((info) => fail(new Error(`The GPU device was lost: ${info.message}`)));
+  device.addEventListener("uncapturederror", (event) => fail(new Error(event.error.message)));
+
+  const weights = await loadModel(device, undefined, (received, total) => {
+    status.textContent = `Loading weights: ${(received / 1e6).toFixed(0)} of ${(total / 1e6).toFixed(0)} MB`;
+  });
+  const options = (): EngineOptions => ({ matmul: "naive", logits: $<HTMLSelectElement>("logits").value as EngineOptions["logits"] });
+  const engine = await Engine.create(device, weights, options());
+  status.textContent = `Ready. ${(weights.bytes / 1e6).toFixed(0)} MB of fp32 weights on the GPU.`;
+  generateButton.disabled = false;
+
+  let abort: AbortController | null = null;
+  stopButton.addEventListener("click", () => abort?.abort());
+  generateButton.addEventListener("click", async () => {
+    const promptText = $<HTMLTextAreaElement>("prompt").value;
+    const prompt = encode(promptText);
+    if (prompt.length === 0) return fail(new Error("Type a prompt first."));
+    if (prompt.length >= engine.maxTokens) return fail(new Error(`The prompt is ${prompt.length} tokens; the model holds ${engine.maxTokens}.`));
+    abort = new AbortController();
+    generateButton.disabled = true;
+    stopButton.disabled = false;
+    status.className = "";
+    try {
+      await engine.setOptions(options());
+      status.textContent = `Generating from a ${prompt.length}-token prompt…`;
+      output.innerHTML = `<span class="muted">${escapeHtml(promptText)}</span><span id="generated"></span>`;
+      const generated = $<HTMLSpanElement>("generated");
+      const ids: number[] = [];
+      const start = performance.now();
+      const run = generate(engine, prompt, {
+        maxNewTokens: number("max-tokens"),
+        temperature: number("temperature"),
+        topK: number("top-k"),
+        seed: number("seed"),
+        stopAtEndOfText: true,
+        signal: abort.signal,
+      });
+      for await (const token of run) {
+        ids.push(token.id);
+        // Decoding the whole continuation each time keeps characters that span several tokens intact.
+        // The end-of-text token stops the run; it is counted but not shown.
+        generated.textContent = decode(ids.filter((id) => id !== END_OF_TEXT));
+        const seconds = (performance.now() - start) / 1000;
+        $("rate").textContent = (ids.length / seconds).toFixed(2);
+        $("last-ms").textContent = token.ms.toFixed(0);
+        $("count").textContent = String(ids.length);
+        $("seq-len").textContent = String(token.seqLen + 1);
+      }
+      const seconds = (performance.now() - start) / 1000;
+      status.textContent = `${abort.signal.aborted ? "Stopped" : "Done"}: ${ids.length} tokens in ${seconds.toFixed(2)} s (${(ids.length / seconds).toFixed(2)} tokens/sec).`;
+    } catch (error) {
+      fail(error);
+    } finally {
+      generateButton.disabled = false;
+      stopButton.disabled = true;
+    }
+  });
+}
+
+main().catch(fail);

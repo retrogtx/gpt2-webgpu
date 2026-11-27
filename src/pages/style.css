@@ -1,0 +1,24 @@
+:root { color-scheme: light dark; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; }
+body { max-width: 1040px; margin: 2rem auto; padding: 0 1rem; line-height: 1.45; }
+h1 { font-size: 1.4rem; }
+h2 { font-size: 1.05rem; margin-top: 1.6rem; }
+table { border-collapse: collapse; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+th, td { padding: 0.15rem 0.6rem; text-align: right; border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+th:first-child, td:first-child { text-align: left; }
+code, pre, td, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.ok { color: #1a7f37; }
+.bad { color: #cf222e; font-weight: 600; }
+.muted { opacity: 0.65; }
+.error { border: 1px solid #cf222e; color: #cf222e; padding: 0.8rem 1rem; border-radius: 6px; white-space: pre-wrap; }
+nav a { margin-right: 1rem; }
+textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 0.5rem; }
+.controls { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; align-items: end; margin: 0.8rem 0; }
+.controls label { display: flex; flex-direction: column; font-size: 0.8rem; gap: 0.2rem; }
+.controls input, .controls select { font: inherit; width: 7rem; padding: 0.2rem 0.3rem; }
+.controls select { width: auto; }
+button { font: inherit; padding: 0.4rem 1rem; }
+#output { white-space: pre-wrap; min-height: 9rem; padding: 0.8rem 1rem; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 6px; font-size: 0.95rem; }
+.readout { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin: 0.8rem 0; font-variant-numeric: tabular-nums; }
+.readout div { display: flex; flex-direction: column; }
+.readout strong { font-size: 1.5rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.readout span { font-size: 0.75rem; opacity: 0.65; }

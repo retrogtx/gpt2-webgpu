@@ -4,15 +4,21 @@
 //   pnpm compare --headed   visible Chrome window
 //   pnpm compare --all      print every tensor instead of a per-block summary
 //   pnpm compare --json f   also write the full report to file f
+//   pnpm compare --screenshot f.png   also save a full-page screenshot of the comparison page
 //   pnpm compare --inject eps   run with a wrong layernorm epsilon; succeeds only if the comparison catches it
 import { writeFileSync } from "node:fs";
 import type { CompareReport } from "../src/pages/compare.ts";
 import { assertRealGpu, describeGpu, pageResult, withPage } from "./chrome.ts";
 
 const showAll = process.argv.includes("--all");
+const screenshotAt = process.argv.indexOf("--screenshot");
 const injectAt = process.argv.indexOf("--inject");
 const inject = injectAt === -1 ? null : process.argv[injectAt + 1];
-const report = await withPage(`compare.html${inject ? `?inject=${inject}` : ""}`, (page) => pageResult<CompareReport>(page, "__compare", 300_000));
+const report = await withPage(`compare.html${inject ? `?inject=${inject}` : ""}`, async (page) => {
+  const result = await pageResult<CompareReport>(page, "__compare", 300_000);
+  if (screenshotAt !== -1) await page.screenshot({ path: process.argv[screenshotAt + 1], fullPage: true });
+  return result;
+});
 const jsonAt = process.argv.indexOf("--json");
 if (jsonAt !== -1) writeFileSync(process.argv[jsonAt + 1], JSON.stringify(report, null, 1));
 const sci = (v: number) => (Number.isFinite(v) ? v.toExponential(2) : String(v)).padStart(9);
