@@ -35,9 +35,11 @@ export interface CompareReport {
   cached: { label: string; result: PromptResult }[];
   greedyCached: GreedyResult;
   /**
-   * Every matmul kernel other than the naive one, selected for both many rows and one row:
-   * the full pass and the cached path (a short prefill, then one-token decode steps) on both
-   * prompts, and greedy generation with the cache.
+   * Every matmul kernel other than the naive one, selected for both many rows and one row,
+   * then the fast layernorm and attention kernels, alone and with the fastest
+   * matmul kernels. Each: the full pass, a cached prefill of the whole prompt, and a short
+   * prefill followed by one-token decode steps, on both prompts, and greedy generation with
+   * the cache.
    */
   kernels: { name: string; passes: { label: string; result: PromptResult }[]; greedy: GreedyResult }[];
   /** Sampling with a fixed seed, cache off against cache on. */
@@ -112,7 +114,7 @@ async function run(): Promise<CompareReport> {
   const cachedSteps = async (prompt: (typeof manifest.prompts)[number]) => {
     const ids = prompt.token_ids;
     const prefillLength = prompt.name === "short" ? 3 : 5;
-    say("KV cache (matmul " + engine.options.matmul + " / " + engine.options.matvec + '), "' + prompt.name + '": prefill of ' + prefillLength + ", then " + (ids.length - prefillLength) + " decode steps…");
+    say("KV cache (matmul " + engine.options.matmul + " / " + engine.options.matvec + ", others " + engine.options.others + '), "' + prompt.name + '": prefill of ' + prefillLength + ", then " + (ids.length - prefillLength) + " decode steps…");
     engine.reset();
     const steps: { start: number; trace: Map<string, TracedTensor> }[] = [{ start: 0, trace: (await engine.extend(ids.slice(0, prefillLength), { trace: true })).trace! }];
     for (let t = prefillLength; t < ids.length; t++) steps.push({ start: t, trace: (await engine.extend([ids[t]], { trace: true })).trace! });
@@ -157,18 +159,27 @@ async function run(): Promise<CompareReport> {
   const greedy = await greedyRun(BASELINE_OPTIONS);
   const greedyCached = await greedyRun({ ...BASELINE_OPTIONS, logits: "last", kvCache: true });
 
+  const variants: { name: string; options: EngineOptions }[] = [
+    ...(Object.keys(MATMUL_KERNELS) as MatmulName[]).filter((kernel) => kernel !== "naive").map((name) => ({ name, options: { ...BASELINE_OPTIONS, matmul: name, matvec: name } })),
+    { name: "fast", options: { ...BASELINE_OPTIONS, others: "fast" } },
+    { name: "blocked/split+fast", options: { ...BASELINE_OPTIONS, matmul: "blocked", matvec: "split", others: "fast" } },
+  ];
   const kernels: CompareReport["kernels"] = [];
-  for (const name of (Object.keys(MATMUL_KERNELS) as MatmulName[]).filter((kernel) => kernel !== "naive")) {
-    const options: EngineOptions = { ...BASELINE_OPTIONS, matmul: name, matvec: name };
+  for (const { name, options } of variants) {
     await engine.setOptions(options);
     const passes: CompareReport["kernels"][number]["passes"] = [];
     for (const prompt of manifest.prompts) {
-      say("Matmul kernel " + name + ', "' + prompt.name + '": full forward pass…');
+      const reference = await loadReferenceTensors(prompt);
+      say("Kernels " + name + ', "' + prompt.name + '": full forward pass…');
       const { trace } = await engine.forward(prompt.token_ids, { trace: true });
-      passes.push({ label: prompt.name + ": full forward pass", result: comparePrompt(prompt, await loadReferenceTensors(prompt), trace!) });
+      passes.push({ label: prompt.name + ": full forward pass", result: comparePrompt(prompt, reference, trace!) });
+      say("Kernels " + name + ', "' + prompt.name + '": prefill of the whole prompt with the KV cache…');
+      engine.reset();
+      const prefill = await engine.extend(prompt.token_ids, { trace: true });
+      passes.push({ label: prompt.name + ": prefill of all " + prompt.token_ids.length + " tokens with the cache", result: comparePrompt(prompt, reference, prefill.trace!) });
       passes.push(await cachedSteps(prompt));
     }
-    say("Matmul kernel " + name + ": greedy generation with the KV cache…");
+    say("Kernels " + name + ": greedy generation with the KV cache…");
     kernels.push({ name, passes, greedy: await greedyRun({ ...options, logits: "last", kvCache: true }) });
   }
 
@@ -224,8 +235,8 @@ function render(report: CompareReport) {
     <span class="muted">(smallest top-1/top-2 logit gap in the reference: ${report.greedy.smallestReferenceMargin.toFixed(4)})</span></p>`;
   html += `<p>KV cache, greedy: ${report.greedyCached.matched} of ${report.greedyCached.tokens} tokens match PyTorch ${mark(report.greedyCached.divergence === null)}.
     KV cache, sampling (temperature ${report.sampled.temperature}, top-k ${report.sampled.topK}, seed ${report.sampled.seed}): ${report.sampled.matched} of ${report.sampled.tokens} tokens identical with the cache off and on ${mark(report.sampled.matched === report.sampled.tokens)}.</p>`;
-  html += "<h2>Other matmul kernels: " + mark(report.kernels.every((k) => k.passes.every((p) => p.result.pass) && k.greedy.divergence === null)) + "</h2>";
-  html += "<p>Each kernel is selected for both many rows and one row, and compared with the same reference and the same tolerance.</p>";
+  html += "<h2>Other kernels: " + mark(report.kernels.every((k) => k.passes.every((p) => p.result.pass) && k.greedy.divergence === null)) + "</h2>";
+  html += "<p>Each matmul kernel is selected for both many rows and one row. <em>fast</em> is the fast layernorm and attention kernels with the naive matmul, and <em>blocked/split+fast</em> is everything on. All are compared with the same reference and the same tolerance.</p>";
   html += "<table><tr><th>kernel</th><th>pass</th><th>tensors within tolerance</th><th>worst tensor</th><th>% of its tolerance</th><th>top-1, top-5</th><th>argmax</th><th></th></tr>";
   for (const kernel of report.kernels) {
     for (const { label, result: p } of kernel.passes) {

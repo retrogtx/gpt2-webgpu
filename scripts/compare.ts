@@ -56,13 +56,14 @@ console.log(`  ${JSON.stringify(g.text)}`);
 const gc = report.greedyCached;
 console.log(`\nKV cache, greedy: ${gc.matched}/${gc.tokens} tokens match PyTorch`);
 if (gc.divergence) console.log(`  DIVERGED at step ${gc.divergence.step}: expected ${gc.divergence.expected}, got ${gc.divergence.got}; reference gap there ${gc.divergence.referenceMargin.toFixed(5)}`);
-console.log("\nOther matmul kernels, each selected for both many rows and one row, same reference and tolerance:");
-console.log("  " + "kernel".padEnd(17) + " " + "pass".padEnd(52) + " " + "tensors".padStart(8) + " " + "worst tensor".padEnd(16) + " " + "% of tol".padStart(8) + "  top-1/5  argmax");
+console.log("\nOther kernels, same reference and tolerance. A matmul kernel's name means it is selected for both many rows and one row;");
+console.log("fast is the fast layernorm and attention kernels with the naive matmul; blocked/split+fast is everything on:");
+console.log("  " + "kernels".padEnd(22) + " " + "pass".padEnd(52) + " " + "tensors".padStart(8) + " " + "worst tensor".padEnd(16) + " " + "% of tol".padStart(8) + "  top-1/5  argmax");
 for (const kernel of report.kernels) {
   for (const { label, result: p } of kernel.passes) {
-    console.log("  " + kernel.name.padEnd(17) + " " + label.padEnd(52) + " " + (p.rows.filter((r) => r.pass).length + "/" + p.rows.length).padStart(8) + " " + p.worst.name.padEnd(16) + " " + (p.worst.ratioToTolerance * 100).toFixed(1).padStart(8) + "  " + (p.top1.match && p.top5.match ? "match" : "MISMATCH").padEnd(8) + " " + p.argmaxMatches + "/" + p.tokens + "  " + (p.pass ? "PASS" : "FAIL" + (p.firstFailure ? " first at " + p.firstFailure : "")));
+    console.log("  " + kernel.name.padEnd(22) + " " + label.padEnd(52) + " " + (p.rows.filter((r) => r.pass).length + "/" + p.rows.length).padStart(8) + " " + p.worst.name.padEnd(16) + " " + (p.worst.ratioToTolerance * 100).toFixed(1).padStart(8) + "  " + (p.top1.match && p.top5.match ? "match" : "MISMATCH").padEnd(8) + " " + p.argmaxMatches + "/" + p.tokens + "  " + (p.pass ? "PASS" : "FAIL" + (p.firstFailure ? " first at " + p.firstFailure : "")));
   }
-  console.log("  " + kernel.name.padEnd(17) + " greedy with the KV cache: " + kernel.greedy.matched + "/" + kernel.greedy.tokens + " tokens match PyTorch" + (kernel.greedy.divergence ? "  DIVERGED at step " + kernel.greedy.divergence.step : ""));
+  console.log("  " + kernel.name.padEnd(22) + " greedy with the KV cache: " + kernel.greedy.matched + "/" + kernel.greedy.tokens + " tokens match PyTorch" + (kernel.greedy.divergence ? "  DIVERGED at step " + kernel.greedy.divergence.step : ""));
 }
 const s = report.sampled;
 console.log(`KV cache, sampling (temperature ${s.temperature}, top-k ${s.topK}, seed ${s.seed}): ${s.matched}/${s.tokens} tokens identical with the cache off and on`);

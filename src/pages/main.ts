@@ -35,6 +35,7 @@ async function main() {
   const options = (): EngineOptions => ({
     matmul: $<HTMLSelectElement>("matmul").value as MatmulName,
     matvec: $<HTMLSelectElement>("matvec").value as MatmulName,
+    others: $<HTMLInputElement>("others").checked ? "fast" : "naive",
     logits: $<HTMLSelectElement>("logits").value as EngineOptions["logits"],
     kvCache: $<HTMLInputElement>("kv-cache").checked,
   });
@@ -100,7 +101,7 @@ async function main() {
       const used = engine.options;
       const item = document.createElement("li");
       const copies = engine.transposedBytes ? " (+" + (engine.transposedBytes / 1e6).toFixed(0) + " MB transposed weights)" : "";
-      item.textContent = "prefill " + prefillMs.toFixed(0) + " ms (" + prompt.length + " tokens, matmul " + used.matmul + ") | decode " + decodeRate.toFixed(2) + " tokens/sec (" + (ids.length - 1) + " tokens, matmul " + (used.kvCache ? used.matvec : used.matmul) + copies + ") | KV cache " + (used.kvCache ? "ON" : "off") + ", logits " + used.logits;
+      item.textContent = "prefill " + prefillMs.toFixed(0) + " ms (" + prompt.length + " tokens, matmul " + used.matmul + ") | decode " + decodeRate.toFixed(2) + " tokens/sec (" + (ids.length - 1) + " tokens, matmul " + (used.kvCache ? used.matvec : used.matmul) + copies + ") | KV cache " + (used.kvCache ? "ON" : "off") + ", logits " + used.logits + ", layernorm and attention " + used.others;
       $("history").append(item);
     } catch (error) {
       fail(error);

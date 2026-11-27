@@ -2,13 +2,18 @@ import type { Gpt2Weights } from "../model/gpt2.ts";
 import addWgsl from "./kernels/add.wgsl?raw";
 import attentionMixWgsl from "./kernels/attention_mix.wgsl?raw";
 import attentionMixCachedWgsl from "./kernels/attention_mix_cached.wgsl?raw";
+import attentionMixBlockedWgsl from "./kernels/attention_mix_blocked.wgsl?raw";
+import attentionMixSplitWgsl from "./kernels/attention_mix_split.wgsl?raw";
 import attentionScoresWgsl from "./kernels/attention_scores.wgsl?raw";
+import attentionScoresBlockedWgsl from "./kernels/attention_scores_blocked.wgsl?raw";
 import attentionScoresCachedWgsl from "./kernels/attention_scores_cached.wgsl?raw";
 import embeddingWgsl from "./kernels/embedding.wgsl?raw";
 import geluWgsl from "./kernels/gelu.wgsl?raw";
 import kvAppendWgsl from "./kernels/kv_append.wgsl?raw";
 import layernormWgsl from "./kernels/layernorm.wgsl?raw";
+import layernormParallelWgsl from "./kernels/layernorm_parallel.wgsl?raw";
 import softmaxWgsl from "./kernels/softmax.wgsl?raw";
+import softmaxParallelWgsl from "./kernels/softmax_parallel.wgsl?raw";
 import transposeWgsl from "./kernels/transpose.wgsl?raw";
 import { MATMUL_KERNELS, type MatmulKernel, type MatmulName } from "./matmul.ts";
 
@@ -22,6 +27,14 @@ export interface EngineOptions {
   /** The matmul kernel for passes over exactly one row: a decode step with the KV cache. */
   matvec: MatmulName;
   /**
+   * The kernels that are not matmuls: layernorm and attention's scores, softmax, and mix.
+   * "naive": one invocation walks a whole row (layernorm, softmax) or every position (mix),
+   * and scores are one invocation per element. "fast": a workgroup shares each row of
+   * layernorm and softmax; the mix is shared the same way for one row and blocked like the
+   * blocked matmul for many; scores are blocked for many rows.
+   */
+  others: "naive" | "fast";
+  /**
    * "all" computes logits for every row a pass processes, as a plain forward pass does.
    * "last" computes them only for the final row, the only one generation reads.
    */
@@ -33,7 +46,7 @@ export interface EngineOptions {
   kvCache: boolean;
 }
 
-export const BASELINE_OPTIONS: EngineOptions = { matmul: "naive", matvec: "naive", logits: "all", kvCache: false };
+export const BASELINE_OPTIONS: EngineOptions = { matmul: "naive", matvec: "naive", others: "naive", logits: "all", kvCache: false };
 
 export interface TracedTensor {
   shape: number[];
@@ -70,6 +83,7 @@ export interface ForwardResult {
 const GRID = 8; // 2D kernels: one invocation per output element
 const ROWS = 64; // one invocation per row
 const FLAT = 256; // elementwise kernels
+const MIX_ITEMS = 4; // attention_mix_split: groups of 4 outputs per workgroup
 
 // Every step is described for `count` rows that sit at sequence positions
 // start .. start + count - 1. A full forward pass is start = 0, count = sequence length.
@@ -97,6 +111,14 @@ interface CopyLastRowStep {
 }
 
 type Step = ComputeStep | CopyLastRowStep;
+
+/** One kernel's way of doing a step: its pipeline, its inputs in binding order, its params, and its dispatch. */
+interface Variant {
+  pipeline: GPUComputePipeline;
+  inputs: GPUBuffer[];
+  params: (count: number, start: number) => number[];
+  workgroups: ComputeStep["workgroups"];
+}
 
 interface Plan {
   steps: Step[];
@@ -239,14 +261,20 @@ export class Engine {
     const max = this.maxTokens;
 
     const embedding = await this.pipeline("embedding", embeddingWgsl);
-    const layernorm = await this.pipeline("layernorm", layernormWgsl);
+    const fast = this.options.others === "fast";
+    const layernorm = fast ? await this.pipeline("layernorm_parallel", layernormParallelWgsl) : await this.pipeline("layernorm", layernormWgsl);
+    // The naive layernorm and softmax take one invocation per row, the parallel ones a workgroup per row.
+    const perRow = (rows: number): [number, number, number] => (fast ? [1, rows, 1] : [groups(rows, ROWS), 1, 1]);
     const matmulFor = async (name: MatmulName) => ({ kernel: MATMUL_KERNELS[name] as MatmulKernel, pipeline: await this.pipeline("matmul:" + name, MATMUL_KERNELS[name].code) });
     const manyRows = await matmulFor(this.options.matmul);
     const oneRow = await matmulFor(this.options.matvec);
     const transpose = await this.pipeline("transpose", transposeWgsl);
     const gelu = await this.pipeline("gelu", geluWgsl);
     const add = await this.pipeline("add", addWgsl);
-    const softmax = await this.pipeline("softmax", softmaxWgsl);
+    const softmax = fast ? await this.pipeline("softmax_parallel", softmaxParallelWgsl) : await this.pipeline("softmax", softmaxWgsl);
+    const scoresBlocked = await this.pipeline("attention_scores_blocked", attentionScoresBlockedWgsl);
+    const mixBlocked = await this.pipeline("attention_mix_blocked", attentionMixBlockedWgsl);
+    const mixSplit = await this.pipeline("attention_mix_split", attentionMixSplitWgsl);
     const scores = await this.pipeline("attention_scores", attentionScoresWgsl);
     const mix = await this.pipeline("attention_mix", attentionMixWgsl);
     const kvAppend = await this.pipeline("kv_append", kvAppendWgsl);
@@ -274,9 +302,9 @@ export class Engine {
       params: (count: number, start: number) => number[],
       workgroups: ComputeStep["workgroups"],
       shape: ComputeStep["shape"],
-      oneRowVariant?: { pipeline: GPUComputePipeline; inputs: GPUBuffer[]; params: (count: number, start: number) => number[]; workgroups: ComputeStep["workgroups"] },
+      oneRowVariant?: Variant,
     ) => {
-      const paramsBuffer = device.createBuffer({ label: `${name} params`, size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+      const paramsBuffer = device.createBuffer({ label: `${name} params`, size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
       const bind = (stepPipeline: GPUComputePipeline, stepInputs: GPUBuffer[]) =>
         device.createBindGroup({
           label: name,
@@ -284,7 +312,7 @@ export class Engine {
           entries: [paramsBuffer, ...stepInputs, output].map((buffer, binding) => ({ binding, resource: { buffer } })),
         });
       const pack = (values: (count: number, start: number) => number[]) => (count: number, start: number) => {
-        const words = new Uint32Array(4);
+        const words = new Uint32Array(8);
         words.set(values(count, start));
         return words;
       };
@@ -317,7 +345,7 @@ export class Engine {
       compute(name, many.pipeline, many.inputs, output, many.params, many.workgroups, (t) => [t, n], variant(oneRow));
     };
     const norm = (name: string, input: GPUBuffer, weight: GPUBuffer, bias: GPUBuffer, output: GPUBuffer) =>
-      compute(name, layernorm, [input, weight, bias], output, (t) => [t, c, f32Bits(layerNormEps)], (t) => [groups(t, ROWS), 1, 1], (t) => [t, c]);
+      compute(name, layernorm, [input, weight, bias], output, (t) => [t, c, f32Bits(layerNormEps)], perRow, (t) => [t, c]);
     const residual = (name: string, a: GPUBuffer, b: GPUBuffer, output: GPUBuffer) =>
       compute(name, add, [a, b], output, (t) => [t * c], (t) => [groups(t * c, FLAT), 1, 1], (t) => [t, c]);
 
@@ -328,18 +356,34 @@ export class Engine {
       const p = `h.${i}`;
       norm(`${p}.ln_1`, x, b.ln1Weight, b.ln1Bias, normed);
       linear(`${p}.attn.c_attn`, normed, b.attnWeight, b.attnBias, qkv, c, 3 * c);
+      // Where attention finds every position's key and value: in this layer's cache, one row
+      // of key | value per position kept across calls, or in the projection it just computed.
+      let source = qkv;
       if (useCache) {
-        // One row of key | value per position, kept across calls.
-        const kv = this.buffer(`kv.${i}`, 2 * c);
-        compute(`${p}.attn.kv_append`, kvAppend, [qkv], kv, (t, start) => [start, t, c], (t) => [groups(2 * c, GRID), groups(t, GRID), 1], null);
-        compute(`${p}.attn.scores`, scoresCached, [qkv, kv], attnScores, (t, start) => [t, start, nHead, headDim], (t, start) => [groups(start + t, GRID), groups(t, GRID), nHead], (t, start) => [nHead, t, start + t]);
-        compute(`${p}.attn.probs`, softmax, [attnScores], attnProbs, (t, start) => [nHead * t, start + t], (t) => [groups(nHead * t, ROWS), 1, 1], (t, start) => [nHead, t, start + t]);
-        compute(`${p}.attn.mix`, mixCached, [attnProbs, kv], mixed, (t, start) => [t, start, nHead, headDim], (t) => [groups(c, GRID), groups(t, GRID), 1], (t) => [t, c]);
-      } else {
-        compute(`${p}.attn.scores`, scores, [qkv], attnScores, (t) => [t, nHead, headDim], (t) => [groups(t, GRID), groups(t, GRID), nHead], (t) => [nHead, t, t]);
-        compute(`${p}.attn.probs`, softmax, [attnScores], attnProbs, (t) => [nHead * t, t], (t) => [groups(nHead * t, ROWS), 1, 1], (t) => [nHead, t, t]);
-        compute(`${p}.attn.mix`, mix, [attnProbs, qkv], mixed, (t) => [t, nHead, headDim], (t) => [groups(c, GRID), groups(t, GRID), 1], (t) => [t, c]);
+        source = this.buffer(`kv.${i}`, 2 * c);
+        compute(`${p}.attn.kv_append`, kvAppend, [qkv], source, (t, start) => [start, t, c], (t) => [groups(2 * c, GRID), groups(t, GRID), 1], null);
       }
+      const rowStride = useCache ? 2 * c : 3 * c;
+      const keyOffset = useCache ? 0 : c;
+      const naiveScores: Variant = useCache
+        ? { pipeline: scoresCached, inputs: [qkv, source], params: (t, start) => [t, start, nHead, headDim], workgroups: (t, start) => [groups(start + t, GRID), groups(t, GRID), nHead] }
+        : { pipeline: scores, inputs: [qkv], params: (t) => [t, nHead, headDim], workgroups: (t) => [groups(t, GRID), groups(t, GRID), nHead] };
+      const naiveMix: Variant = useCache
+        ? { pipeline: mixCached, inputs: [attnProbs, source], params: (t, start) => [t, start, nHead, headDim], workgroups: (t) => [groups(c, GRID), groups(t, GRID), 1] }
+        : { pipeline: mix, inputs: [attnProbs, source], params: (t) => [t, nHead, headDim], workgroups: (t) => [groups(c, GRID), groups(t, GRID), 1] };
+      const probsShape = (t: number, start: number) => [nHead, t, start + t];
+      // The fast kernels serve both plans, and there is one for many rows and one for one row.
+      // With one row the naive scores kernel is already one short loop per invocation.
+      const scoresMany: Variant = { pipeline: scoresBlocked, inputs: [qkv, source], params: (t, start) => [t, start, nHead, headDim, rowStride, keyOffset], workgroups: (t, start) => [groups(start + t, 4 * GRID), groups(t, 4 * GRID), nHead] };
+      const mixParams = (t: number, start: number) => [t, start, nHead, headDim, rowStride, keyOffset + c];
+      const mixMany: Variant = { pipeline: mixBlocked, inputs: [attnProbs, source], params: mixParams, workgroups: (t) => [groups(c / 4, GRID), groups(t, 4 * GRID), 1] };
+      const mixOne: Variant = { pipeline: mixSplit, inputs: [attnProbs, source], params: mixParams, workgroups: (t) => [groups(c / 4, MIX_ITEMS), t, 1] };
+      const step = (name: string, output: GPUBuffer, shape: ComputeStep["shape"], many: Variant, one?: Variant) => compute(name, many.pipeline, many.inputs, output, many.params, many.workgroups, shape, one);
+      if (fast) step(`${p}.attn.scores`, attnScores, probsShape, scoresMany, naiveScores);
+      else step(`${p}.attn.scores`, attnScores, probsShape, naiveScores);
+      compute(`${p}.attn.probs`, softmax, [attnScores], attnProbs, (t, start) => [nHead * t, start + t], (t) => perRow(nHead * t), probsShape);
+      if (fast) step(`${p}.attn.mix`, mixed, (t) => [t, c], mixMany, mixOne);
+      else step(`${p}.attn.mix`, mixed, (t) => [t, c], naiveMix);
       linear(`${p}.attn`, mixed, b.attnProjWeight, b.attnProjBias, attnOut, c, c);
       residual(`${p}.resid_mid`, x, attnOut, xMid);
       norm(`${p}.ln_2`, xMid, b.ln2Weight, b.ln2Bias, normed);
