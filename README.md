@@ -2,7 +2,7 @@
 
 A from-scratch inference engine for GPT-2 small (124M parameters, 12 layers) in TypeScript and WebGPU. It loads the original trained weights and runs them on your own GPU in the browser. Every piece of math is a hand-written WGSL compute shader: no ONNX Runtime, transformers.js, or TensorFlow.js.
 
-The starting point is a deliberately **naive baseline** (stages 0 and 1): one GPU thread per matmul output element, fp32 everywhere, and no KV cache, so each new token reruns the whole sequence. Every optimization is a runtime switch beside that baseline, so before and after are always measurable in the same build. So far there are two: the **KV cache** (stage 2) and **faster matmul kernels**, one for prefill and one for decode (stage 3). With both, a cached token takes 7.8 ms instead of 24.7 ms (129 tokens/sec instead of 40 at short lengths, 88 instead of 35 averaged over 1000 tokens) and a 1000-token prompt is processed in 171 ms instead of 570 ms. fp16/int8 and speculative decoding come later.
+The starting point is a deliberately **naive baseline** (stages 0 and 1): one GPU thread per matmul output element, fp32 everywhere, and no KV cache, so each new token reruns the whole sequence. Every optimization is a runtime switch beside that baseline, so before and after are always measurable in the same build. So far there are three: the **KV cache** (stage 2), **faster matmul kernels**, one for prefill and one for decode (stage 3), and **layernorm and attention kernels that share each row** instead of walking it in one GPU thread (stage 3b). With all three, a cached token takes 3.6 ms instead of 23 ms (280 tokens/sec instead of 43 at short lengths, and 259 averaged over 1000 tokens, where the naive kernels gave 35) and a 1000-token prompt is processed in 91 ms instead of 553 ms. fp16/int8 and speculative decoding come later.
 
 Everything runs locally. Nothing is deployed or uploaded.
 
@@ -24,9 +24,9 @@ pnpm reference         # PyTorch reference dumps into reference/ (creates python
 | --- | --- |
 | `pnpm dev` | Serves the page at http://localhost:5173. Type a prompt, press Generate, watch text stream with a tokens/sec readout. |
 | `pnpm compare` | Runs the engine in real Chrome on this machine's GPU and compares every saved tensor with PyTorch. Exits non-zero on a mismatch. |
-| `pnpm bench` | Tokens/sec in real Chrome, prefill and decode reported separately. `--config baseline`, `last`, or `kv-cache`, with `--matmul` and `--matvec` naming the matmul kernels for many rows and for one row. `--mode prefill`, `--mode breakdown`, `--mode kernels` (each matmul kernel alone), and `--mode roofline` (read bandwidth) for the other measurements. Results also go to `bench-results/`. |
-| `pnpm chart` | Redraws `docs/stage2/kv-cache` and `docs/stage3/kernels` (`.svg` and `.png`) from the runs saved beside them. |
-| `pnpm record` | Records the page generating from a long prompt four times with the KV cache on, switching matmul kernels between runs, to `renders/demo.mp4` and `renders/demo.png`. |
+| `pnpm bench` | Tokens/sec in real Chrome, prefill and decode reported separately. `--config baseline`, `last`, or `kv-cache`, with `--matmul` and `--matvec` naming the matmul kernels for many rows and for one row, and `--others fast` for the fast layernorm and attention kernels. `--mode prefill`, `--mode breakdown`, `--mode kernels` (each matmul kernel alone), and `--mode roofline` (read bandwidth) for the other measurements. Results also go to `bench-results/`. |
+| `pnpm chart` | Redraws `docs/stage2/kv-cache`, `docs/stage3/kernels`, and `docs/stage3b/others` (`.svg` and `.png`) from the runs saved beside them. |
+| `pnpm record` | Records the page generating from a long prompt twice with the KV cache and the fastest matmul kernels on, with the fast layernorm and attention kernels off and then on, to `renders/demo.mp4` and `renders/demo.png`. |
 | `pnpm test` | Unit tests: safetensors parser, tokenizer against Python, sampler. |
 | `pnpm inspect-weights` | Lists every tensor in the checkpoint using the project's own parser. |
 | `pnpm typecheck` | `tsc --noEmit`. |
@@ -62,6 +62,8 @@ The `logits: "last"` option is checked in the same run: its single row of logits
 The KV-cache path is checked against the same reference tensors with the same tolerance, two ways per prompt: the whole prompt as one prefill, and a short prefill (3 or 5 tokens) followed by every remaining token as its own one-token decode step, with each step's row stitched into place. All four pass with 123 / 123 tensors, and their worst cases are the same tensors at the same 27% and 38% as the full pass.
 
 Every matmul kernel other than the naive one (`tiled`, `blocked`, `split`, `split-transposed`) goes through the same comparison with the same tolerance, selected for both many rows and one row: the full pass and the cached path (a short prefill, then one-token decode steps) on both prompts. All 16 passes have 123 / 123 tensors within tolerance. These kernels add their products in a different order from the naive one, which changes the rounding, but not for the worse: their worst tensor is at 32% of its tolerance, against 38% for the naive kernel. Greedy generation with the cache matches PyTorch for all 64 tokens with each of them.
+
+The fast layernorm and attention kernels (`others: "fast"`) go through it twice: with the naive matmul, and with everything on (`blocked`, `split`, and the fast kernels). Since stage 3b every one of these configurations, the four matmul kernels included, is also run as a cached prefill of the whole prompt, so each has three passes per prompt: the full pass, the whole prompt as one cached prefill, and a short prefill followed by one-token decode steps. All 36 passes have 123 / 123 tensors within the same, unchanged tolerance. The fast kernels split each sum across invocations, which reorders it again; their worst tensor is `h.11.mlp.act` at 50% of its tolerance in one pass and under 38% in the others. Greedy generation with the cache matches PyTorch for all 64 tokens with the fast kernels, with and without the fast matmuls.
 
 Greedy generation matches PyTorch for all 64 tokens, with the cache off and with it on. Sampling with temperature 0.8, top-k 40, and a fixed seed produces the same 64 tokens with the cache off and on.
 
@@ -122,6 +124,11 @@ The kernels, each its own shader:
 | `matmul_blocked` | `x @ W + b` with 16 sums in registers | one per 4 x 4 block of outputs |
 | `matvec_split` | `x @ W + b` for one row | 64 per output (or per 4 outputs), each summing a slice |
 | `transpose` | an (n, k) copy of a weight matrix, made once when a kernel asks for it | one per element |
+| `layernorm_parallel` | the same as `layernorm` | 64 per row, each taking a 12-element slice |
+| `softmax_parallel` | the same as `softmax` | 64 per row, each taking a slice |
+| `attention_scores_blocked` | the same as both scores kernels, for many rows | one per 4 queries x 4 keys |
+| `attention_mix_blocked` | the same as both mix kernels, for many rows | one per 4 rows x 4 outputs |
+| `attention_mix_split` | the same as both mix kernels, for one row | 64 per 4 outputs, each summing a slice of the positions |
 
 A block is: `layernorm -> matmul (QKV) -> attention_scores -> softmax -> attention_mix -> matmul (output projection) -> add -> layernorm -> matmul -> gelu -> matmul -> add`. A forward pass is 147 dispatches encoded into one command buffer and submitted once; it resolves when the last position's logits have been read back.
 
@@ -134,9 +141,11 @@ Scratch buffers are allocated once at the model's 1024-token capacity and reused
 - `matmul` and `matvec` pick the matmul kernel for passes over many rows (prefill, and every pass without the KV cache) and for passes over exactly one row (a decode step with the cache). Both take a name from the `MATMUL_KERNELS` table in `src/engine/matmul.ts`: `naive`, `tiled`, `blocked`, `split`, or `split-transposed`. Every kernel has the same bindings and is correct for any number of rows, so any name works in either place; stage 3 below is about which is fast where. A new kernel is a new WGSL file and one more entry.
 - `logits: "all" | "last"`. `"all"` is the baseline: logits for every position, as a plain forward pass computes. `"last"` computes them for the final position only, the only row generation reads. It is here so that when the KV cache lands, the part of its speedup that comes merely from not computing unused logits can be told apart from the part that comes from caching.
 
+- `others: "naive" | "fast"` picks the kernels that are not matmuls: layernorm and attention's scores, softmax, and mix. `"naive"` is the first eleven rows of the table above. `"fast"` uses the last five: layernorm and softmax shared by a workgroup per row, the mix shared the same way for one row and blocked for many, and the scores blocked for many rows (for one row the naive scores kernel is already one short loop per invocation, so it stays). Stage 3b below.
+
 - `kvCache: false | true`. Off, generation calls `forward` on the whole sequence for every token. On, it calls `extend` as described above.
 
-`engine.setOptions()` switches at runtime; the page exposes `logits`, `matmul`, and `matvec` as dropdowns and `kvCache` as a checkbox, and lists each finished run with its settings and speed so two runs can be compared side by side.
+`engine.setOptions()` switches at runtime; the page exposes `logits`, `matmul`, and `matvec` as dropdowns and `kvCache` and `others` as checkboxes, and lists each finished run with its settings and speed so two runs can be compared side by side.
 
 ## Stage 2: what the KV cache changes
 
@@ -462,7 +471,7 @@ The stage 2 breakdown again, with `matmul: blocked` and `matvec: split` (`pnpm b
 | Residual add, GELU, cache append, embedding (49) | 0.14 | 0.14 | 0.14 | 0.14 | 0.14 |
 | Weights: MB per token x tokens/sec | 65.1 GB/s | 59.6 | 53.8 | 43.4 | 33.2 |
 
-What is left, for stage 4:
+What is left (stage 3b, the next section, takes on the first two before stage 4):
 
 - **The matmuls went from 18.8 ms to 2.36 ms** of a step, 8x, and from 78% of the step to 31%. The second MLP matmul went from 10.15 ms to 0.55 ms.
 - **Layernorm is now the largest single cost: 3.7 ms, 49% of a short-context step.** Nothing about it changed; everything around it shrank. It is one invocation per row with three serial loops over 768 values, the same shape of problem the split kernel fixes for matmul. It was out of scope for this stage and is not fixed.
@@ -471,6 +480,138 @@ What is left, for stage 4:
 - **Whole-step bandwidth is 65 GB/s**, 26% of the peak, against 20 GB/s before. The matmuls alone run at 210 GB/s; the gap between the two numbers is layernorm, attention, and overhead, none of which read weights.
 
 All raw timings and profiles for this section are committed in `docs/stage3/`.
+
+## Stage 3b: layernorm and attention kernels that share each row
+
+![Where one cached decode step's time goes with the naive and the fast layernorm and attention kernels, and prefill and decode speed end to end with each](docs/stage3b/others.png)
+
+After stage 3 the matmuls were no longer the largest cost. Layernorm was 49% of a cached decode step, attention's softmax and mix were half of a step at full context, and attention was 54% of a long prefill. All of it came from one shape: a long serial loop in a few invocations, with most of the GPU idle. This stage gives those kernels the treatment stage 3 gave the matmul, behind one switch, `others: "fast"`.
+
+**Result**, with the KV cache, `blocked` for prefill, and `split` for decode in both columns:
+
+| | `others: "naive"` | `others: "fast"` | |
+| --- | ---: | ---: | ---: |
+| Decode, first 16 tokens | 138 tokens/sec | **280 tokens/sec** | 2.0x |
+| Decode, averaged over 1000 tokens | 93.2 tokens/sec | **259 tokens/sec** | 2.8x |
+| One token at sequence length 1008 | 14.6 ms | 4.1 ms | 3.6x |
+| Prefill, 1000 tokens | 165 ms | **91.2 ms** | 1.8x |
+
+The cached rate is now nearly flat across the context, 280 tokens/sec at the start and 244 at the end, where before it fell from 138 to 71.
+
+Conditions are those of stage 3: the same Mac on AC power with Low Power Mode off (read before and after every run), Chrome 158.0.8127.37 headless, `apple / metal-3`, fp32, the 8-token prompt and greedy decoding for decode, the same timing. Both columns of every table come from one session on 2026-11-27, shortly after stage 3's. That session ran about 5% faster than stage 3's with identical settings (the naive cached rate was 42.7 tokens/sec against 40.5), so compare columns within this section, not across sections.
+
+### The kernels
+
+| Kernel | Replaces | What changed |
+| --- | --- | --- |
+| `layernorm_parallel` | `layernorm`: one invocation walks a 768-wide row three times | A workgroup of 64 shares the row. Each invocation sums its 12 elements, one of them combines the 64 partial sums into the mean, the same again for the variance, then each writes its 12 outputs. |
+| `softmax_parallel` | `softmax`: one invocation walks a row of up to 1,024 scores three times | The same shape: slice maximum, combined maximum, slice sum of exponentials, combined sum, divide. |
+| `attention_mix_split`, one row | the mix: one invocation per output walks every cached position | 64 invocations share each group of 4 outputs and each sums a slice of the positions. 4 adjacent outputs are one `vec4` of a value row, so each probability loaded is used 4 times. |
+| `attention_mix_blocked`, many rows | the mix | With many rows the mix is a matrix product, probabilities times values, so it is blocked like the blocked matmul: 4 rows by 4 outputs per invocation, 16 sums in registers. It also stops at the block's own position, since the probabilities after it are exactly zero. |
+| `attention_scores_blocked`, many rows | the scores: one invocation per (query, key) pair | Also a matrix product, queries times keys: 4 queries by 4 keys per invocation, 8 `vec4` loads for 64 multiply-adds. Blocks that lie wholly after their queries are not computed. |
+
+For one row the naive scores kernel stays. It is already one invocation per cached key with a 64-step loop, and the breakdown below shows it was never slow.
+
+### Each kernel, before and after
+
+GPU time from timestamp queries, summed over all of that kernel's dispatches in one pass, in ms.
+
+**One row** (a cached decode step; 25 layernorm dispatches, 12 of each attention kernel), by positions already in the cache (`pnpm bench --mode breakdown --matmul blocked --matvec split [--others fast]`):
+
+| | 16 | 100 | 250 | 500 | 980 | Gain |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Layernorm, naive | 3.73 | 3.72 | 3.73 | 3.73 | 3.73 | |
+| Layernorm, fast | 0.165 | 0.164 | 0.164 | 0.163 | 0.165 | 23x |
+| Softmax, naive | 0.165 | 0.483 | 1.105 | 2.110 | 3.911 | |
+| Softmax, fast | 0.052 | 0.056 | 0.061 | 0.070 | 0.104 | 3.2x to 38x |
+| Mix, naive | 0.184 | 0.473 | 0.951 | 1.761 | 3.315 | |
+| Mix, fast | 0.069 | 0.082 | 0.102 | 0.139 | 0.225 | 2.7x to 15x |
+| Scores (the naive kernel in both) | 0.098 | 0.106 | 0.121 | 0.190 | 0.289 | |
+
+**Many rows** (one 1000-token prefill; `pnpm bench --mode prefill --configs kv-cache+blocked,kv-cache+blocked+fast`):
+
+| | Naive | Fast | Gain |
+| --- | ---: | ---: | ---: |
+| Layernorm | 4.22 | 0.78 | 5.4x |
+| Attention scores | 28.14 | 5.52 | 5.1x |
+| Attention softmax | 11.03 | 7.21 | 1.5x |
+| Attention mix | 49.87 | 5.82 | 8.6x |
+| The four block matmuls (`blocked` in both) | 67.6 | 67.8 | |
+| Everything else | 2.6 | 2.7 | |
+| Sum | 163.5 | 89.8 | 1.8x |
+
+Attention is now 21% of a 1000-token prefill instead of 54%, and the matmuls are 75% of it. The softmax gains least; with many rows it already had one invocation per row and thousands of rows, so sharing a row adds little.
+
+### End to end
+
+Prefill, one pass over the prompt, median of 5, ms:
+
+| Prompt tokens | Naive matmul, naive others | Naive matmul, fast others | `blocked`, naive others | `blocked`, fast others | Last column, prompt tokens/sec |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 | 23.3 | 19.5 | 12.1 | 8.3 | 964 |
+| 32 | 30.0 | 25.9 | 13.0 | 8.6 | 3,721 |
+| 128 | 73.5 | 68.1 | 18.9 | 13.6 | 9,412 |
+| 256 | 136 | 127 | 31.4 | 22.8 | 11,228 |
+| 512 | 266 | 245 | 66.1 | 44.0 | 11,636 |
+| 1000 | 553 | 479 | 165 | 91.2 | 10,965 |
+
+Decode with the KV cache, tokens/sec over the first N new tokens, 3 runs, median with the range in brackets (`pnpm bench --config kv-cache --matmul blocked --matvec split [--others fast] --tokens 1000`):
+
+| New tokens | `blocked` / `split`, naive others | `blocked` / `split`, fast others |
+| ---: | ---: | ---: |
+| 16 | 138.0 (135.5 to 139.3) | 279.9 (278.3 to 285.7) |
+| 64 | 134.3 (133.3 to 135.7) | 276.2 (275.0 to 287.7) |
+| 256 | 122.9 (122.8 to 124.8) | 273.0 (272.4 to 280.4) |
+| 512 | 110.6 (110.6 to 112.3) | 268.0 (267.6 to 277.3) |
+| 1000 | 93.2 (93.2 to 93.7) | 258.5 (257.9 to 262.9) |
+
+With the naive matmul the same switch takes cached decode from 42.7 to 50.7 tokens/sec over 16 tokens and from 41.4 to 50.7 over 256: the 3.6 ms of layernorm it removes is a small part of a 23 ms step there. The order of the stages matters to how each one looks, not to where they end up.
+
+On the page, in headed Chrome with a 413-token prompt and 300 sampled tokens (the recorded demo): prefill 57 ms and decode 84 tokens/sec with the naive kernels, prefill 44 ms and decode 227 tokens/sec with the fast ones. Headless, the same prefill takes 54.5 and 36.5 ms.
+
+### Where a cached token's time goes now, and what quantization can gain
+
+With everything on (`pnpm bench --mode breakdown --matmul blocked --matvec split --others fast`); milliseconds unless stated. The page's clock has a resolution of 0.1 ms, which is coarse for the first two rows now; the per-kernel rows are GPU timestamps.
+
+| Positions already in the cache | 16 | 100 | 250 | 500 | 980 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **Decode step, wall-clock** | **3.4** | **3.5** | **3.5** | **3.6** | **3.9** |
+| Same step with every dispatch emptied | 0.7 | 0.7 | 0.8 | 0.7 | 0.7 |
+| GPU, sum of the kernels' own time | 2.77 | 2.81 | 2.85 | 2.95 | 3.19 |
+| Output head matmul, 768 to 50257 (1 dispatch) | 0.60 | 0.60 | 0.60 | 0.60 | 0.60 |
+| MLP matmul 2, 3072 to 768 (12) | 0.54 | 0.53 | 0.53 | 0.53 | 0.53 |
+| MLP matmul 1, 768 to 3072 (12) | 0.53 | 0.53 | 0.52 | 0.52 | 0.53 |
+| QKV projection matmul, 768 to 2304 (12) | 0.41 | 0.41 | 0.41 | 0.41 | 0.41 |
+| Attention output matmul, 768 to 768 (12) | 0.17 | 0.17 | 0.17 | 0.17 | 0.17 |
+| **All matmuls** | **2.24** | **2.23** | **2.24** | **2.23** | **2.24** |
+| Layernorm (25) | 0.17 | 0.16 | 0.16 | 0.16 | 0.17 |
+| Attention scores (12) | 0.10 | 0.10 | 0.12 | 0.18 | 0.28 |
+| Attention mix (12) | 0.07 | 0.08 | 0.10 | 0.14 | 0.23 |
+| Attention softmax (12) | 0.05 | 0.06 | 0.06 | 0.07 | 0.10 |
+| Residual add, GELU, cache append, embedding (49) | 0.16 | 0.17 | 0.17 | 0.16 | 0.16 |
+
+Generation pays 3.57 ms per token at short context (279.9 tokens/sec), which also includes picking the token in JavaScript. Of that:
+
+- **2.24 ms, 63%, is the matmuls reading weights.** That is 494 MB in 2.24 ms, **220 GB/s, 87% of the 252 GB/s measured peak**. Reading them at the peak would take 1.96 ms, so the matmuls are within 0.28 ms of what fp32 weights allow.
+- **0.54 ms, 15%, is every other kernel**: layernorm 0.17, attention 0.22, the rest 0.16.
+- **0.79 ms, 22%, is outside the kernels**: 159 passes, their submission, the readback, and the sampling step. This is now the second largest part, and it does not depend on the weights.
+
+At full context a token costs 4.10 ms; the matmuls are the same 2.24 ms, 55%. Before this stage they were 31% of a short-context step and 16% of a full-context one. Counted over the whole step, weights are read at 138 GB/s, 55% of the peak, against 68 GB/s with the naive kernels.
+
+**The prediction for stage 4.** If halving the bytes halves the matmul time and nothing else changes, a token costs 3.57 - 1.12 = 2.45 ms. If quartering them quarters it, 3.57 - 1.68 = 1.89 ms.
+
+| | fp32 now | fp16, at most | int8, at most |
+| --- | ---: | ---: | ---: |
+| Short context, ms per token | 3.57 | 2.45 | 1.89 |
+| Short context, tokens/sec | 280 | 408 (1.46x) | 529 (1.89x) |
+| Full context, ms per token | 4.10 | 2.98 | 2.42 |
+| Full context, tokens/sec | 244 | 336 (1.38x) | 413 (1.69x) |
+| The same bounds without this stage, short context | | 1.18x | 1.30x |
+| The same bounds without this stage, full context | | 1.09x | 1.14x |
+
+These are upper bounds, and there are two reasons to expect less. Dequantizing costs arithmetic that fp32 does not do. And the matmuls stop being memory-bound at some point: a quarter of 2.24 ms is 0.56 ms for 123.5 million multiply-adds, 220 billion per second, and the `split` kernel as written reached 177 billion per second when it was limited by arithmetic alone (many rows, stage 3). So int8 is likely to hit the arithmetic limit before the memory limit, at about 0.70 ms of matmul and 1.76x; fp16 needs 110 billion per second and should not. Prefill is compute-bound already (the matmuls are 75% of it and read their weights at 2% of the peak), so fewer bytes should not speed it up by themselves; whether narrower arithmetic does is for stage 4 to measure.
+
+All raw timings and profiles for this section are committed in `docs/stage3b/`.
 
 ## Stage 1 baseline numbers (on battery)
 
