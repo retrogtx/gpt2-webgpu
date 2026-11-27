@@ -4,7 +4,9 @@ A from-scratch inference engine for GPT-2 small (124 million parameters, 12 laye
 
 It starts from a deliberately naive baseline and adds one optimization at a time. Each is a runtime switch beside the baseline, each was checked against PyTorch before it was timed, and each was measured against a prediction made before it was built. The demo page lets you flip them while text is streaming.
 
-![The demo page with every optimization on: tokens/sec right now, the memory bandwidth gauge, and the running chart with a mark at each switch](docs/demo/demo-everything-on.png)
+![The demo page with every step on: the prompt and the streaming text on the left, tokens per second, the memory bandwidth gauge and the running chart on the right, and the five steps of the journey along the bottom](docs/demo/demo-page.png)
+
+The demo page, from a preview recording of its guided tour made on battery with other jobs loading the machine, so the rate in it is about a third of the results below. `pnpm dev`, then **Play the tour**, plays the whole story on your own GPU.
 
 Everything runs locally. Nothing is deployed or uploaded.
 
@@ -41,7 +43,7 @@ The baseline and the fp32 column come from different measuring sessions on the s
 | [3b](docs/stage3b.md) | Layernorm and attention kernels that share each row among a workgroup. | Decode: 138 to 280 tokens/sec (2.0x), and 93 to 259 averaged over 1,000 tokens (2.8x). Prefill of 1,000 tokens: 165 ms to 91 ms (1.8x). | The same fault as the naive one-row matmul, fixed the same way: a long serial loop in a few threads becomes short slices in many. |
 | [4](docs/stage4.md) | Weights stored as fp16 or int8, quantized in the browser; the arithmetic stays fp32. | fp16: 366 tokens/sec (1.31x) in 251 MB. int8: 397 (1.42x) in 128 MB. int8-mixed: 401 (1.44x) in 166 MB. | Fewer bytes to read per token. The gain stops well short of the byte ratio because once the weights are small the matmuls wait on per-weight arithmetic, not on memory. |
 | [5](docs/stage5.md) | Speculative decoding: an n-gram drafter copies ahead from the text so far, and one cached pass checks the whole draft. Same tokens as without it. | Code with a repeated shape: 284 to 584 tokens/sec (2.05x) at fp32, 397 to 665 (1.68x) at int8-mixed. GPT-2's own loops: up to 2.8x, 905 tokens/sec. Ordinary prose: 0.99x to 1.02x. | Accepted draft tokens share a pass. But each extra row costs a quarter to a third of a pass with the `split` kernel, not nearly nothing, so a draft must be right 18% to 87% of the time to pay, depending on its length and the precision. |
-| [Demo](docs/demo.md) | Every switch acts while text streams; live meter, running chart, memory bandwidth gauge. | Nothing faster. A greedy run with nine switches flipped mid-stream gives the same 64 tokens as PyTorch. Stage 5 added its switch, colours for accepted and rejected drafts, and three live numbers. | Every pipeline is compiled and every precision is on the GPU before the first prompt; a switch that invalidates the cache costs one prefill. |
+| [Demo](docs/demo.md) | Every switch acts while text streams; live meter, running chart, memory bandwidth gauge. Redesigned afterwards around the text and the number, with one line of narration, a details drawer, and a guided tour that plays the whole story. | Nothing faster. A greedy run with nine switches flipped mid-stream gives the same 64 tokens as PyTorch. Stage 5 added its switch, colours for accepted and rejected drafts, and three live numbers. The redesign measured no slower than the page it replaced. | Every pipeline is compiled and every precision is on the GPU before the first prompt; a switch that invalidates the cache costs one prefill. |
 
 ### The charts
 
@@ -138,7 +140,7 @@ pnpm reference         # only for pnpm compare: PyTorch reference dumps into ref
 
 `weights/` and `reference/` are gitignored. The Python side loads the same `weights/gpt2` folder, so the model is on disk once.
 
-On the page: type a prompt, press Generate, and flip switches while the text streams. "Naive baseline" and "Everything on" are the two ends. The page needs a browser with WebGPU and says so plainly if there is none; with every precision resident it holds 869 MB on the GPU. [docs/demo.md](docs/demo.md) explains each number on it.
+On the page: press **Play the tour** to watch the whole story with narration, or type a prompt, press Generate, and flip the five steps along the bottom while the text streams. "Naive baseline" and "Everything on" are the two ends, and **Details** holds the sampling settings, the definitions, and every finished run. The page needs a browser with WebGPU and says so plainly if there is none; with every precision resident it holds 869 MB on the GPU. [docs/demo.md](docs/demo.md) explains each number on it.
 
 | Command | What it does |
 | --- | --- |
@@ -147,7 +149,7 @@ On the page: type a prompt, press Generate, and flip switches while the text str
 | `pnpm bench` | Tokens/sec in real Chrome, prefill and decode reported separately. `--config baseline`, `last`, or `kv-cache`, with `--matmul` and `--matvec` naming the matmul kernels for many rows and for one row, `--others fast` for the fast layernorm and attention kernels, and `--precision fp16`, `int8`, `int8-mixed`, or `int8-tensor` for how the weights are stored. `--mode prefill`, `--mode breakdown`, `--mode quality` (memory and output quality at every precision), `--mode kernels` (each matmul kernel alone), and `--mode roofline` (read bandwidth) for the other measurements. Results also go to `bench-results/`. `--mode passes` times a cached pass over 1 to 17 rows and prints the break-even acceptance rate; `--mode speculate` runs the workloads of `src/bench/workloads.ts` with speculative decoding off and on (`--tokens 3000 --slide 256` for long runs, `--precisions`, `--policy`, `--maxDraft`, `--minMatch` to vary it) and fails if the tokens differ. |
 | `pnpm chart` | Redraws `docs/stage2/kv-cache`, `docs/stage3/kernels`, `docs/stage3b/others`, `docs/stage4/precision`, and `docs/stage5/speculative` (`.svg` and `.png`) from the runs saved beside them. |
 | `pnpm tune` | Predicts, without the GPU, the speedup of every drafter setting and draft-length policy on the token streams saved by `pnpm bench --mode speculate`, priced with the pass times saved by `--mode passes`. |
-| `pnpm record` | Records the demo page in a visible Chrome window: one generation from a long prompt that starts on the naive baseline and has each optimization switched on in the order it was built, ending on speculative decoding, then that switch again on code. Writes `renders/demo.mp4`, screenshots, and what the page measured. `--scene speculation` records speculative decoding alone, on code and on prose, as `renders/speculation.mp4`. Needs ffmpeg. |
+| `pnpm record` | Records the demo page playing its guided tour in a visible Chrome window: a title card, the naive baseline, each step switched on in the order it was built, speculative decoding on code and on prose, and an end card with that run's own numbers. It presses "Play the tour" and does nothing else. Writes `renders/demo.mp4` (1920 x 1080, about 90 seconds), ten stills, and what the page measured. Run it on AC power with nothing else busy; the end card states the power state and says so if the machine was loaded. Needs ffmpeg. |
 | `pnpm test` | Unit tests: safetensors parser, tokenizer against Python, sampler, weight quantization, the n-gram drafter, the draft-length policy, replay, and the break-even arithmetic. |
 | `pnpm inspect-weights` | Lists every tensor in the checkpoint using the project's own parser. |
 | `pnpm typecheck` | `tsc --noEmit`. |
@@ -166,4 +168,4 @@ On the page: type a prompt, press Generate, and flip switches while the text str
 | [docs/stage3b.md](docs/stage3b.md) | The layernorm and attention kernels, and the prediction for quantization. |
 | [docs/stage4.md](docs/stage4.md) | fp16 and int8: predicted against measured, prefill, quality, where int8 loses accuracy, how the quantized modes are checked. |
 | [docs/stage5.md](docs/stage5.md) | Speculative decoding: what a pass costs by its rows, the break-even, how the output is kept identical and the two divergences found, the drafter's tuning, five workloads, long runs, and the estimate for a second model. |
-| [docs/demo.md](docs/demo.md) | The demo page: what each number means, what each switch does mid-generation, the gauge's definition, and the recorded run. |
+| [docs/demo.md](docs/demo.md) | The demo page: what is on it and why it looks the way it does, the guided tour, what each switch does mid-generation, the gauge's definition, and the recorded runs. |

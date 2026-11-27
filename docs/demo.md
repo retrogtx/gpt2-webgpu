@@ -2,24 +2,72 @@
 
 Part of [gpt2-webgpu](../README.md). File paths in this document are relative to the repository root.
 
-![The demo page with every optimization on: 329 tokens/sec, the gauge at 138 GB/s, and the running chart with a mark at each switch](demo/demo-everything-on.png)
+![The demo page with every step on: the prompt and the streaming text on the left, tokens per second, the memory bandwidth gauge and the running chart on the right, and the five steps of the journey along the bottom](demo/demo-page.png)
 
-`pnpm dev` serves the page at http://localhost:5173. It runs one generation and lets every optimization be switched while the text streams, so the effect of each is something you watch, not something you compare across two runs. `pnpm record` drives it through the whole journey and saves a video.
+`pnpm dev` serves the page at http://localhost:5173. It runs one generation and lets every optimization be switched while the text streams, so the effect of each is something you watch, not something you compare across two runs. **Play the tour** plays the whole story unattended, and `pnpm record` records the page playing it.
+
+The screenshots in this document are from a preview recording made on battery in Low Power Mode with other jobs using the CPU, so the rates in them are about a third of the quiet-machine rates in the tables below. [What the recordings measured](#what-the-recordings-measured) has both.
 
 ## What is on the page
 
-- **A prompt box, Generate, and Stop.** Sampling settings (length, temperature, top-k, seed) are folded away below the controls.
-- **A switch for each optimization, grouped by the stage that built it:** the KV cache and last-position logits (stage 2), the matmul kernel for the prompt (`naive`, `tiled`, `blocked`) and for each new token (`naive`, `split`) (stage 3), the fast layernorm and attention kernels (stage 3b), and how the weights are stored (`fp32`, `fp16`, `int8`, `int8-mixed`) (stage 4). Each has one line saying what it does. `split-transposed` and `int8-tensor` are not on this page; they are engine options and Benchmark rows. Stage 5 added one more: speculative decoding.
-- **Two presets,** "Naive baseline" and "Everything on" (the second uses `int8-mixed` weights and turns speculative decoding on), so the whole journey is two clicks apart.
-- **Tokens/sec right now:** tokens finished in the last second (and at least the last four), counted when a token's logits have been read back from the GPU and it has been sampled. The window starts again at every switch and after every prefill, so the number is the current setting's and not a blend.
-- **Prefill, separately:** the time of the last pass that processed many tokens at once, how many, and the time per token. With the cache on this is the first token, the pass after a switch that needs the cache refilled, and the pass after the context slides.
-- **Decode tokens/sec over the whole run,** and the count of tokens generated and tokens in context.
-- **A running chart** of tokens/sec against seconds on a log scale, with a dashed line and a label where each switch was flipped and the typical rate (the median) written above each stretch.
-- **The memory bandwidth gauge,** described below.
-- **The text,** one `span` per token, with a blue tag where each switch happened. Under it, every finished run with its settings and switches; when an earlier run had the same prompt, seed, and sampling settings, the text is marked from the first token that differs.
-- **Speculative decoding's colours and numbers** ([stage 5](stage5.md)). A draft token the model agreed with has a green background. A rejected draft is shown struck through in red ahead of the model's own token, which is underlined in red; the struck-through draft is removed 0.8 seconds later, so the text that remains is the text. Three tiles under the meter cover the last 256 decode passes since the last switch: the share of draft tokens accepted, tokens per pass (1.00 without drafts), and the speed against one token per pass. That last one is tokens over the time of those passes, times the mean time of the last 64 one-token passes of the same run; it is the page's estimate, and the chart's medians before and after the switch are the measurement. While drafts are being accepted the gauge keeps showing the one-token passes, because a multi-row pass has no single figure for bytes read.
+The page is one screen, laid out for 1280 x 720 and scaled with the window, so a 1920 x 1080 recording is the same layout, larger. Below 860 pixels wide it becomes one scrolling column.
 
-The page repaints 10 times a second and the chart 5 times, not on every frame. That is deliberate; see "The page competes with the model" below.
+- **One line of narration,** in large type under the header. It says in plain words what the last switch changed and why the number moves. Beside its label it shows the measured before and after: the typical tokens/sec in the three seconds before the switch and since it, and for a change of weight precision the gauge's GB/s as well.
+- **The text,** on the left: the prompt, Generate and Stop, and the model's words as they are written, with the end of the prompt in grey ahead of them. A prompt that looks like code is set in a monospaced face.
+- **Tokens per second,** on the right, as the largest thing on the page: tokens finished in the last second (and at least the last four), counted when a token's logits have been read back from the GPU and it has been sampled. The window starts again at every switch. The number is refreshed ten times a second and eased toward each new reading over about half a second, so a jump reads as a climb. A tag beside it says how much faster or slower the page is than before the last switch.
+- **Three small figures** under the number: the last prefill, tokens/sec over the whole run, and tokens in context. With speculative decoding on they become the share of drafts accepted, tokens per pass, and the speed against one token per pass.
+- **The memory bandwidth gauge,** described below, and **a running chart** of tokens/sec against seconds on a log scale, with a dashed line and a label where each switch was flipped and the typical rate (the median) written above each stretch.
+- **The journey,** along the bottom: five steps in the order the project built them. Step 1 is the KV cache and last-position logits (stage 2); step 2 the matmul kernel for the prompt (`naive`, `tiled`, `blocked`) and for each new token (`naive`, `split`) (stage 3); step 3 the fast layernorm and attention kernels (stage 3b); step 4 how the weights are stored (`fp32`, `fp16`, `int8`, `int8-mixed`) (stage 4); step 5 speculative decoding (stage 5). A step's number turns to the accent colour once anything in it has left the baseline, and the step that was just flipped is ringed for a moment. "Naive baseline" and "Everything on" are the two ends (the second uses `int8-mixed` weights and turns speculative decoding on). `split-transposed` and `int8-tensor` are not on this page; they are engine options and Benchmark rows.
+- **Speculative decoding's colours** ([stage 5](stage5.md)). A draft token the model agreed with is tinted. A rejected draft is shown struck through ahead of the model's own token, which is underlined; the struck-through draft is removed 0.8 seconds later, so the text that remains is the text. A long rejected draft is cut to its first 24 characters. A legend under the text appears with the switch.
+- **Details,** a drawer behind the button of that name, with everything the main view leaves out: sampling and length (new tokens, temperature, top-k, seed, and the fresh-continuation setting below); what each switch does; every live number with its full label, including the three speculative figures, which cover the last 256 decode passes since the last switch and compare with the mean of the last 64 one-token passes of the same run; the gauge's definition, its marks, its whole-token figure, and a sentence that says what the gauge means at the current settings; how the page measures; every finished run with its settings and switches, marked from the first token that differs from an earlier run with the same prompt, seed, and sampling settings; and the GPU adapter with its limits.
+
+**Fresh continuations.** GPT-2 small drifts into repeating itself over a few thousand tokens, which at 300 tokens/sec is ten seconds. With "start a fresh continuation every N tokens" set (0 by default, so off), the page starts again from the prompt with the next seed whenever N tokens have been written or the model ends the text. The run, its chart, and its numbers carry on, and the pass over the prompt stays inside the rolling tokens/sec like any other token. The tour uses 600.
+
+The page changes its text and numbers 10 times a second and the chart 5 times, not on every frame, and everything that moves (the switch thumbs, the gauge bar, the ring on a step, the camera) moves by `transform` or `opacity` alone. The gauge bar eases only in the 2.5 seconds after a switch; easing every small change kept Chrome compositing 60 frames a second. See "The page competes with the model" below.
+
+## The tour
+
+One button plays the whole story on the real page. It uses the same code path a click does: it sets the prompt and the sampling settings, presses Generate, and calls the same function the switches call. Escape or "Stop the tour" stops it and leaves the switches where they are. Manual use is unchanged while it is not playing.
+
+| Beat | What happens | What it runs |
+| --- | --- | --- |
+| Title card | "A language model, running in this browser tab." | Nothing yet. |
+| The naive baseline | The text crawls. The camera goes to the number. | The 413-token prompt of `scripts/record-prompt.txt`, temperature 1.0, top-k 40, a fresh continuation every 600 tokens. This one generation runs through step 4. |
+| Step 1 | The camera goes close on the step, a pointer presses "Cache keys and values" and "Last-position logits only", then the camera goes to the number. | |
+| Step 2 | `blocked` for the prompt, `split` for each new token. | |
+| Step 3 | Fast layernorm and attention. | |
+| Why it stops here | The camera goes to the gauge. No switch. | |
+| Step 4 | `fp16`, then `int8-mixed`. The narration's figures show tokens/sec rising while GB/s falls. | |
+| Step 5, text that repeats | A new generation; speculative decoding is switched on three seconds in. | The benchmark's `code` workload: getters and setters, decoded greedily, which GPT-2 small goes on writing for as long as it is left to. |
+| Step 5, prose | A new generation with speculative decoding still on. | The first prompt again, seed 7. |
+| End card | The baseline and the last step's tokens/sec, their ratio, the rate on the repeating text, and the conditions in small print. | Nothing. |
+
+![The camera close on step 1 as the tour's pointer presses the KV cache switch, with the text streaming above it](demo/demo-switch.png)
+
+![The camera on the number after the switch: tokens per second, the faster tag, and the before and after figures beside the narration](demo/demo-number.png)
+
+![The gauge beat: the camera on the memory bandwidth gauge](demo/demo-gauge.png)
+
+![Speculative decoding on code: accepted drafts tinted in the text, and the speculative figures under the number](demo/demo-speculative-code.png)
+
+![The end card, with the run's own numbers and its conditions in small print](demo/demo-end.png)
+
+Three things in it are worth knowing:
+
+- **Every number is measured while it plays.** The tour keeps the median tokens/sec of each step and the end card is built from them. Nothing on the card is typed in. The machine's name, memory, and power state cannot be read by a page, so `pnpm record` reads them (`sysctl`, `system_profiler`, `pmset`) and passes them in the `conditions` query parameter; without it the card names the GPU adapter and the browser only. A recording made with a load average of 4 or more says so on the card.
+- **Two presses can share one before and after.** Step 1 presses two switches a second apart. The figures beside the narration compare with the rate before the first of them, not the half second between the two.
+- **The camera is the page.** It is a CSS `transform` on the part of the page under the narration, the spotlight is `opacity`, and the pointer is an element the tour moves. Measured in a visible window with everything on: 222 and 245 tokens/sec wide, 225 and 244 zoomed, 236 and 239 dimmed, 241 and 242 with both (two rounds, 5 seconds each, on a loaded machine; `docs/demo/page-old-new.log`). The chart is drawn at 1.6 times the screen's pixels so it stays sharp when the camera is close.
+
+## The look, and why
+
+- **Two heroes.** The text and the number are the two largest things and sit side by side at the top. The gauge and the chart sit under the number as its explanation. The controls are the smallest row, at the bottom, in the order of the story.
+- **One sentence at a time.** Everything the old page explained in always-on captions is either the narration line, said when it applies, or in the drawer.
+- **One look.** A warm paper background, near-black ink, and one clay accent that means "on" or "this just changed": a switch that is on, a step that has been taken, the gauge bar, the chart line, the faster tag, an accepted draft. Grey means the baseline. The narration and the model's text are in the system serif (New York on a Mac), everything else in the system sans, numbers with tabular figures so they do not jitter. No font or image is downloaded and the page makes no request beyond its own files and the weights.
+- **One stylesheet,** `src/pages/style.css`, for this page and for Compare and Benchmark, whose content is unchanged.
+
+The page before the redesign, in the same 1920 x 1080 frame, for comparison (everything on, the same engine):
+
+![The first demo page: a settings column on the left, tiles, the gauge with its paragraphs, the chart, and the generated text at the bottom](demo/first-page/before-1920x1080.png)
 
 ## What a switch does in the middle of a generation
 
@@ -32,17 +80,17 @@ A switch is applied after the token in flight. Every one of them is live; none w
 | KV cache on | One prefill over the text so far fills the cache; after that each token runs one row. | One prefill: 257 ms for 477 tokens with the naive matmul in the recorded run. |
 | KV cache off | Reruns the whole text, as every token after it will. | None. |
 | Logits for the last position only | Skips the output head for every row but the last. No effect with the cache on, which computes one row anyway. | None. |
-| Matmul for the prompt | With the cache on, refills the cache with one prefill using the new kernel. The cached keys and values would still be valid; the refill is on purpose, because the prefill is the only pass this kernel takes part in once the cache is on, so this is how the change shows. The prefill tile lights up with the new time. | One prefill. |
+| Matmul for the prompt | With the cache on, refills the cache with one prefill using the new kernel. The cached keys and values would still be valid; the refill is on purpose, because the prefill is the only pass this kernel takes part in once the cache is on, so this is how the change shows. The prefill figure under the number shows the new time. | One prefill. |
 | Matmul for each new token | Uses the new kernel. The cache is kept. | None. |
 | Fast layernorm and attention | Uses the new kernels. The cache is kept. | None. |
 | Speculative decoding | Before each decode pass the drafter is asked for a guess. With one, the pass runs the last token and the guess, keeps what the model agrees with, and rolls the cache back to that. With none, the pass is the ordinary one-token step. The cache is kept. | None to switch. A pass with drafts costs more than a one-token pass and pays only if enough of them are right ([stage 5](stage5.md)). |
 | Weight precision | Refills the cache with one prefill, because keys and values computed from fp32 weights are not the ones int8 weights give. | One prefill, 18 to 25 ms for 256 tokens with everything on. |
 
-**Where the engine refuses a combination.** fp16 and int8 weights are read only by the `blocked` and `split` kernels. While an older kernel is selected the three quantized precision buttons are disabled and the line under them says which kernels to choose first. Choosing an older kernel while the weights are quantized sets the weights back to fp32 and says so in the same place.
+**Where the engine refuses a combination.** fp16 and int8 weights are read only by the `blocked` and `split` kernels. While an older kernel is selected the three quantized precision buttons are disabled and the note in the step says which kernels they need. Choosing an older kernel while the weights are quantized sets the weights back to fp32 and the narration says so.
 
-Speculative decoding needs the KV cache, since a draft is checked by a cached pass. With the cache off its switch is disabled and the line under it says why; turning the cache off while it is on turns it off and says so.
+Speculative decoding needs the KV cache, since a draft is checked by a cached pass. With the cache off its switch is disabled and the note in the step says why; turning the cache off while it is on turns it off and the narration says so.
 
-**When the context is full.** GPT-2 holds 1,024 tokens, and with everything on that is three seconds of text. The page keeps the most recent 256 tokens, runs them as a new prompt (one prefill, about 25 ms), and goes on. GPT-2's positions are absolute, so the kept tokens are processed again from position 0. The page also does not stop at the end-of-text token.
+**When the context is full.** GPT-2 holds 1,024 tokens, and with everything on that is three seconds of text. The page keeps the most recent 256 tokens, runs them as a new prompt (one prefill, about 25 ms), and goes on. GPT-2's positions are absolute, so the kept tokens are processed again from position 0. The page also does not stop at the end-of-text token, unless fresh continuations are on, when that token starts the next one.
 
 ## The gauge
 
@@ -50,8 +98,8 @@ Speculative decoding needs the KV cache, since a draft is checked by a cached pa
 
 - **The bytes** are the 49 weight matrices a pass multiplies by: four per block and the token table for the output head. 494 MB at fp32, 247 MB at fp16, 124 MB at int8, 162 MB at int8-mixed (`matmulWeightBytes` in `src/engine/bandwidth.ts`).
 - **The time** is the sum of those matmul dispatches' GPU time from timestamp queries, taken on one decode pass in 8, starting with the first decode pass after a switch, and averaged over the last 6 timed passes.
-- **The scale** runs to 300 GB/s with a solid mark at 252 GB/s, the fastest this GPU was measured to read (`pnpm bench --mode roofline`, [stage 3](stage3.md)), and a dashed mark at 273 GB/s labelled as Apple's figure, quoted, not verified.
-- **The pale line inside the bar** is the second figure: all the weights one token reads (`weightBytesPerToken`, 495 MB at fp32) times the tokens/sec right now. It is the Benchmark page's "weights read: GB/s" row, computed by the same function.
+- **The scale** runs to 300 GB/s with a mark at 252 GB/s, the fastest this GPU was measured to read (`pnpm bench --mode roofline`, [stage 3](stage3.md)). Apple's figure of 273 GB/s, quoted, not verified, is given in the drawer.
+- **The whole-token figure,** in the drawer, is the second figure: all the weights one token reads (`weightBytesPerToken`, 495 MB at fp32) times the tokens/sec right now. It is the Benchmark page's "weights read: GB/s" row, computed by the same function.
 
 It agrees with the Benchmark page's breakdown for the same settings (KV cache, `blocked`, `split`, fast kernels):
 
@@ -62,13 +110,44 @@ It agrees with the Benchmark page's breakdown for the same settings (KV cache, `
 
 The whole-token figure depends on the token rate, and so on the context length. The Benchmark breakdown gives 137 GB/s at 16 cached positions falling to 124 at 980 for fp32 (rerun on 2026-11-27 after the page was built); the page showed 122 GB/s in the recorded run, where the context cycles between 256 and 1,024 tokens and the recorder is running.
 
-**The caption under the gauge follows the settings.** The one that matters most: with fp16 or int8 weights the tokens/sec go up and the GB/s go down, and the caption says so when it happens ("Fewer bytes per token (124 MB), so tokens/sec went up, but GB/s went down: the matmuls no longer wait for memory. They are busy turning each stored weight into a number."). At fp32 with everything on the bar sits at 87 to 88% of the measured peak; at int8 it is at 41%.
+**The sentence about the gauge in the drawer follows the settings.** The one that matters most: with fp16 or int8 weights the tokens/sec go up and the GB/s go down, and the caption says so when it happens ("Fewer bytes per token (124 MB), so tokens/sec went up, but GB/s went down: the matmuls no longer wait for memory. They are busy turning each stored weight into a number."). At fp32 with everything on the bar sits at 87 to 88% of the measured peak; at int8 it is at 41%.
 
 **Timestamps in ordinary Chrome.** Started without `--enable-webgpu-developer-features` (or `--enable-unsafe-webgpu`, which the project's scripts pass), Chrome coarsens GPU timestamps: every kernel's duration came out as a multiple of about 0.066 ms, where a one-row matmul dispatch takes 0.01 to 0.6 ms. The page detects this (every duration in a pass is a multiple of one large step), averages over 24 timed passes in place of 6, and says so in the definition line. Measured that way the fp32 figure read 215 and 217 GB/s in the two readings taken at full speed, against 216 to 220 with exact timestamps. Where a browser has no `timestamp-query` at all the bar shows the whole-token figure and the definition line says that.
 
-## What the recorded run measured
+## What the recordings measured
 
-`renders/demo.mp4` (112 seconds) has two generations. The first is 13,990 tokens in 88 seconds from a 413-token prompt (`scripts/record-prompt.txt`), temperature 1.0, top-k 40, seed 1, starting on the naive baseline with each switch flipped in the order the project built them, ending on speculative decoding. Tokens/sec is the median of the page's ten-a-second readings between one switch and the next, with the lowest and highest in brackets; the gauge and prefill columns are what the page showed 1.2 seconds before the next switch.
+**The preview recording of the tour** (`docs/demo/demo-run.json`; 2026-11-27, Chrome 158.0.8127.37 in a visible window, the page at 1280 x 720 at 1.5 device pixels per pixel, captured at 1920 x 1080). It was made with the machine in a poor state for measuring: on battery, Low Power Mode on; recorded while other jobs kept this Mac's CPU busy (load average 25), so every number here is lower than on a quiet machine. It shows the page and the story; its rates are not the project's results.
+
+| Step | Median tokens/sec in the preview | The first page's recording, quiet machine on AC |
+| --- | ---: | ---: |
+| naive baseline | 1.3 | 3.1 |
+| KV cache and last-position logits | 24.9 | 34.7 |
+| blocked and split matmuls | 47.2 | 80.0 |
+| fast layernorm and attention | 84.3 | 224.3 |
+| fp16 weights | 107 | 290.8 |
+| int8-mixed weights | 118 | 313.0 |
+| code, speculative decoding off | 127 | 324 (sampled code) |
+| code, speculative decoding on | 306 | 858 (sampled code) |
+| prose, speculative decoding on | 123 | 324.1 |
+
+On the prose the preview's own comparison read 0.99x against one token per pass, at 1.01 tokens per pass. `pnpm record` on a quiet machine on AC power replaces the preview; the end card then carries that run's numbers.
+
+**The redesign did not slow the page.** The old page (commit `f1bb852`) and the new one were run in turn, headless and in a visible window, twice, with everything on at int8-mixed: 10 seconds of the benchmark's code prompt and prose prompt at temperature 0.8, speculative decoding off and on. AC power, Low Power Mode off, but with other jobs loading the CPU, so the level is about 30% under the quiet-machine level and only the comparison counts.
+
+| Decode tokens/sec, two rounds | Code, off | Code, on | Prose, off | Prose, on |
+| --- | ---: | ---: | ---: | ---: |
+| Old page, headless | 233, 236 | 562, 510 | 233, 240 | 319, 301 |
+| New page, headless | 230, 237 | 591, 508 | 231, 237 | 323, 301 |
+| Old page, visible window | 221, 222 | 554, 510 | 219, 225 | 282, 285 |
+| New page, visible window | 234, 221 | 521, 508 | 233, 221 | 302, 287 |
+
+The new page in a visible window is within 6% of the old page in a visible window in every cell (it is ahead in most), and within 7% of the new page headless, except one round of code with drafting on (521 against 591), where the old page's two rounds also differ by 10%. On a quiet machine the old page read 325 in a visible window against 333 headless ([stage 5](stage5.md#on-the-page)); that pair has not been repeated for the new page on a quiet machine.
+
+### The first page's recorded run
+
+The rest of this section describes the recording of the page as it was before the redesign (`docs/demo/first-page/`): the same engine, the same switches, and the project's quiet-machine page numbers.
+
+That recording (112 seconds) has two generations. The first is 13,990 tokens in 88 seconds from a 413-token prompt (`scripts/record-prompt.txt`), temperature 1.0, top-k 40, seed 1, starting on the naive baseline with each switch flipped in the order the project built them, ending on speculative decoding. Tokens/sec is the median of the page's ten-a-second readings between one switch and the next, with the lowest and highest in brackets; the gauge and prefill columns are what the page showed 1.2 seconds before the next switch.
 
 | Switched on | Tokens/sec right now | Matmuls | Whole token | Last prefill |
 | --- | ---: | ---: | ---: | --- |
@@ -89,7 +168,7 @@ With speculative decoding on, the prose gave the drafter little: 422 of 906 draf
 
 `renders/speculation.mp4` (41 seconds) is speculative decoding alone, switched on six seconds into a generation, twice: on `code-sampled` (322 → 850 tokens/sec, 6,628 of 6,783 draft tokens accepted) and on the benchmark's prose prompt at temperature 1.0 (319 → 309, 123 of 426 accepted).
 
-**Conditions.** MacBook Pro, Apple M4 Pro, 16-core GPU, 24 GB, on AC power with Low Power Mode off (`pmset` read just before), 2026-11-27, Chrome 158.0.8127.37 in a visible window, adapter `apple / metal-3`, the page at 1280 x 1040 at 2x with Chrome's screencast capturing it at 1920 x 1560. The same numbers are in `docs/demo/demo-run.json` and `docs/stage5/speculation-run.json`.
+**Conditions.** MacBook Pro, Apple M4 Pro, 16-core GPU, 24 GB, on AC power with Low Power Mode off (`pmset` read just before), 2026-11-27, Chrome 158.0.8127.37 in a visible window, adapter `apple / metal-3`, the page at 1280 x 1040 at 2x with Chrome's screencast capturing it at 1920 x 1560. The same numbers are in `docs/demo/first-page/demo-run.json` and `docs/stage5/speculation-run.json`.
 
 These are the page's numbers, not benchmark numbers, and they are lower than the Benchmark tables in three places for reasons that are understood:
 

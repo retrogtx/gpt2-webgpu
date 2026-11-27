@@ -1,0 +1,25 @@
+Old page (commit f1bb852) against the redesigned page, 2026-11-27.
+Apple M4 Pro, 16-core GPU, 24 GB; Chrome 158.0.8127.37; AC power, Low Power Mode off (pmset read after the last run).
+The machine was NOT quiet: about ten CPU-bound jobs from other work were running (load average 20 to 34),
+so every figure is about 30% below the quiet-machine figures in docs/stage5/page-headed-headless.log.
+The comparison holds because the runs are interleaved: old headless, new headless, old headed, new headed, twice.
+Everything on at int8-mixed. Each run is 10 s from the benchmark's code prompt or prose prompt at temperature 0.8,
+top-k 40, seed 1, with speculative decoding off or on. Figure: decode tokens / time spent in decode passes
+(in brackets: all tokens / wall-clock time).
+
+RESULT old headless r1: code off 233 (wall 230) | code on 562 (wall 547) | prose off 233 (wall 230) | prose on 319 (wall 314)
+RESULT new headless r1: code off 230 (wall 227) | code on 591 (wall 575) | prose off 231 (wall 228) | prose on 323 (wall 318)
+RESULT old headed r1: code off 221 (wall 219) | code on 554 (wall 541) | prose off 219 (wall 216) | prose on 282 (wall 277)
+RESULT new headed r1: code off 234 (wall 232) | code on 521 (wall 508) | prose off 233 (wall 230) | prose on 302 (wall 297)
+RESULT old headless r2: code off 236 (wall 232) | code on 510 (wall 497) | prose off 240 (wall 237) | prose on 301 (wall 296)
+RESULT new headless r2: code off 237 (wall 233) | code on 508 (wall 493) | prose off 237 (wall 234) | prose on 301 (wall 295)
+RESULT old headed r2: code off 222 (wall 220) | code on 510 (wall 497) | prose off 225 (wall 222) | prose on 285 (wall 281)
+RESULT new headed r2: code off 221 (wall 218) | code on 508 (wall 495) | prose off 221 (wall 218) | prose on 287 (wall 283)
+
+The tour's camera and spotlight, same day, same load, visible window, everything on at int8-mixed, prose at
+temperature 1.0 with a fresh continuation every 600 tokens, 5 s per state, two rounds:
+RESULT wide 222 (wall 220) | zoom 225 (wall 223) | dim 236 (wall 235) | both 241 (wall 239) | wide 245 (wall 243) | zoom 244 (wall 242) | dim 239 (wall 237) | both 242 (wall 240)
+
+The tour in a visible window with and without the recorder capturing it, same load:
+with capture     others 151.5  fp16 177.0  int8-mixed 196.8  code off 216.9  code on 575.3
+without capture  others 153.2  fp16 188.0  int8-mixed 200.9  code off 224.4  code on 577.2

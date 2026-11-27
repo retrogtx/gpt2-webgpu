@@ -1,0 +1,64 @@
+{
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+ "recordedAt": "2026-11-27T12:31:42.929Z",
+ "conditions": "Apple M4 Pro, 16-core GPU, 24 GB · on battery, Low Power Mode on · recorded while other jobs kept this Mac's CPU busy (load average 25), so every number here is lower than on a quiet machine",
+ "viewport": {
+  "width": 1280,
+  "height": 720
+ },
+ "tokensPerSecond": {
+  "baseline": 1.3044612575107948,
+  "kvCache": 24.924706616049694,
+  "matmul": 47.24732949761045,
+  "others": 84.25540554054533,
+  "fp16": 106.76873488352469,
+  "mixed": 118.25348696464462,
+  "codeOff": 126.58227848101266,
+  "codeOn": 305.7000318746989,
+  "prose": 123.10217481110993,
+  "prosePerPass": 1.0078125,
+  "proseSpeedup": 0.985580964716964
+ },
+ "beats": [
+  {
+   "beat": "title",
+   "at": 0.005
+  },
+  {
+   "beat": "baseline",
+   "at": 4.406
+  },
+  {
+   "beat": "kv-cache",
+   "at": 13.538
+  },
+  {
+   "beat": "matmul",
+   "at": 22.751
+  },
+  {
+   "beat": "others",
+   "at": 31.841
+  },
+  {
+   "beat": "gauge",
+   "at": 38.417
+  },
+  {
+   "beat": "precision",
+   "at": 44.541
+  },
+  {
+   "beat": "speculative-code",
+   "at": 58.9
+  },
+  {
+   "beat": "speculative-prose",
+   "at": 74.201
+  },
+  {
+   "beat": "end",
+   "at": 80.978
+  }
+ ]
+}

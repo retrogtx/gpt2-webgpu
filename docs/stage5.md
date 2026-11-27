@@ -162,7 +162,7 @@ The switch is "Stage 5 · Speculative decoding" on the demo page; [demo.md](demo
 
 A visible window costs 1% to 3% with drafting on, the same as with it off. Colouring adds classes to spans the page already made and removes a rejected draft's span 0.8 s later; it adds no animation, so the page still repaints 10 times a second ([stage5/page-headed-headless.log](stage5/page-headed-headless.log)).
 
-**The two videos** (`pnpm record --scene speculation` and `pnpm record`; visible Chrome 158.0.8127.37, AC power, Low Power Mode off, everything on at int8-mixed, median of the page's ten-a-second readings):
+**The two videos** (`pnpm record --scene speculation` and `pnpm record` as they were at this stage; the recorder has since been replaced by one that records the page's guided tour, see [demo.md](demo.md). Visible Chrome 158.0.8127.37, AC power, Low Power Mode off, everything on at int8-mixed, median of the page's ten-a-second readings):
 
 | Video | Text | Off → on, tokens/sec | Draft tokens accepted | Tokens per pass |
 | --- | --- | ---: | ---: | ---: |
