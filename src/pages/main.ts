@@ -59,8 +59,18 @@ async function main() {
         stopAtEndOfText: true,
         signal: abort.signal,
       });
+      let prefillMs = 0;
+      let decodeRate = 0;
       for await (const token of run) {
         ids.push(token.id);
+        if (token.phase === "prefill") {
+          prefillMs = token.ms;
+          $("prefill-ms").textContent = prefillMs.toFixed(0);
+          $("decode-rate").textContent = "–";
+        } else {
+          decodeRate = (ids.length - 1) / ((performance.now() - start - prefillMs) / 1000);
+          $("decode-rate").textContent = decodeRate.toFixed(2);
+        }
         // Decoding the whole continuation each time keeps characters that span several tokens intact.
         // The end-of-text token stops the run; it is counted but not shown.
         generated.textContent = decode(ids.filter((id) => id !== END_OF_TEXT));
@@ -72,6 +82,10 @@ async function main() {
       }
       const seconds = (performance.now() - start) / 1000;
       status.textContent = `${abort.signal.aborted ? "Stopped" : "Done"}: ${ids.length} tokens in ${seconds.toFixed(2)} s (${(ids.length / seconds).toFixed(2)} tokens/sec).`;
+      const used = engine.options;
+      const item = document.createElement("li");
+      item.textContent = `KV cache ${used.kvCache ? "ON " : "off"} | logits ${used.logits} | ${prompt.length}-token prompt, ${ids.length} new tokens in ${seconds.toFixed(2)} s = ${(ids.length / seconds).toFixed(2)} tokens/sec | prefill ${prefillMs.toFixed(0)} ms, decode ${decodeRate.toFixed(2)} tokens/sec`;
+      $("history").append(item);
     } catch (error) {
       fail(error);
     } finally {

@@ -1,5 +1,6 @@
-// Records the generate page in real Chrome: the prompt being typed, text streaming, and the
-// tokens/sec readout. Writes renders/demo.mp4 (H.264) and renders/demo.png.
+// Records the generate page in real Chrome: the prompt being typed, then the same prompt
+// generated twice, first with the KV cache off and then with it on, with the tokens/sec
+// readout visible. Writes renders/demo.mp4 (H.264) and renders/demo.png.
 //   pnpm record            visible Chrome window (the default here, unlike the other scripts)
 //   pnpm record --prompt "Once upon a time" --tokens 120 --seed 3
 //
@@ -16,10 +17,10 @@ const arg = (name: string, fallback: string) => {
   return at === -1 ? fallback : process.argv[at + 1];
 };
 const prompt = arg("prompt", "Scientists were surprised to discover a herd of unicorns living in a remote valley. Even more surprising,");
-const tokens = arg("tokens", "120");
+const tokens = arg("tokens", "150");
 const seed = arg("seed", "1");
 const outDir = arg("out", join(root, "renders"));
-const viewport = { width: 1280, height: 920 };
+const viewport = { width: 1280, height: 1000 };
 
 mkdirSync(outDir, { recursive: true });
 const frameDir = mkdtempSync(join(tmpdir(), "gpt2-webgpu-frames-"));
@@ -46,10 +47,15 @@ try {
       await page.locator("#seed").fill(seed);
       await page.waitForTimeout(600);
       await page.locator("#generate").click();
-      await page.locator("#status", { hasText: /^(Done|Stopped)/ }).waitFor({ timeout: 600_000 });
-      await page.waitForTimeout(2500);
+      await page.locator("#history li").nth(0).waitFor({ timeout: 600_000 });
+      await page.waitForTimeout(2000);
+      await page.locator("#kv-cache").check();
+      await page.waitForTimeout(1000);
+      await page.locator("#generate").click();
+      await page.locator("#history li").nth(1).waitFor({ timeout: 600_000 });
+      await page.waitForTimeout(3000);
       await page.screenshot({ path: join(outDir, "demo.png") });
-      console.log(`Status line: ${await page.locator("#status").textContent()}`);
+      for (const line of await page.locator("#history li").allTextContents()) console.log(line);
       console.log(`Generated: ${JSON.stringify(await page.locator("#generated").textContent())}`);
       await cdp.send("Page.stopScreencast");
     },

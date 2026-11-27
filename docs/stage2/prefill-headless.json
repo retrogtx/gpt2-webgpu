@@ -1,0 +1,383 @@
+{
+ "when": "2026-11-27T03:55:57.419Z",
+ "headed": false,
+ "power": "AC Power, Low Power Mode off",
+ "powerAfter": "AC Power, Low Power Mode off",
+ "summary": [
+  {
+   "promptTokens": 8,
+   "cells": [
+    {
+     "name": "baseline",
+     "ms": 25.899999976158142,
+     "min": 25.5,
+     "max": 26.600000023841858
+    },
+    {
+     "name": "last",
+     "ms": 29.5,
+     "min": 28.5,
+     "max": 30.800000071525574
+    },
+    {
+     "name": "kv-cache",
+     "ms": 29.699999928474426,
+     "min": 28.299999952316284,
+     "max": 30.40000009536743
+    }
+   ]
+  },
+  {
+   "promptTokens": 32,
+   "cells": [
+    {
+     "name": "baseline",
+     "ms": 39.09999990463257,
+     "min": 37.89999997615814,
+     "max": 39.60000002384186
+    },
+    {
+     "name": "last",
+     "ms": 36.09999990463257,
+     "min": 35.300000071525574,
+     "max": 39.700000047683716
+    },
+    {
+     "name": "kv-cache",
+     "ms": 36.200000047683716,
+     "min": 35.699999928474426,
+     "max": 37.40000009536743
+    }
+   ]
+  },
+  {
+   "promptTokens": 128,
+   "cells": [
+    {
+     "name": "baseline",
+     "ms": 110.69999992847443,
+     "min": 106.59999990463257,
+     "max": 114.80000007152557
+    },
+    {
+     "name": "last",
+     "ms": 92.70000004768372,
+     "min": 92.5,
+     "max": 93.10000002384186
+    },
+    {
+     "name": "kv-cache",
+     "ms": 92.79999995231628,
+     "min": 92.19999992847443,
+     "max": 93.89999997615814
+    }
+   ]
+  },
+  {
+   "promptTokens": 256,
+   "cells": [
+    {
+     "name": "baseline",
+     "ms": 266.7999999523163,
+     "min": 230.59999990463257,
+     "max": 304.60000002384186
+    },
+    {
+     "name": "last",
+     "ms": 182.80000007152557,
+     "min": 176.29999995231628,
+     "max": 189.39999997615814
+    },
+    {
+     "name": "kv-cache",
+     "ms": 181.5,
+     "min": 174.89999997615814,
+     "max": 187.60000002384186
+    }
+   ]
+  },
+  {
+   "promptTokens": 512,
+   "cells": [
+    {
+     "name": "baseline",
+     "ms": 613.8000000715256,
+     "min": 563.1999999284744,
+     "max": 682.6999999284744
+    },
+    {
+     "name": "last",
+     "ms": 399.39999997615814,
+     "min": 384.8000000715256,
+     "max": 400.5
+    },
+    {
+     "name": "kv-cache",
+     "ms": 389.1999999284744,
+     "min": 375.2999999523163,
+     "max": 391.2999999523163
+    }
+   ]
+  },
+  {
+   "promptTokens": 1000,
+   "cells": [
+    {
+     "name": "baseline",
+     "ms": 1151.1000000238419,
+     "min": 1142.7999999523163,
+     "max": 1158
+    },
+    {
+     "name": "last",
+     "ms": 819.8999999761581,
+     "min": 816.8999999761581,
+     "max": 826.2999999523163
+    },
+    {
+     "name": "kv-cache",
+     "ms": 728,
+     "min": 720.6000000238419,
+     "max": 757.3000000715256
+    }
+   ]
+  }
+ ],
+ "mode": "prefill",
+ "gpu": {
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "adapter": {
+   "vendor": "apple",
+   "architecture": "metal-3",
+   "device": "",
+   "description": "",
+   "isFallbackAdapter": false
+  },
+  "shaderF16": true,
+  "timestampQuery": true,
+  "features": [
+   "atomic-vec2u-min-max",
+   "bgra8unorm-storage",
+   "chromium-experimental-sampling-resource-table",
+   "chromium-experimental-subgroup-matrix",
+   "clip-distances",
+   "core-features-and-limits",
+   "depth-clip-control",
+   "depth32float-stencil8",
+   "dual-source-blending",
+   "float32-blendable",
+   "float32-filterable",
+   "indirect-first-instance",
+   "primitive-index",
+   "rg11b10ufloat-renderable",
+   "shader-f16",
+   "subgroup-size-control",
+   "subgroups",
+   "texture-component-swizzle",
+   "texture-compression-astc",
+   "texture-compression-astc-sliced-3d",
+   "texture-compression-bc",
+   "texture-compression-bc-sliced-3d",
+   "texture-compression-etc2",
+   "texture-compression-unaligned",
+   "texture-formats-tier1",
+   "texture-formats-tier2",
+   "timestamp-query"
+  ],
+  "adapterLimits": {
+   "maxBufferSize": 4294967292,
+   "maxStorageBufferBindingSize": 4294967292,
+   "maxUniformBufferBindingSize": 65536,
+   "maxStorageBuffersPerShaderStage": 10,
+   "maxBindGroups": 4,
+   "maxComputeWorkgroupStorageSize": 32768,
+   "maxComputeInvocationsPerWorkgroup": 1024,
+   "maxComputeWorkgroupSizeX": 1024,
+   "maxComputeWorkgroupSizeY": 1024,
+   "maxComputeWorkgroupSizeZ": 64,
+   "maxComputeWorkgroupsPerDimension": 65535,
+   "minStorageBufferOffsetAlignment": 256
+  },
+  "deviceLimits": {
+   "maxBufferSize": 4294967292,
+   "maxStorageBufferBindingSize": 4294967292,
+   "maxUniformBufferBindingSize": 65536,
+   "maxStorageBuffersPerShaderStage": 8,
+   "maxBindGroups": 4,
+   "maxComputeWorkgroupStorageSize": 16384,
+   "maxComputeInvocationsPerWorkgroup": 256,
+   "maxComputeWorkgroupSizeX": 256,
+   "maxComputeWorkgroupSizeY": 256,
+   "maxComputeWorkgroupSizeZ": 64,
+   "maxComputeWorkgroupsPerDimension": 65535,
+   "minStorageBufferOffsetAlignment": 256
+  }
+ },
+ "lengths": [
+  8,
+  32,
+  128,
+  256,
+  512,
+  1000
+ ],
+ "reps": 5,
+ "configs": [
+  {
+   "name": "baseline",
+   "options": {
+    "matmul": "naive",
+    "logits": "all",
+    "kvCache": false
+   },
+   "ms": [
+    [
+     26,
+     25.600000023841858,
+     26.600000023841858,
+     25.899999976158142,
+     25.5
+    ],
+    [
+     39.09999990463257,
+     38.5,
+     37.89999997615814,
+     39.200000047683716,
+     39.60000002384186
+    ],
+    [
+     106.59999990463257,
+     108.70000004768372,
+     110.69999992847443,
+     112.40000009536743,
+     114.80000007152557
+    ],
+    [
+     230.59999990463257,
+     247.80000007152557,
+     266.7999999523163,
+     284.7000000476837,
+     304.60000002384186
+    ],
+    [
+     682.6999999284744,
+     676.8999999761581,
+     613.8000000715256,
+     579.5,
+     563.1999999284744
+    ],
+    [
+     1143.1000000238419,
+     1151.1000000238419,
+     1158,
+     1154.8999999761581,
+     1142.7999999523163
+    ]
+   ]
+  },
+  {
+   "name": "last",
+   "options": {
+    "matmul": "naive",
+    "logits": "last",
+    "kvCache": false
+   },
+   "ms": [
+    [
+     30.800000071525574,
+     30.09999990463257,
+     29.5,
+     28.5,
+     28.5
+    ],
+    [
+     39.700000047683716,
+     36.09999990463257,
+     36.10000002384186,
+     36,
+     35.300000071525574
+    ],
+    [
+     93,
+     92.5,
+     92.69999992847443,
+     92.70000004768372,
+     93.10000002384186
+    ],
+    [
+     176.29999995231628,
+     178.79999995231628,
+     182.80000007152557,
+     185.5,
+     189.39999997615814
+    ],
+    [
+     384.8000000715256,
+     395.39999997615814,
+     399.6999999284744,
+     400.5,
+     399.39999997615814
+    ],
+    [
+     826.2999999523163,
+     824,
+     819.8999999761581,
+     817.3000000715256,
+     816.8999999761581
+    ]
+   ]
+  },
+  {
+   "name": "kv-cache",
+   "options": {
+    "matmul": "naive",
+    "logits": "last",
+    "kvCache": true
+   },
+   "ms": [
+    [
+     30.40000009536743,
+     29.699999928474426,
+     29.899999976158142,
+     28.700000047683716,
+     28.299999952316284
+    ],
+    [
+     37.40000009536743,
+     36.699999928474426,
+     36.200000047683716,
+     35.699999928474426,
+     35.800000071525574
+    ],
+    [
+     93.89999997615814,
+     92.19999992847443,
+     92.20000004768372,
+     92.79999995231628,
+     93.39999997615814
+    ],
+    [
+     174.89999997615814,
+     177.70000004768372,
+     181.5,
+     184,
+     187.60000002384186
+    ],
+    [
+     380.39999997615814,
+     389.1999999284744,
+     390.2000000476837,
+     391.2999999523163,
+     375.2999999523163
+    ],
+    [
+     757.3000000715256,
+     736.5,
+     728,
+     722.8999999761581,
+     720.6000000238419
+    ]
+   ]
+  }
+ ]
+}

@@ -61,6 +61,8 @@ export interface ForwardResult {
   trace?: Map<string, TracedTensor>;
   /** GPU nanoseconds per kernel in execution order, when profiling was requested. */
   profile?: { name: string; ns: number }[];
+  /** GPU nanoseconds from the start of the first kernel to the end of the last, when profiling. */
+  gpuSpanNs?: number;
   /** Wall-clock split of this call: JavaScript up to and including submit, then waiting for the readback. */
   cpu: { encodeMs: number; waitMs: number };
 }
@@ -337,7 +339,8 @@ export class Engine {
       const vocabBytes = this.weights.config.vocabSize * 4;
       device.queue.writeBuffer(this.tokens, 0, Uint32Array.from(tokens));
       const key = `${count}:${start}`;
-      if (plan.paramsWrittenFor !== key) {
+      // A skipCompute step stands in for a real one, which always has a new position to write.
+      if (plan.paramsWrittenFor !== key || options.skipCompute) {
         for (const step of plan.steps) if (step.kind === "compute") device.queue.writeBuffer(step.paramsBuffer, 0, step.params(count, start));
         plan.paramsWrittenFor = key;
       }
@@ -391,6 +394,7 @@ export class Engine {
         await timestamps.mapAsync(GPUMapMode.READ);
         const ns = new BigUint64Array(timestamps.getMappedRange().slice(0));
         result.profile = computeSteps.map((step, i) => ({ name: step.name, ns: Number(ns[2 * i + 1] - ns[2 * i]) }));
+        result.gpuSpanNs = Number(ns[ns.length - 1] - ns[0]);
         timestamps.destroy();
         querySet.destroy();
       }

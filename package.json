@@ -13,6 +13,7 @@
     "reference": "cd python && uv run dump_reference.py",
     "compare": "node scripts/compare.ts",
     "bench": "node scripts/bench.ts",
+    "chart": "node scripts/chart.ts",
     "record": "node scripts/record.ts"
   },
   "devDependencies": {

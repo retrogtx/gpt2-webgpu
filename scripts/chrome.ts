@@ -15,6 +15,8 @@ export interface PageOptions {
   deviceScaleFactor?: number;
   /** Forces a visible window regardless of --headed. */
   headed?: boolean;
+  /** Extra Chrome command-line flags. */
+  args?: string[];
 }
 
 export function describeGpu(gpu: GpuReport): string {
@@ -33,7 +35,7 @@ export async function withPage<T>(path: string, run: (page: Page) => Promise<T>,
   const server = await createServer({ root, logLevel: "warn", server: { open: false } });
   await server.listen();
   const url = server.resolvedUrls!.local[0];
-  const browser = await chromium.launch({ channel: "chrome", headless: !(options.headed ?? headed), args: ["--enable-unsafe-webgpu", "--enable-features=WebGPU"] });
+  const browser = await chromium.launch({ channel: "chrome", headless: !(options.headed ?? headed), args: ["--enable-unsafe-webgpu", "--enable-features=WebGPU", ...(options.args ?? [])] });
   try {
     const context = await browser.newContext({ viewport: options.viewport ?? { width: 1280, height: 900 }, deviceScaleFactor: options.deviceScaleFactor ?? 1 });
     const page = await context.newPage();

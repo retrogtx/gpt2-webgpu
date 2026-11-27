@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/pages/style.css" />
-    <title>GPT-2 on WebGPU: naive engine</title>
+    <title>GPT-2 on WebGPU</title>
   </head>
   <body>
     <nav><a href="/">Generate</a><a href="/compare.html">Compare with PyTorch</a><a href="/bench.html">Benchmark</a></nav>
-    <h1>GPT-2 small on WebGPU: naive engine</h1>
-    <p class="muted">124M parameters, 12 layers, running on this machine's GPU through hand-written WGSL compute shaders. Baseline build: one invocation per matmul output element, fp32, no KV cache, so every new token reruns the whole sequence.</p>
+    <h1>GPT-2 small on WebGPU</h1>
+    <p class="muted">124M parameters, 12 layers, running on this machine's GPU through hand-written WGSL compute shaders: one invocation per matmul output element, fp32. With the KV cache off, every new token reruns the whole sequence. With it on, the prompt runs once and each new token runs only its own row.</p>
     <div id="gpu"></div>
     <p id="status">Checking for WebGPU…</p>
 
@@ -26,18 +26,22 @@
           <option value="last">last position only</option>
         </select>
       </label>
+      <label class="toggle"><input id="kv-cache" type="checkbox" /> KV cache</label>
       <button id="generate" disabled>Generate</button>
       <button id="stop" disabled>Stop</button>
     </div>
 
     <div class="readout">
       <div><strong id="rate">–</strong><span>tokens/sec, this run so far</span></div>
+      <div><strong id="prefill-ms">–</strong><span>ms prefill (prompt to first token)</span></div>
+      <div><strong id="decode-rate">–</strong><span>decode tokens/sec (after the first)</span></div>
       <div><strong id="last-ms">–</strong><span>ms for the last token</span></div>
       <div><strong id="count">–</strong><span>tokens generated</span></div>
       <div><strong id="seq-len">–</strong><span>sequence length</span></div>
     </div>
+    <ol id="history" class="mono"></ol>
     <div id="output"><span class="muted">Generated text appears here.</span></div>
-    <p class="muted">Tokens/sec is tokens generated divided by wall-clock time since Generate was pressed. A token counts once its logits have been read back from the GPU and it has been sampled, so the time covers finished work only.</p>
+    <p class="muted">Tokens/sec is tokens generated divided by wall-clock time since Generate was pressed. A token counts once its logits have been read back from the GPU and it has been sampled, so the time covers finished work only. Prefill is the first token, whose pass processes the whole prompt; decode is every token after it.</p>
     <script type="module" src="/src/pages/main.ts"></script>
   </body>
 </html>
