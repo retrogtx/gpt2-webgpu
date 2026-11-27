@@ -1,6 +1,6 @@
-import { comparePrompt, tolerance, TOLERANCE_RULE, type PromptResult } from "../compare/compare.ts";
+import { assembleRows, comparePrompt, tolerance, TOLERANCE_RULE, type PromptResult } from "../compare/compare.ts";
 import { loadManifest, loadReferenceTensors, tensorF32 } from "../compare/reference.ts";
-import { BASELINE_OPTIONS, Engine } from "../engine/engine.ts";
+import { BASELINE_OPTIONS, Engine, type EngineOptions, type TracedTensor } from "../engine/engine.ts";
 import { generate } from "../engine/generate.ts";
 import { requestGpu, type GpuReport } from "../gpu/device.ts";
 import { loadModel } from "../model/gpt2.ts";
@@ -27,6 +27,14 @@ export interface CompareReport {
   /** The `logits: "last"` option: its one row of logits against the reference's last row. */
   lastPositionOnly: { name: string; maxAbsErr: number; tolerance: number; pass: boolean }[];
   greedy: GreedyResult;
+  /**
+   * The KV-cache path against the same reference: the whole prompt in one prefill, and a
+   * short prefill followed by one-token decode steps whose rows are stitched together.
+   */
+  cached: { label: string; result: PromptResult }[];
+  greedyCached: GreedyResult;
+  /** Sampling with a fixed seed, cache off against cache on. */
+  sampled: { tokens: number; temperature: number; topK: number; seed: number; matched: number; text: string };
   uncapturedErrors: string[];
   pass: boolean;
 }
@@ -92,21 +100,62 @@ async function run(): Promise<CompareReport> {
   }
   await engine.setOptions(BASELINE_OPTIONS);
 
+  // The KV-cache path, with logits for every row so each one is compared.
+  await engine.setOptions({ ...BASELINE_OPTIONS, kvCache: true });
+  const cached: CompareReport["cached"] = [];
+  for (const prompt of manifest.prompts) {
+    const ids = prompt.token_ids;
+    const reference = await loadReferenceTensors(prompt);
+    say(`KV cache, "${prompt.name}": prefill of ${ids.length} tokens…`);
+    engine.reset();
+    const prefill = await engine.extend(ids, { trace: true });
+    cached.push({ label: `${prompt.name}: prefill of all ${ids.length} tokens`, result: comparePrompt(prompt, reference, prefill.trace!) });
+
+    // An odd, short prefill, then every remaining token as its own decode step.
+    const prefillLength = prompt.name === "short" ? 3 : 5;
+    say(`KV cache, "${prompt.name}": prefill of ${prefillLength}, then ${ids.length - prefillLength} decode steps…`);
+    engine.reset();
+    const steps: { start: number; trace: Map<string, TracedTensor> }[] = [{ start: 0, trace: (await engine.extend(ids.slice(0, prefillLength), { trace: true })).trace! }];
+    for (let t = prefillLength; t < ids.length; t++) steps.push({ start: t, trace: (await engine.extend([ids[t]], { trace: true })).trace! });
+    cached.push({
+      label: `${prompt.name}: prefill of ${prefillLength}, then ${ids.length - prefillLength} one-token decode steps`,
+      result: comparePrompt(prompt, reference, assembleRows(prompt.tensors, steps)),
+    });
+  }
+
   say("Greedy generation against PyTorch…");
   const g = manifest.greedy;
   const promptIds = manifest.prompts.find((p) => p.name === g.prompt)!.token_ids;
-  const got: number[] = [];
-  for await (const token of generate(engine, promptIds, { maxNewTokens: g.new_token_ids.length, temperature: 0, topK: 0, seed: 0, stopAtEndOfText: false })) {
-    got.push(token.id);
-  }
-  const step = got.findIndex((id, i) => id !== g.new_token_ids[i]);
-  const greedy: GreedyResult = {
-    tokens: g.new_token_ids.length,
-    matched: step === -1 ? got.length : step,
-    divergence: step === -1 ? null : { step, expected: g.new_token_ids[step], got: got[step], referenceMargin: g.top1_minus_top2[step] },
-    smallestReferenceMargin: Math.min(...g.top1_minus_top2),
-    text: decode(got),
+  const greedyRun = async (options: EngineOptions): Promise<GreedyResult> => {
+    await engine.setOptions(options);
+    const got: number[] = [];
+    for await (const token of generate(engine, promptIds, { maxNewTokens: g.new_token_ids.length, temperature: 0, topK: 0, seed: 0, stopAtEndOfText: false })) {
+      got.push(token.id);
+    }
+    const step = got.findIndex((id, i) => id !== g.new_token_ids[i]);
+    return {
+      tokens: g.new_token_ids.length,
+      matched: step === -1 ? got.length : step,
+      divergence: step === -1 ? null : { step, expected: g.new_token_ids[step], got: got[step], referenceMargin: g.top1_minus_top2[step] },
+      smallestReferenceMargin: Math.min(...g.top1_minus_top2),
+      text: decode(got),
+    };
   };
+  const greedy = await greedyRun(BASELINE_OPTIONS);
+  const greedyCached = await greedyRun({ ...BASELINE_OPTIONS, logits: "last", kvCache: true });
+
+  say("Sampling with a fixed seed, cache off against cache on…");
+  const sampling = { maxNewTokens: 64, temperature: 0.8, topK: 40, seed: 1, stopAtEndOfText: false };
+  const sampledRun = async (kvCache: boolean) => {
+    await engine.setOptions({ ...BASELINE_OPTIONS, logits: "last", kvCache });
+    const got: number[] = [];
+    for await (const token of generate(engine, promptIds, sampling)) got.push(token.id);
+    return got;
+  };
+  const sampledOff = await sampledRun(false);
+  const sampledOn = await sampledRun(true);
+  const firstDifference = sampledOn.findIndex((id, i) => id !== sampledOff[i]);
+  const sampled = { tokens: sampling.maxNewTokens, temperature: sampling.temperature, topK: sampling.topK, seed: sampling.seed, matched: firstDifference === -1 ? sampledOn.length : firstDifference, text: decode(sampledOn) };
 
   return {
     gpu,
@@ -117,6 +166,9 @@ async function run(): Promise<CompareReport> {
     prompts,
     lastPositionOnly,
     greedy,
+    cached,
+    greedyCached,
+    sampled,
     uncapturedErrors,
     pass:
       !gpu.adapter.isFallbackAdapter &&
@@ -124,6 +176,9 @@ async function run(): Promise<CompareReport> {
       prompts.every((p) => p.pass) &&
       lastPositionOnly.every((p) => p.pass) &&
       greedy.divergence === null &&
+      cached.every((c) => c.result.pass) &&
+      greedyCached.divergence === null &&
+      sampled.matched === sampled.tokens &&
       uncapturedErrors.length === 0,
   };
 }
@@ -137,9 +192,12 @@ function render(report: CompareReport) {
     <p>Last-position-only logits: ${report.lastPositionOnly.map((p) => `${p.name} ${mark(p.pass)} (max abs err ${sci(p.maxAbsErr)})`).join(", ")}</p>
     <p>Greedy: ${report.greedy.matched} of ${report.greedy.tokens} tokens match PyTorch ${mark(report.greedy.divergence === null)}
     <span class="muted">(smallest top-1/top-2 logit gap in the reference: ${report.greedy.smallestReferenceMargin.toFixed(4)})</span></p>`;
+  html += `<p>KV cache, greedy: ${report.greedyCached.matched} of ${report.greedyCached.tokens} tokens match PyTorch ${mark(report.greedyCached.divergence === null)}.
+    KV cache, sampling (temperature ${report.sampled.temperature}, top-k ${report.sampled.topK}, seed ${report.sampled.seed}): ${report.sampled.matched} of ${report.sampled.tokens} tokens identical with the cache off and on ${mark(report.sampled.matched === report.sampled.tokens)}.</p>`;
   if (report.uncapturedErrors.length) html += `<p class="error">${escapeHtml(report.uncapturedErrors.join("\n"))}</p>`;
-  for (const p of report.prompts) {
-    html += `<h2>Prompt "${p.name}", ${p.tokens} tokens: ${mark(p.pass)}</h2>
+  const sections = [...report.prompts.map((p) => ({ title: `Full forward pass, prompt "${p.name}", ${p.tokens} tokens`, p })), ...report.cached.map((c) => ({ title: `KV cache, ${c.label}`, p: c.result }))];
+  for (const { title, p } of sections) {
+    html += `<h2>${title}: ${mark(p.pass)}</h2>
       <p>Final top-1 ${mark(p.top1.match)}, top-5 ${mark(p.top5.match)} (max logit error among them ${sci(p.top5.maxLogitErr)}),
       argmax matches at ${p.argmaxMatches}/${p.tokens} positions.
       ${p.firstFailure ? `First diverging tensor: <strong class="bad">${p.firstFailure}</strong>.` : `Worst tensor: ${p.worst.name} at ${(p.worst.ratioToTolerance * 100).toFixed(1)}% of tolerance.`}</p>

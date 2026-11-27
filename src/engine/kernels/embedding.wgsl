@@ -1,9 +1,12 @@
-// out[t, c] = wte[tokens[t], c] + wpe[t, c]
+// out[t, c] = wte[tokens[t], c] + wpe[position_offset + t, c]
+// Row t of the output is the token at sequence position position_offset + t. A full forward
+// pass uses offset 0; the KV-cache path embeds only the new tokens, which start later.
 // One invocation per output element.
 
 struct Params {
-  seq_len: u32,
+  count: u32,
   n_embd: u32,
+  position_offset: u32,
 }
 
 @group(0) @binding(0) var<uniform> params: Params;
@@ -16,8 +19,8 @@ struct Params {
 fn main(@builtin(global_invocation_id) id: vec3<u32>) {
   let c = id.x;
   let t = id.y;
-  if (c >= params.n_embd || t >= params.seq_len) {
+  if (c >= params.n_embd || t >= params.count) {
     return;
   }
-  out[t * params.n_embd + c] = wte[tokens[t] * params.n_embd + c] + wpe[t * params.n_embd + c];
+  out[t * params.n_embd + c] = wte[tokens[t] * params.n_embd + c] + wpe[(params.position_offset + t) * params.n_embd + c];
 }

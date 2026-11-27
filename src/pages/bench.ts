@@ -35,7 +35,7 @@ async function run(): Promise<BenchReport> {
   const query = new URLSearchParams(location.search);
   const tokens = Number(query.get("tokens") ?? 256);
   const runCount = Number(query.get("runs") ?? 3);
-  const options: EngineOptions = { matmul: "naive", logits: query.get("logits") === "last" ? "last" : "all" };
+  const options: EngineOptions = { matmul: "naive", logits: query.get("logits") === "last" ? "last" : "all", kvCache: query.get("kv") === "1" };
 
   const { device, report: gpu } = await requestGpu();
   out.innerHTML = gpuPanel(gpu);

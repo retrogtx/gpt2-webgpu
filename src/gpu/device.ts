@@ -53,6 +53,8 @@ export async function requestGpu(): Promise<Gpu> {
   // The token embedding table alone is 154 MB, above the 128 MB default binding limit,
   // so the device asks for everything the adapter offers for these two limits.
   const device = await adapter.requestDevice({
+    // Only used when a pass is run with profiling on.
+    requiredFeatures: adapter.features.has("timestamp-query") ? ["timestamp-query"] : [],
     requiredLimits: {
       maxBufferSize: adapter.limits.maxBufferSize,
       maxStorageBufferBindingSize: adapter.limits.maxStorageBufferBindingSize,

@@ -15,7 +15,7 @@ const screenshotAt = process.argv.indexOf("--screenshot");
 const injectAt = process.argv.indexOf("--inject");
 const inject = injectAt === -1 ? null : process.argv[injectAt + 1];
 const report = await withPage(`compare.html${inject ? `?inject=${inject}` : ""}`, async (page) => {
-  const result = await pageResult<CompareReport>(page, "__compare", 300_000);
+  const result = await pageResult<CompareReport>(page, "__compare", 600_000);
   if (screenshotAt !== -1) await page.screenshot({ path: process.argv[screenshotAt + 1], fullPage: true });
   return result;
 });
@@ -31,8 +31,9 @@ console.log(`Tolerance per tensor: ${report.toleranceRule}`);
 if (report.injected) console.log(`INJECTED BUG: ${report.injected} (this run must fail)`);
 console.log(`Tokenizer vs Python: ${report.tokenizer.map((t) => `${t.name} ${t.match ? "match" : "MISMATCH"}`).join(", ")}`);
 
-for (const p of report.prompts) {
-  console.log(`\nPrompt "${p.name}" (${p.tokens} tokens): ${p.pass ? "PASS" : "FAIL"}`);
+const sections = [...report.prompts.map((p) => ({ title: `Full forward pass, prompt "${p.name}" (${p.tokens} tokens)`, p })), ...report.cached.map((c) => ({ title: `KV cache, ${c.label}`, p: c.result }))];
+for (const { title, p } of sections) {
+  console.log(`\n${title}: ${p.pass ? "PASS" : "FAIL"}`);
   console.log(`  ${"tensor".padEnd(18)} ${"max abs err".padStart(11)} ${"mean abs err".padStart(12)} ${"max |ref|".padStart(10)} ${"tolerance".padStart(10)} ${"fp32-fp64".padStart(10)}`);
   let failuresShown = 0;
   for (const r of p.rows) {
@@ -52,6 +53,12 @@ const g = report.greedy;
 console.log(`\nGreedy generation: ${g.matched}/${g.tokens} tokens match PyTorch (smallest reference top-1/top-2 gap ${g.smallestReferenceMargin.toFixed(4)})`);
 if (g.divergence) console.log(`  DIVERGED at step ${g.divergence.step}: expected ${g.divergence.expected}, got ${g.divergence.got}; reference gap there ${g.divergence.referenceMargin.toFixed(5)}`);
 console.log(`  ${JSON.stringify(g.text)}`);
+const gc = report.greedyCached;
+console.log(`\nKV cache, greedy: ${gc.matched}/${gc.tokens} tokens match PyTorch`);
+if (gc.divergence) console.log(`  DIVERGED at step ${gc.divergence.step}: expected ${gc.divergence.expected}, got ${gc.divergence.got}; reference gap there ${gc.divergence.referenceMargin.toFixed(5)}`);
+const s = report.sampled;
+console.log(`KV cache, sampling (temperature ${s.temperature}, top-k ${s.topK}, seed ${s.seed}): ${s.matched}/${s.tokens} tokens identical with the cache off and on`);
+console.log(`  ${JSON.stringify(s.text)}`);
 for (const error of report.uncapturedErrors) console.log(`GPU validation error: ${error}`);
 
 console.log(`\n${report.pass ? "PASS" : "FAIL"}`);

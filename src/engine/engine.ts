@@ -1,9 +1,12 @@
 import type { Gpt2Weights } from "../model/gpt2.ts";
 import addWgsl from "./kernels/add.wgsl?raw";
 import attentionMixWgsl from "./kernels/attention_mix.wgsl?raw";
+import attentionMixCachedWgsl from "./kernels/attention_mix_cached.wgsl?raw";
 import attentionScoresWgsl from "./kernels/attention_scores.wgsl?raw";
+import attentionScoresCachedWgsl from "./kernels/attention_scores_cached.wgsl?raw";
 import embeddingWgsl from "./kernels/embedding.wgsl?raw";
 import geluWgsl from "./kernels/gelu.wgsl?raw";
+import kvAppendWgsl from "./kernels/kv_append.wgsl?raw";
 import layernormWgsl from "./kernels/layernorm.wgsl?raw";
 import matmulNaiveWgsl from "./kernels/matmul_naive.wgsl?raw";
 import softmaxWgsl from "./kernels/softmax.wgsl?raw";
@@ -20,17 +23,35 @@ export const MATMUL_KERNELS = {
 export interface EngineOptions {
   matmul: keyof typeof MATMUL_KERNELS;
   /**
-   * "all" computes logits for every position, as a plain forward pass does. "last" computes
-   * them only for the final position, the only row generation reads.
+   * "all" computes logits for every row a pass processes, as a plain forward pass does.
+   * "last" computes them only for the final row, the only one generation reads.
    */
   logits: "all" | "last";
+  /**
+   * Off: every new token reruns the whole sequence (`forward`). On: generation keeps each
+   * layer's keys and values and runs only the new token's row (`extend`).
+   */
+  kvCache: boolean;
 }
 
-export const BASELINE_OPTIONS: EngineOptions = { matmul: "naive", logits: "all" };
+export const BASELINE_OPTIONS: EngineOptions = { matmul: "naive", logits: "all", kvCache: false };
 
 export interface TracedTensor {
   shape: number[];
   data: Float32Array;
+}
+
+export interface RunOptions {
+  /** Copy every kernel's output off the GPU and return it by name. */
+  trace?: boolean;
+  /** Time every kernel on the GPU with timestamp queries. Needs the timestamp-query feature. */
+  profile?: boolean;
+  /**
+   * Encode every pass but dispatch zero workgroups, and leave the cache as it was. The
+   * benchmark uses it to measure the fixed cost of a step: uniform writes, encoding,
+   * submission, and the readback, with no kernel work.
+   */
+  skipCompute?: boolean;
 }
 
 export interface ForwardResult {
@@ -38,6 +59,10 @@ export interface ForwardResult {
   logits: Float32Array;
   /** Every intermediate tensor by name, when tracing was requested. */
   trace?: Map<string, TracedTensor>;
+  /** GPU nanoseconds per kernel in execution order, when profiling was requested. */
+  profile?: { name: string; ns: number }[];
+  /** Wall-clock split of this call: JavaScript up to and including submit, then waiting for the readback. */
+  cpu: { encodeMs: number; waitMs: number };
 }
 
 // Workgroup sizes, matching @workgroup_size in the kernels.
@@ -45,16 +70,19 @@ const GRID = 8; // 2D kernels: one invocation per output element
 const ROWS = 64; // one invocation per row
 const FLAT = 256; // elementwise kernels
 
+// Every step is described for `count` rows that sit at sequence positions
+// start .. start + count - 1. A full forward pass is start = 0, count = sequence length.
 interface ComputeStep {
   kind: "compute";
   name: string;
   pipeline: GPUComputePipeline;
   bindGroup: GPUBindGroup;
   paramsBuffer: GPUBuffer;
-  params: (t: number) => Uint32Array<ArrayBuffer>;
-  workgroups: (t: number) => [number, number, number];
+  params: (count: number, start: number) => Uint32Array<ArrayBuffer>;
+  workgroups: (count: number, start: number) => [number, number, number];
   output: GPUBuffer;
-  shape: (t: number) => number[];
+  /** Shape of the output for tracing, or null when the output is not a tensor of its own (cache appends). */
+  shape: ((count: number, start: number) => number[]) | null;
 }
 
 /** Copies the last row of one buffer to the start of another. */
@@ -67,6 +95,13 @@ interface CopyLastRowStep {
 
 type Step = ComputeStep | CopyLastRowStep;
 
+interface Plan {
+  steps: Step[];
+  logits: GPUBuffer;
+  /** The count and start the params buffers currently hold. */
+  paramsWrittenFor: string;
+}
+
 const f32Bits = (value: number) => new Uint32Array(new Float32Array([value]).buffer)[0];
 const groups = (count: number, size: number) => Math.ceil(count / size);
 
@@ -77,12 +112,12 @@ export class Engine {
   private optionsValue: EngineOptions;
   private pipelines = new Map<string, GPUComputePipeline>();
   private scratch = new Map<string, GPUBuffer>();
-  private steps: Step[] = [];
-  private logitsBuffer!: GPUBuffer;
+  private full!: Plan;
+  private cached!: Plan;
+  private cachedLengthValue = 0;
   private tokens: GPUBuffer;
   private readback: GPUBuffer;
   private zeroBias: GPUBuffer;
-  private paramsWrittenFor = -1;
   private busy = false;
 
   private constructor(device: GPUDevice, weights: Gpt2Weights, options: EngineOptions, maxTokens: number) {
@@ -99,7 +134,7 @@ export class Engine {
 
   /**
    * Scratch buffers are allocated once for `maxTokens` positions and reused by every block
-   * and every forward pass; only the sequence length in each kernel's params changes.
+   * and every pass; only the row count and position in each kernel's params change.
    */
   static async create(device: GPUDevice, weights: Gpt2Weights, options: EngineOptions = BASELINE_OPTIONS, maxTokens = weights.config.nPositions): Promise<Engine> {
     if (maxTokens > weights.config.nPositions) throw new Error(`maxTokens ${maxTokens} exceeds the model's ${weights.config.nPositions} positions`);
@@ -112,11 +147,21 @@ export class Engine {
     return this.optionsValue;
   }
 
-  /** Switches kernels or strategy. Takes effect on the next forward pass. */
+  /** Switches kernels or strategy. Takes effect on the next pass and empties the KV cache. */
   async setOptions(options: EngineOptions): Promise<void> {
-    if (this.busy) throw new Error("setOptions called during a forward pass");
+    if (this.busy) throw new Error("setOptions called during a pass");
     this.optionsValue = options;
     await this.build();
+  }
+
+  /** How many positions the KV cache holds. */
+  get cachedLength(): number {
+    return this.cachedLengthValue;
+  }
+
+  /** Empties the KV cache, so the next `extend` starts a new sequence. */
+  reset(): void {
+    this.cachedLengthValue = 0;
   }
 
   private async pipeline(name: string, code: string): Promise<GPUComputePipeline> {
@@ -143,6 +188,17 @@ export class Engine {
   }
 
   private async build(): Promise<void> {
+    this.full = await this.buildPlan(false);
+    this.cached = await this.buildPlan(true);
+    this.cachedLengthValue = 0;
+  }
+
+  /**
+   * Lays out one pass as a list of kernel dispatches. The two plans differ only inside
+   * attention: the full plan attends within the rows it just computed, and the cached plan
+   * appends those rows' keys and values to a per-layer cache and attends over the cache.
+   */
+  private async buildPlan(useCache: boolean): Promise<Plan> {
     const { device, weights } = this;
     const { nEmbd: c, nHead, nLayer, vocabSize, layerNormEps } = weights.config;
     const headDim = c / nHead;
@@ -153,9 +209,12 @@ export class Engine {
     const matmul = await this.pipeline(`matmul:${this.options.matmul}`, MATMUL_KERNELS[this.options.matmul]);
     const gelu = await this.pipeline("gelu", geluWgsl);
     const add = await this.pipeline("add", addWgsl);
-    const scores = await this.pipeline("attention_scores", attentionScoresWgsl);
     const softmax = await this.pipeline("softmax", softmaxWgsl);
+    const scores = await this.pipeline("attention_scores", attentionScoresWgsl);
     const mix = await this.pipeline("attention_mix", attentionMixWgsl);
+    const kvAppend = await this.pipeline("kv_append", kvAppendWgsl);
+    const scoresCached = await this.pipeline("attention_scores_cached", attentionScoresCachedWgsl);
+    const mixCached = await this.pipeline("attention_mix_cached", attentionMixCachedWgsl);
 
     const x = this.buffer("x", c);
     const xMid = this.buffer("x_mid", c);
@@ -175,7 +234,7 @@ export class Engine {
       pipeline: GPUComputePipeline,
       inputs: GPUBuffer[],
       output: GPUBuffer,
-      params: (t: number) => number[],
+      params: (count: number, start: number) => number[],
       workgroups: ComputeStep["workgroups"],
       shape: ComputeStep["shape"],
     ) => {
@@ -185,9 +244,9 @@ export class Engine {
         layout: pipeline.getBindGroupLayout(0),
         entries: [paramsBuffer, ...inputs, output].map((buffer, binding) => ({ binding, resource: { buffer } })),
       });
-      const packed = (t: number) => {
+      const packed = (count: number, start: number) => {
         const words = new Uint32Array(4);
-        words.set(params(t));
+        words.set(params(count, start));
         return words;
       };
       steps.push({ kind: "compute", name, pipeline, bindGroup, paramsBuffer, params: packed, workgroups, output, shape });
@@ -199,16 +258,25 @@ export class Engine {
     const residual = (name: string, a: GPUBuffer, b: GPUBuffer, output: GPUBuffer) =>
       compute(name, add, [a, b], output, (t) => [t * c], (t) => [groups(t * c, FLAT), 1, 1], (t) => [t, c]);
 
-    compute("emb", embedding, [this.tokens, weights.wte, weights.wpe], x, (t) => [t, c], (t) => [groups(c, GRID), groups(t, GRID), 1], (t) => [t, c]);
+    compute("emb", embedding, [this.tokens, weights.wte, weights.wpe], x, (t, start) => [t, c, start], (t) => [groups(c, GRID), groups(t, GRID), 1], (t) => [t, c]);
 
     for (let i = 0; i < nLayer; i++) {
       const b = weights.blocks[i];
       const p = `h.${i}`;
       norm(`${p}.ln_1`, x, b.ln1Weight, b.ln1Bias, normed);
       linear(`${p}.attn.c_attn`, normed, b.attnWeight, b.attnBias, qkv, c, 3 * c);
-      compute(`${p}.attn.scores`, scores, [qkv], attnScores, (t) => [t, nHead, headDim], (t) => [groups(t, GRID), groups(t, GRID), nHead], (t) => [nHead, t, t]);
-      compute(`${p}.attn.probs`, softmax, [attnScores], attnProbs, (t) => [nHead * t, t], (t) => [groups(nHead * t, ROWS), 1, 1], (t) => [nHead, t, t]);
-      compute(`${p}.attn.mix`, mix, [attnProbs, qkv], mixed, (t) => [t, nHead, headDim], (t) => [groups(c, GRID), groups(t, GRID), 1], (t) => [t, c]);
+      if (useCache) {
+        // One row of key | value per position, kept across calls.
+        const kv = this.buffer(`kv.${i}`, 2 * c);
+        compute(`${p}.attn.kv_append`, kvAppend, [qkv], kv, (t, start) => [start, t, c], (t) => [groups(2 * c, GRID), groups(t, GRID), 1], null);
+        compute(`${p}.attn.scores`, scoresCached, [qkv, kv], attnScores, (t, start) => [t, start, nHead, headDim], (t, start) => [groups(start + t, GRID), groups(t, GRID), nHead], (t, start) => [nHead, t, start + t]);
+        compute(`${p}.attn.probs`, softmax, [attnScores], attnProbs, (t, start) => [nHead * t, start + t], (t) => [groups(nHead * t, ROWS), 1, 1], (t, start) => [nHead, t, start + t]);
+        compute(`${p}.attn.mix`, mixCached, [attnProbs, kv], mixed, (t, start) => [t, start, nHead, headDim], (t) => [groups(c, GRID), groups(t, GRID), 1], (t) => [t, c]);
+      } else {
+        compute(`${p}.attn.scores`, scores, [qkv], attnScores, (t) => [t, nHead, headDim], (t) => [groups(t, GRID), groups(t, GRID), nHead], (t) => [nHead, t, t]);
+        compute(`${p}.attn.probs`, softmax, [attnScores], attnProbs, (t) => [nHead * t, t], (t) => [groups(nHead * t, ROWS), 1, 1], (t) => [nHead, t, t]);
+        compute(`${p}.attn.mix`, mix, [attnProbs, qkv], mixed, (t) => [t, nHead, headDim], (t) => [groups(c, GRID), groups(t, GRID), 1], (t) => [t, c]);
+      }
       linear(`${p}.attn`, mixed, b.attnProjWeight, b.attnProjBias, attnOut, c, c);
       residual(`${p}.resid_mid`, x, attnOut, xMid);
       norm(`${p}.ln_2`, xMid, b.ln2Weight, b.ln2Bias, normed);
@@ -220,75 +288,121 @@ export class Engine {
     norm("ln_f", x, weights.lnFWeight, weights.lnFBias, normed);
 
     // The output head multiplies by the token embedding table, stored (vocab, n_embd).
+    let logits: GPUBuffer;
     if (this.options.logits === "all") {
-      this.logitsBuffer = this.buffer("logits_all", vocabSize);
-      compute("logits", matmul, [normed, weights.wte, this.zeroBias], this.logitsBuffer, (t) => [t, c, vocabSize, 1], (t) => [groups(vocabSize, GRID), groups(t, GRID), 1], (t) => [t, vocabSize]);
+      logits = this.buffer("logits_all", vocabSize);
+      compute("logits", matmul, [normed, weights.wte, this.zeroBias], logits, (t) => [t, c, vocabSize, 1], (t) => [groups(vocabSize, GRID), groups(t, GRID), 1], (t) => [t, vocabSize]);
     } else {
       const lastRow = this.buffer("last_row", c, 1);
-      this.logitsBuffer = this.buffer("logits_last", vocabSize, 1);
+      logits = this.buffer("logits_last", vocabSize, 1);
       steps.push({ kind: "copyLastRow", source: normed, target: lastRow, width: c });
-      compute("logits", matmul, [lastRow, weights.wte, this.zeroBias], this.logitsBuffer, () => [1, c, vocabSize, 1], () => [groups(vocabSize, GRID), 1, 1], () => [1, vocabSize]);
+      compute("logits", matmul, [lastRow, weights.wte, this.zeroBias], logits, () => [1, c, vocabSize, 1], () => [groups(vocabSize, GRID), 1, 1], () => [1, vocabSize]);
     }
-
-    this.steps = steps;
-    this.paramsWrittenFor = -1;
+    return { steps, logits, paramsWrittenFor: "" };
   }
 
   /**
    * Runs the whole model over `tokens` and resolves once the last position's logits have
    * been read back, which is the point at which the GPU work is known to be finished.
    */
-  async forward(tokens: ArrayLike<number>, options: { trace?: boolean } = {}): Promise<ForwardResult> {
-    const t = tokens.length;
-    if (t < 1 || t > this.maxTokens) throw new Error(`Sequence length ${t} is outside 1..${this.maxTokens}`);
-    if (this.busy) throw new Error("forward called while another forward pass is running");
+  async forward(tokens: ArrayLike<number>, options: RunOptions = {}): Promise<ForwardResult> {
+    if (tokens.length < 1 || tokens.length > this.maxTokens) throw new Error(`Sequence length ${tokens.length} is outside 1..${this.maxTokens}`);
+    return this.run(this.full, tokens, 0, options);
+  }
+
+  /**
+   * The KV-cache path: runs only `newTokens`, which follow the `cachedLength` positions
+   * already in the cache, and adds their keys and values to it. The first call after
+   * `reset` is the prefill over the whole prompt; later calls pass one token each.
+   * Resolves with the logits of the last new token.
+   */
+  async extend(newTokens: ArrayLike<number>, options: RunOptions = {}): Promise<ForwardResult> {
+    const start = this.cachedLengthValue;
+    if (newTokens.length < 1 || start + newTokens.length > this.maxTokens) {
+      throw new Error(`Cannot add ${newTokens.length} tokens to a cache of ${start}; the limit is ${this.maxTokens}`);
+    }
+    const result = await this.run(this.cached, newTokens, start, options);
+    if (!options.skipCompute) this.cachedLengthValue = start + newTokens.length;
+    return result;
+  }
+
+  private async run(plan: Plan, tokens: ArrayLike<number>, start: number, options: RunOptions): Promise<ForwardResult> {
+    if (this.busy) throw new Error("A pass was started while another one is running");
+    if (options.profile && !this.device.features.has("timestamp-query")) throw new Error("Profiling needs the timestamp-query feature");
     this.busy = true;
     try {
+      const began = performance.now();
       const { device } = this;
+      const count = tokens.length;
       const vocabBytes = this.weights.config.vocabSize * 4;
       device.queue.writeBuffer(this.tokens, 0, Uint32Array.from(tokens));
-      if (t !== this.paramsWrittenFor) {
-        for (const step of this.steps) if (step.kind === "compute") device.queue.writeBuffer(step.paramsBuffer, 0, step.params(t));
-        this.paramsWrittenFor = t;
+      const key = `${count}:${start}`;
+      if (plan.paramsWrittenFor !== key) {
+        for (const step of plan.steps) if (step.kind === "compute") device.queue.writeBuffer(step.paramsBuffer, 0, step.params(count, start));
+        plan.paramsWrittenFor = key;
       }
 
+      const computeSteps = plan.steps.filter((step) => step.kind === "compute");
+      const querySet = options.profile ? device.createQuerySet({ type: "timestamp", count: computeSteps.length * 2 }) : null;
       const traced: { name: string; shape: number[]; staging: GPUBuffer }[] = [];
       const encoder = device.createCommandEncoder();
-      for (const step of this.steps) {
+      let query = 0;
+      for (const step of plan.steps) {
         if (step.kind === "copyLastRow") {
-          encoder.copyBufferToBuffer(step.source, (t - 1) * step.width * 4, step.target, 0, step.width * 4);
+          encoder.copyBufferToBuffer(step.source, (count - 1) * step.width * 4, step.target, 0, step.width * 4);
           continue;
         }
-        const pass = encoder.beginComputePass({ label: step.name });
+        const pass = encoder.beginComputePass({
+          label: step.name,
+          timestampWrites: querySet ? { querySet, beginningOfPassWriteIndex: query++, endOfPassWriteIndex: query++ } : undefined,
+        });
         pass.setPipeline(step.pipeline);
         pass.setBindGroup(0, step.bindGroup);
-        pass.dispatchWorkgroups(...step.workgroups(t));
+        if (options.skipCompute) pass.dispatchWorkgroups(0);
+        else pass.dispatchWorkgroups(...step.workgroups(count, start));
         pass.end();
-        if (options.trace) {
+        if (options.trace && step.shape) {
           // Scratch buffers are reused by later steps, so each output is copied out right after it is written.
-          const shape = step.shape(t);
+          const shape = step.shape(count, start);
           const size = shape.reduce((a, b) => a * b, 1) * 4;
           const staging = device.createBuffer({ size, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
           encoder.copyBufferToBuffer(step.output, 0, staging, 0, size);
           traced.push({ name: step.name, shape, staging });
         }
       }
-      const lastRowOffset = this.options.logits === "all" ? (t - 1) * vocabBytes : 0;
-      encoder.copyBufferToBuffer(this.logitsBuffer, lastRowOffset, this.readback, 0, vocabBytes);
+      let timestamps: GPUBuffer | null = null;
+      if (querySet) {
+        const resolved = device.createBuffer({ size: querySet.count * 8, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC });
+        timestamps = device.createBuffer({ size: querySet.count * 8, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+        encoder.resolveQuerySet(querySet, 0, querySet.count, resolved, 0);
+        encoder.copyBufferToBuffer(resolved, 0, timestamps, 0, querySet.count * 8);
+      }
+      const lastRowOffset = this.options.logits === "all" ? (count - 1) * vocabBytes : 0;
+      encoder.copyBufferToBuffer(plan.logits, lastRowOffset, this.readback, 0, vocabBytes);
       device.queue.submit([encoder.finish()]);
+      const submitted = performance.now();
 
       await this.readback.mapAsync(GPUMapMode.READ);
       const logits = new Float32Array(this.readback.getMappedRange().slice(0));
       this.readback.unmap();
-      if (!options.trace) return { logits };
+      const result: ForwardResult = { logits, cpu: { encodeMs: submitted - began, waitMs: performance.now() - submitted } };
 
-      const trace = new Map<string, TracedTensor>();
-      await Promise.all(traced.map(({ staging }) => staging.mapAsync(GPUMapMode.READ)));
-      for (const { name, shape, staging } of traced) {
-        trace.set(name, { shape, data: new Float32Array(staging.getMappedRange().slice(0)) });
-        staging.destroy();
+      if (timestamps && querySet) {
+        await timestamps.mapAsync(GPUMapMode.READ);
+        const ns = new BigUint64Array(timestamps.getMappedRange().slice(0));
+        result.profile = computeSteps.map((step, i) => ({ name: step.name, ns: Number(ns[2 * i + 1] - ns[2 * i]) }));
+        timestamps.destroy();
+        querySet.destroy();
       }
-      return { logits, trace };
+      if (options.trace) {
+        result.trace = new Map<string, TracedTensor>();
+        await Promise.all(traced.map(({ staging }) => staging.mapAsync(GPUMapMode.READ)));
+        for (const { name, shape, staging } of traced) {
+          result.trace.set(name, { shape, data: new Float32Array(staging.getMappedRange().slice(0)) });
+          staging.destroy();
+        }
+      }
+      return result;
     } finally {
       this.busy = false;
     }

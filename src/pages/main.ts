@@ -28,7 +28,7 @@ async function main() {
   const weights = await loadModel(device, undefined, (received, total) => {
     status.textContent = `Loading weights: ${(received / 1e6).toFixed(0)} of ${(total / 1e6).toFixed(0)} MB`;
   });
-  const options = (): EngineOptions => ({ matmul: "naive", logits: $<HTMLSelectElement>("logits").value as EngineOptions["logits"] });
+  const options = (): EngineOptions => ({ matmul: "naive", logits: $<HTMLSelectElement>("logits").value as EngineOptions["logits"], kvCache: $<HTMLInputElement>("kv-cache").checked });
   const engine = await Engine.create(device, weights, options());
   status.textContent = `Ready. ${(weights.bytes / 1e6).toFixed(0)} MB of fp32 weights on the GPU.`;
   generateButton.disabled = false;

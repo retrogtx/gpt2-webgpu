@@ -90,6 +90,40 @@ export function compareTensor(ref: ReferenceTensor, expected: Float32Array, got:
   return row;
 }
 
+/**
+ * Stitches the traces of several cached passes into whole-sequence tensors shaped like the
+ * reference, so a prefill followed by one-token decode steps is compared row by row with
+ * the same code as a full forward pass. Each step's rows land at its sequence positions;
+ * rows no step produced stay NaN and fail the comparison.
+ */
+export function assembleRows(tensors: ReferenceTensor[], steps: { start: number; trace: Map<string, TracedTensor> }[]): Map<string, TracedTensor> {
+  const assembled = new Map<string, TracedTensor>();
+  for (const ref of tensors) {
+    const data = new Float32Array(ref.shape.reduce((a, b) => a * b, 1)).fill(NaN);
+    for (const { start, trace } of steps) {
+      const part = trace.get(ref.name);
+      if (!part) continue;
+      if (ref.shape.length === 3) {
+        // Attention probabilities: the step holds (head, new row, every position so far);
+        // the reference holds (head, row, every position), zero after the row's own position.
+        const [heads, rows, total] = part.shape;
+        const t = ref.shape[1];
+        for (let h = 0; h < heads; h++) {
+          for (let i = 0; i < rows; i++) {
+            const target = (h * t + start + i) * t;
+            data.fill(0, target, target + t);
+            data.set(part.data.subarray((h * rows + i) * total, (h * rows + i + 1) * total), target);
+          }
+        }
+      } else {
+        data.set(part.data, start * ref.shape[1]);
+      }
+    }
+    assembled.set(ref.name, { shape: ref.shape, data });
+  }
+  return assembled;
+}
+
 export function comparePrompt(prompt: ReferencePrompt, reference: SafetensorsFile, trace: Map<string, TracedTensor>): PromptResult {
   const rows = prompt.tensors.map((t) => compareTensor(t, tensorF32(reference, t.name), trace.get(t.name)));
   const worstRow = rows.reduce((a, b) => (b.maxAbsErr / b.tolerance > a.maxAbsErr / a.tolerance ? b : a));
