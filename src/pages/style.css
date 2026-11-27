@@ -20,6 +20,8 @@ textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 0.5rem; 
 .controls label.toggle input { width: 1.1rem; height: 1.1rem; }
 #history { font-size: 0.82rem; padding-left: 1.4rem; margin: 0.4rem 0 0.8rem; }
 #history:empty { display: none; }
+#history .run-text { font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; white-space: pre-wrap; opacity: 0.8; margin: 0.2rem 0 0.7rem; }
+#history mark { background: color-mix(in srgb, #d4a72c 45%, transparent); color: inherit; }
 button { font: inherit; padding: 0.4rem 1rem; }
 #output { white-space: pre-wrap; min-height: 9rem; padding: 0.8rem 1rem; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 6px; font-size: 0.95rem; }
 .readout { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin: 0.8rem 0; font-variant-numeric: tabular-nums; }

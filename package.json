@@ -13,7 +13,7 @@
     "reference": "cd python && uv run dump_reference.py && uv run dump_reference.py --precision fp16 && uv run dump_reference.py --precision int8 && uv run dump_reference.py --precision int8-tensor && uv run dump_reference.py --precision int8-mixed && uv run dump_quality.py",
     "compare": "node scripts/compare.ts",
     "bench": "node scripts/bench.ts",
-    "chart": "node scripts/chart.ts && node scripts/chart-kernels.ts && node scripts/chart-others.ts",
+    "chart": "node scripts/chart.ts && node scripts/chart-kernels.ts && node scripts/chart-others.ts && node scripts/chart-precision.ts",
     "record": "node scripts/record.ts"
   },
   "devDependencies": {

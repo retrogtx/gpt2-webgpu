@@ -21,13 +21,6 @@ function fail(error: unknown) {
   console.error(error);
 }
 
-/** Bytes of weights the engine reads at its precision: the model's size on the GPU if only that precision were kept. */
-function weightBytes(engine: Engine): number {
-  const { weights } = engine;
-  const matrices = [weights.wte, ...weights.blocks.flatMap((b) => [b.attnWeight, b.attnProjWeight, b.fcWeight, b.mlpProjWeight])];
-  return matrices.reduce((total, matrix) => total + engine.storedBytes(matrix) - matrix.size, weights.bytes);
-}
-
 async function main() {
   const { device, report } = await requestGpu();
   $("gpu").innerHTML = gpuPanel(report);
@@ -53,6 +46,8 @@ async function main() {
   status.textContent = `Ready. ${(weights.bytes / 1e6).toFixed(0)} MB of fp32 weights on the GPU.`;
   generateButton.disabled = false;
 
+  // Finished runs, in the order of the list on the page, so a run can be compared with an earlier one of the same prompt and settings.
+  const finished: { key: string; ids: number[] }[] = [];
   let abort: AbortController | null = null;
   stopButton.addEventListener("click", () => abort?.abort());
   generateButton.addEventListener("click", async () => {
@@ -111,9 +106,29 @@ async function main() {
       const seconds = (performance.now() - start) / 1000;
       status.textContent = `${abort.signal.aborted ? "Stopped" : "Done"}: ${ids.length} tokens in ${seconds.toFixed(2)} s (${(ids.length / seconds).toFixed(2)} tokens/sec).`;
       const used = engine.options;
+      const key = JSON.stringify([promptText, number("max-tokens"), number("temperature"), number("top-k"), number("seed")]);
+      const earlier = finished.findIndex((run) => run.key === key);
+      let shared = ids.length;
+      if (earlier !== -1) {
+        const first = ids.findIndex((id, i) => id !== finished[earlier].ids[i]);
+        shared = first === -1 ? ids.length : first;
+      }
+      finished.push({ key, ids });
       const item = document.createElement("li");
       const copies = engine.transposedBytes ? " (+" + (engine.transposedBytes / 1e6).toFixed(0) + " MB transposed weights)" : "";
-      item.textContent = "prefill " + prefillMs.toFixed(0) + " ms (" + prompt.length + " tokens, matmul " + used.matmul + ") | decode " + decodeRate.toFixed(2) + " tokens/sec (" + (ids.length - 1) + " tokens, matmul " + (used.kvCache ? used.matvec : used.matmul) + copies + ") | KV cache " + (used.kvCache ? "ON" : "off") + ", logits " + used.logits + ", layernorm and attention " + used.others + " | weights " + used.precision + " (" + (weightBytes(engine) / 1e6).toFixed(0) + " MB)";
+      item.textContent = "prefill " + prefillMs.toFixed(0) + " ms (" + prompt.length + " tokens, matmul " + used.matmul + ") | decode " + decodeRate.toFixed(2) + " tokens/sec (" + (ids.length - 1) + " tokens, matmul " + (used.kvCache ? used.matvec : used.matmul) + copies + ") | KV cache " + (used.kvCache ? "ON" : "off") + ", logits " + used.logits + ", layernorm and attention " + used.others + " | weights " + used.precision + " (" + (engine.weightBytes / 1e6).toFixed(0) + " MB)" + (earlier === -1 ? "" : " | first " + shared + " of " + ids.length + " tokens identical to run " + (earlier + 1));
+      // The run's text, with everything from the first token that differs from the earlier run marked.
+      const runText = document.createElement("div");
+      runText.className = "run-text";
+      const visible = ids.filter((id) => id !== END_OF_TEXT);
+      const sharedText = decode(visible.slice(0, shared));
+      runText.append(sharedText);
+      if (shared < ids.length) {
+        const differs = document.createElement("mark");
+        differs.textContent = decode(visible).slice(sharedText.length);
+        runText.append(differs);
+      }
+      item.append(runText);
       $("history").append(item);
     } catch (error) {
       fail(error);

@@ -4,7 +4,7 @@ Quantizes GPT-2 small's matmul weights to int8 with the scale taken along differ
 for the block matrices and the embedding table separately, and measures perplexity and
 top-1 agreement with fp32 over the passages of dump_quality.py. Only "int8" (per output
 row everywhere), "int8-tensor", and "int8-mixed" exist in the engine; the rest are here to
-show where int8's loss comes from.
+show where int8's loss comes from. The last two rows untie the table's two uses.
 
 Run with: cd python && uv run int8_scale_choices.py
 """
@@ -49,12 +49,23 @@ def main():
     base = GPT2LMHeadModel.from_pretrained(dq.WEIGHTS, local_files_only=True).eval()
     passages = [np.array(tok(text)["input_ids"]) for text in dq.PASSAGES.values()]
     positions = sum(len(ids) - 1 for ids in passages)
-    reference = None
+    models = []
     for label, rule in RULES.items():
         model = copy.deepcopy(base)
         for name, param, axis in quantize.matrices(model):
             with torch.no_grad():
                 param.copy_(torch.from_numpy(rule(name, param.detach().numpy().copy(), axis)))
+        models.append((label, model))
+    # The table is used twice, as the embedding and as the output head. Untied, each use can be quantized alone.
+    table = base.transformer.wte.weight.detach().numpy().copy()
+    for label, in_embedding, in_head in [("only the embedding reads an int8 table (blocks fp32)", True, False), ("only the output head reads an int8 table (blocks fp32)", False, True)]:
+        model = copy.deepcopy(base)
+        model.transformer.wte.weight = torch.nn.Parameter(torch.from_numpy(int8(table, 1) if in_embedding else table))
+        model.lm_head.weight = torch.nn.Parameter(torch.from_numpy(int8(table, 1) if in_head else table))
+        models.append((label, model))
+
+    reference = None
+    for label, model in models:
         nll, top = [], []
         for ids in passages:
             best, losses = dq.measure(dq.run(model, ids.tolist()), ids)

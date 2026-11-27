@@ -1,0 +1,618 @@
+{
+ "when": "2026-11-27T07:41:23.017Z",
+ "headed": false,
+ "power": "AC Power, Low Power Mode off",
+ "powerAfter": "AC Power, Low Power Mode off",
+ "summary": [
+  {
+   "precision": "fp32",
+   "modelMB": 497.759232,
+   "perDecodeTokenMB": 494.616576,
+   "copiesMB": 0,
+   "residentMB": 497.759232,
+   "quantizeSeconds": 0,
+   "perplexity": 20.351387438539362,
+   "top1VsEngineFp32": 1,
+   "top1VsTorchFp32": 0.9990990990990991,
+   "top1VsTorchSameWeights": 0.9990990990990991,
+   "logitError": {
+    "engineFp32": {
+     "max": 0,
+     "mean": 0
+    },
+    "torchFp32": {
+     "max": 0.0124053955078125,
+     "mean": 0.00013420864245035173
+    }
+   },
+   "centredLogitError": {
+    "max": 0,
+    "mean": 0
+   },
+   "torch": {
+    "perplexity": 20.351398477259988,
+    "top1AgreementWithFp32": 1,
+    "maxLogitErr": 0,
+    "meanLogitErr": 0
+   },
+   "greedyMatched": [
+    200,
+    200,
+    200,
+    200,
+    200
+   ]
+  },
+  {
+   "precision": "fp16",
+   "modelMB": 250.695168,
+   "perDecodeTokenMB": 247.552512,
+   "copiesMB": 247.064064,
+   "residentMB": 744.823296,
+   "quantizeSeconds": 0.24680000007152558,
+   "perplexity": 20.35533896573808,
+   "top1VsEngineFp32": 0.9981981981981982,
+   "top1VsTorchFp32": 0.9972972972972973,
+   "top1VsTorchSameWeights": 1,
+   "logitError": {
+    "engineFp32": {
+     "max": 4.2722930908203125,
+     "mean": 0.02918468591650642
+    },
+    "torchFp32": {
+     "max": 4.2599639892578125,
+     "mean": 0.029161764925009288
+    }
+   },
+   "centredLogitError": {
+    "max": 0.22579390768729013,
+    "mean": 0.006192715970558791
+   },
+   "torch": {
+    "perplexity": 20.355353575294554,
+    "top1AgreementWithFp32": 0.9972972972972973,
+    "maxLogitErr": 4.2483367919921875,
+    "meanLogitErr": 0.029146313343900082
+   },
+   "greedyMatched": [
+    200,
+    200,
+    200,
+    200,
+    18
+   ]
+  },
+  {
+   "precision": "int8",
+   "modelMB": 127.69594,
+   "perDecodeTokenMB": 124.553284,
+   "copiesMB": 124.064836,
+   "residentMB": 621.824068,
+   "quantizeSeconds": 2.3941000000238417,
+   "perplexity": 20.722168999775768,
+   "top1VsEngineFp32": 0.8558558558558559,
+   "top1VsTorchFp32": 0.8567567567567568,
+   "top1VsTorchSameWeights": 1,
+   "logitError": {
+    "engineFp32": {
+     "max": 73.09980607032776,
+     "mean": 1.4348224706878532
+    },
+    "torchFp32": {
+     "max": 73.09402298927307,
+     "mean": 1.43479643917107
+    }
+   },
+   "centredLogitError": {
+    "max": 4.504910308803279,
+    "mean": 0.25479637523513887
+   },
+   "torch": {
+    "perplexity": 20.722231185694927,
+    "top1AgreementWithFp32": 0.8567567567567568,
+    "maxLogitErr": 73.08718776702881,
+    "meanLogitErr": 1.4347788603839549
+   },
+   "greedyMatched": [
+    0,
+    5,
+    4,
+    13,
+    1
+   ]
+  },
+  {
+   "precision": "int8-mixed",
+   "modelMB": 166.092288,
+   "perDecodeTokenMB": 162.949632,
+   "copiesMB": 162.461184,
+   "residentMB": 660.220416,
+   "quantizeSeconds": 1.7275999999046325,
+   "perplexity": 20.326742032638446,
+   "top1VsEngineFp32": 0.9801801801801802,
+   "top1VsTorchFp32": 0.981081081081081,
+   "top1VsTorchSameWeights": 1,
+   "logitError": {
+    "engineFp32": {
+     "max": 68.35395669937134,
+     "mean": 1.3364818600010755
+    },
+    "torchFp32": {
+     "max": 68.34815835952759,
+     "mean": 1.3364586103892881
+    }
+   },
+   "centredLogitError": {
+    "max": 3.807169520382544,
+    "mean": 0.05439580680547317
+   },
+   "torch": {
+    "perplexity": 20.326727261492863,
+    "top1AgreementWithFp32": 0.981081081081081,
+    "maxLogitErr": 68.35180020332336,
+    "meanLogitErr": 1.336449536084248
+   },
+   "greedyMatched": [
+    200,
+    5,
+    1,
+    200,
+    18
+   ]
+  },
+  {
+   "precision": "int8-tensor",
+   "modelMB": 127.69594,
+   "perDecodeTokenMB": 124.553284,
+   "copiesMB": 124.064836,
+   "residentMB": 621.824068,
+   "quantizeSeconds": 1.8906000000238419,
+   "perplexity": 23.831471116147178,
+   "top1VsEngineFp32": 0.7927927927927928,
+   "top1VsTorchFp32": 0.7936936936936937,
+   "top1VsTorchSameWeights": 1,
+   "logitError": {
+    "engineFp32": {
+     "max": 365.20677947998047,
+     "mean": 13.58120403898965
+    },
+    "torchFp32": {
+     "max": 365.2064743041992,
+     "mean": 13.581204239612504
+    }
+   },
+   "centredLogitError": {
+    "max": 27.852055993412137,
+    "mean": 0.6246731234218722
+   },
+   "torch": {
+    "perplexity": 23.831473451076064,
+    "top1AgreementWithFp32": 0.7936936936936937,
+    "maxLogitErr": 365.2065124511719,
+    "meanLogitErr": 13.581212630652095
+   },
+   "greedyMatched": [
+    0,
+    2,
+    5,
+    3,
+    4
+   ]
+  }
+ ],
+ "mode": "quality",
+ "gpu": {
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "adapter": {
+   "vendor": "apple",
+   "architecture": "metal-3",
+   "device": "0x0000",
+   "description": "Apple M4 Pro",
+   "isFallbackAdapter": false
+  },
+  "shaderF16": true,
+  "timestampQuery": true,
+  "features": [
+   "atomic-vec2u-min-max",
+   "bgra8unorm-storage",
+   "chromium-experimental-sampling-resource-table",
+   "chromium-experimental-subgroup-matrix",
+   "clip-distances",
+   "core-features-and-limits",
+   "depth-clip-control",
+   "depth32float-stencil8",
+   "dual-source-blending",
+   "float32-blendable",
+   "float32-filterable",
+   "indirect-first-instance",
+   "primitive-index",
+   "rg11b10ufloat-renderable",
+   "shader-f16",
+   "subgroup-size-control",
+   "subgroups",
+   "texture-component-swizzle",
+   "texture-compression-astc",
+   "texture-compression-astc-sliced-3d",
+   "texture-compression-bc",
+   "texture-compression-bc-sliced-3d",
+   "texture-compression-etc2",
+   "texture-compression-unaligned",
+   "texture-formats-tier1",
+   "texture-formats-tier2",
+   "timestamp-query"
+  ],
+  "adapterLimits": {
+   "maxBufferSize": 4294967292,
+   "maxStorageBufferBindingSize": 4294967292,
+   "maxUniformBufferBindingSize": 65536,
+   "maxStorageBuffersPerShaderStage": 10,
+   "maxBindGroups": 4,
+   "maxComputeWorkgroupStorageSize": 32768,
+   "maxComputeInvocationsPerWorkgroup": 1024,
+   "maxComputeWorkgroupSizeX": 1024,
+   "maxComputeWorkgroupSizeY": 1024,
+   "maxComputeWorkgroupSizeZ": 64,
+   "maxComputeWorkgroupsPerDimension": 65535,
+   "minStorageBufferOffsetAlignment": 256
+  },
+  "deviceLimits": {
+   "maxBufferSize": 4294967292,
+   "maxStorageBufferBindingSize": 4294967292,
+   "maxUniformBufferBindingSize": 65536,
+   "maxStorageBuffersPerShaderStage": 8,
+   "maxBindGroups": 4,
+   "maxComputeWorkgroupStorageSize": 32768,
+   "maxComputeInvocationsPerWorkgroup": 1024,
+   "maxComputeWorkgroupSizeX": 256,
+   "maxComputeWorkgroupSizeY": 256,
+   "maxComputeWorkgroupSizeZ": 64,
+   "maxComputeWorkgroupsPerDimension": 65535,
+   "minStorageBufferOffsetAlignment": 256
+  }
+ },
+ "options": {
+  "matmul": "blocked",
+  "matvec": "split",
+  "others": "fast",
+  "logits": "all",
+  "kvCache": false,
+  "precision": "fp32"
+ },
+ "passages": [
+  {
+   "name": "exposition",
+   "tokens": 232
+  },
+  {
+   "name": "dialogue",
+   "tokens": 258
+  },
+  {
+   "name": "code",
+   "tokens": 398
+  },
+  {
+   "name": "report",
+   "tokens": 226
+  }
+ ],
+ "positions": 1110,
+ "greedyTokens": 200,
+ "precisions": [
+  {
+   "precision": "fp32",
+   "weights": {
+    "model": 497759232,
+    "quantizedCopies": 0,
+    "resident": 497759232,
+    "perDecodeToken": 494616576,
+    "quantizeMs": 0
+   },
+   "perplexity": 20.351387438539362,
+   "top1": {
+    "engineFp32": 1110,
+    "torchFp32": 1109,
+    "torchSame": 1109
+   },
+   "logitError": {
+    "engineFp32": {
+     "max": 0,
+     "mean": 0
+    },
+    "torchFp32": {
+     "max": 0.0124053955078125,
+     "mean": 0.00013420864245035173
+    }
+   },
+   "centredLogitError": {
+    "max": 0,
+    "mean": 0
+   },
+   "torch": {
+    "perplexity": 20.351398477259988,
+    "top1AgreementWithFp32": 1,
+    "maxLogitErr": 0,
+    "meanLogitErr": 0
+   },
+   "greedy": [
+    {
+     "prompt": "Hello, I'm a language model,",
+     "matched": 200,
+     "text": " not a programming language. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a"
+    },
+    {
+     "prompt": "The tide is the slowest clock most people ever watch. Twice a day the",
+     "matched": 200,
+     "text": " tide is at its lowest.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest.\n\n"
+    },
+    {
+     "prompt": "\"You said the train left at nine,\" Mara said, not looking up from",
+     "matched": 200,
+     "text": " her phone. \"I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry."
+    },
+    {
+     "prompt": "def moving_average(values, window):\n    \"\"\"Return the",
+     "matched": 200,
+     "text": " average of the values in the window. \"\"\"   return values.average(values)\n\ndef move_average(values, window):    \"\"\"Return the average of the values in the window. \"\"\"   return values.average(values)\n\ndef move_average(values, window):    \"\"\"Return the average of the values in the window. \"\"\"   return values.average(values)\n\ndef move_average(values, window):    \"\"\"Return the average of the values in the window. \"\"\"   return values.average(values)\n\ndef move_average(values, window):    \"\"\"Return the average of the values in the window. \"\"\"   return values.average(values)\n\ndef move_average(values, window):    \"\"\"Return the average of the values in the window. \"\"\"   return values.average(values)\n\ndef move_average("
+    },
+    {
+     "prompt": "The city council voted on Tuesday night to close the old river bridge to cars for",
+     "matched": 200,
+     "text": " the first time in nearly a decade.\n\nThe bridge, which was built in 1892, was built to keep cars from running into the river.\n\nThe city council voted on Tuesday night to close the old river bridge to cars for the first time in nearly a decade. (CBC)\n\nThe bridge was built in 1892, and it was built to keep cars from running into the river.\n\nThe city council voted on Tuesday night to close the old river bridge to cars for the first time in nearly a decade.\n\nThe bridge was built in 1892, and it was built to keep cars from running into the river.\n\nThe city council voted on Tuesday night to close the old river bridge to cars for the first time in nearly a decade.\n\nThe city council voted on Tuesday night to close the old river bridge to cars for the first time in nearly a decade.\n\nThe city council voted on Tuesday night to close the old river bridge to"
+    }
+   ]
+  },
+  {
+   "precision": "fp16",
+   "weights": {
+    "model": 250695168,
+    "quantizedCopies": 247064064,
+    "resident": 744823296,
+    "perDecodeToken": 247552512,
+    "quantizeMs": 246.80000007152557
+   },
+   "perplexity": 20.35533896573808,
+   "top1": {
+    "engineFp32": 1108,
+    "torchFp32": 1107,
+    "torchSame": 1110
+   },
+   "logitError": {
+    "engineFp32": {
+     "max": 4.2722930908203125,
+     "mean": 0.02918468591650642
+    },
+    "torchFp32": {
+     "max": 4.2599639892578125,
+     "mean": 0.029161764925009288
+    }
+   },
+   "centredLogitError": {
+    "max": 0.22579390768729013,
+    "mean": 0.006192715970558791
+   },
+   "torch": {
+    "perplexity": 20.355353575294554,
+    "top1AgreementWithFp32": 0.9972972972972973,
+    "maxLogitErr": 4.2483367919921875,
+    "meanLogitErr": 0.029146313343900082
+   },
+   "greedy": [
+    {
+     "prompt": "Hello, I'm a language model,",
+     "matched": 200,
+     "text": " not a programming language. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a"
+    },
+    {
+     "prompt": "The tide is the slowest clock most people ever watch. Twice a day the",
+     "matched": 200,
+     "text": " tide is at its lowest.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest.\n\n"
+    },
+    {
+     "prompt": "\"You said the train left at nine,\" Mara said, not looking up from",
+     "matched": 200,
+     "text": " her phone. \"I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry. I'm sorry."
+    },
+    {
+     "prompt": "def moving_average(values, window):\n    \"\"\"Return the",
+     "matched": 200,
+     "text": " average of the values in the window. \"\"\"   return values.average(values)\n\ndef move_average(values, window):    \"\"\"Return the average of the values in the window. \"\"\"   return values.average(values)\n\ndef move_average(values, window):    \"\"\"Return the average of the values in the window. \"\"\"   return values.average(values)\n\ndef move_average(values, window):    \"\"\"Return the average of the values in the window. \"\"\"   return values.average(values)\n\ndef move_average(values, window):    \"\"\"Return the average of the values in the window. \"\"\"   return values.average(values)\n\ndef move_average(values, window):    \"\"\"Return the average of the values in the window. \"\"\"   return values.average(values)\n\ndef move_average("
+    },
+    {
+     "prompt": "The city council voted on Tuesday night to close the old river bridge to cars for",
+     "matched": 18,
+     "text": " the first time in nearly a decade.\n\nThe bridge, which was built in 1894, was built to keep cars from running into the river.\n\nThe city council voted on Tuesday night to close the old river bridge to cars for the first time in nearly a decade. (CBC)\n\nThe bridge was built in 1894, and it was built to keep cars from running into the river.\n\nThe city council voted on Tuesday night to close the old river bridge to cars for the first time in nearly a decade.\n\nThe bridge was built in 1894, and it was built to keep cars from running into the river.\n\nThe city council voted on Tuesday night to close the old river bridge to cars for the first time in nearly a decade.\n\nThe city council voted on Tuesday night to close the old river bridge to cars for the first time in nearly a decade.\n\nThe city council voted on Tuesday night to close the old river bridge to"
+    }
+   ]
+  },
+  {
+   "precision": "int8",
+   "weights": {
+    "model": 127695940,
+    "quantizedCopies": 124064836,
+    "resident": 621824068,
+    "perDecodeToken": 124553284,
+    "quantizeMs": 2394.100000023842
+   },
+   "perplexity": 20.722168999775768,
+   "top1": {
+    "engineFp32": 950,
+    "torchFp32": 951,
+    "torchSame": 1110
+   },
+   "logitError": {
+    "engineFp32": {
+     "max": 73.09980607032776,
+     "mean": 1.4348224706878532
+    },
+    "torchFp32": {
+     "max": 73.09402298927307,
+     "mean": 1.43479643917107
+    }
+   },
+   "centredLogitError": {
+    "max": 4.504910308803279,
+    "mean": 0.25479637523513887
+   },
+   "torch": {
+    "perplexity": 20.722231185694927,
+    "top1AgreementWithFp32": 0.8567567567567568,
+    "maxLogitErr": 73.08718776702881,
+    "meanLogitErr": 1.4347788603839549
+   },
+   "greedy": [
+    {
+     "prompt": "Hello, I'm a language model,",
+     "matched": 0,
+     "text": " and I'm not a programmer. I'm a programmer.\"\n\n\"You're not a programmer,\" he said. \"You're a programmer.\"\n\n\"You're not a programmer,\" he said. \"You're a programmer.\"\n\n\"You're not a programmer,\" he said. \"You're a programmer.\"\n\n\"You're not a programmer,\" he said. \"You're a programmer.\"\n\n\"You're not a programmer,\" he said. \"You're a programmer.\"\n\n\"You're not a programmer,\" he said. \"You're a programmer.\"\n\n\"You're not a programmer,\" he said. \"You're a programmer.\"\n\n\"You're not a programmer,\" he said. \"You're a programmer.\"\n\n\"You're not a programmer,\" he said. \"You're a programmer.\"\n\n\"You're not a programmer,\" he said. \"You're a programmer.\"\n\n\"You're not a programmer"
+    },
+    {
+     "prompt": "The tide is the slowest clock most people ever watch. Twice a day the",
+     "matched": 5,
+     "text": " tide is at its lowest point and the tide is at its highest point.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest point and the tide is at its highest point.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest point and the tide is at its highest point.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest point and the tide is at its highest point.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest point and the tide is at its highest point.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest point and the tide is at its highest point.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is"
+    },
+    {
+     "prompt": "\"You said the train left at nine,\" Mara said, not looking up from",
+     "matched": 4,
+     "text": " her phone. \"You said the train left at nine.\"\n\n\"I'm sorry,\" Mara said. \"I'm sorry.\"\n\n\"I'm sorry,\" Mara said. \"I'm sorry.\"\n\n\"I'm sorry,\" Mara said. \"I'm sorry.\"\n\n\"I'm sorry,\" Mara said. \"I'm sorry.\"\n\n\"I'm sorry,\" Mara said. \"I'm sorry.\"\n\n\"I'm sorry,\" Mara said. \"I'm sorry.\"\n\n\"I'm sorry,\" Mara said. \"I'm sorry.\"\n\n\"I'm sorry,\" Mara said. \"I'm sorry.\"\n\n\"I'm sorry,\" Mara said. \"I'm sorry.\"\n\n\"I'm sorry,\" Mara said. \"I'm sorry.\"\n\n\"I'm sorry,\" Mara said. \"I'm sorry.\"\n\n\"I'm sorry,\" Mara said. \"I'm sorry.\"\n\n\"I'm sorry,\" Mara"
+    },
+    {
+     "prompt": "def moving_average(values, window):\n    \"\"\"Return the",
+     "matched": 13,
+     "text": " average of the values in the window. \"\"\"   return values[0] for i in range(values):    return values[i] for j in range(values):   return values[j] for k in range(values):   return values[k] for l in range(values):   return values[l] for m in range(values):   return values[m] for n in range(values):   return values[n] for n in range(values):   return values[n] for n in range(values):   return values[n] for n in range(values):   return values[n] for n in range(values):   return values[n] for n in range(values):   return values[n] for n in range(values):   return values[n] for n in range(values):   return values[n] for"
+    },
+    {
+     "prompt": "The city council voted on Tuesday night to close the old river bridge to cars for",
+     "matched": 1,
+     "text": " the next two years, and the city's new bridge will be replaced by a new one in the next few years.\n\nThe bridge will be replaced by a new one in the next few years. (Photo: Provided)\n\nThe city's new bridge will be replaced by a new one in the next few years.\n\nThe city council voted on Tuesday night to close the old river bridge to cars for the next two years, and the city's new bridge will be replaced by a new one in the next few years.\n\nThe city council voted on Tuesday night to close the old river bridge to cars for the next two years, and the city's new bridge will be replaced by a new one in the next few years.\n\nThe city council voted on Tuesday night to close the old river bridge to cars for the next two years, and the city's new bridge will be replaced by a new one in the next few years.\n\nThe city council voted on Tuesday"
+    }
+   ]
+  },
+  {
+   "precision": "int8-mixed",
+   "weights": {
+    "model": 166092288,
+    "quantizedCopies": 162461184,
+    "resident": 660220416,
+    "perDecodeToken": 162949632,
+    "quantizeMs": 1727.5999999046326
+   },
+   "perplexity": 20.326742032638446,
+   "top1": {
+    "engineFp32": 1088,
+    "torchFp32": 1089,
+    "torchSame": 1110
+   },
+   "logitError": {
+    "engineFp32": {
+     "max": 68.35395669937134,
+     "mean": 1.3364818600010755
+    },
+    "torchFp32": {
+     "max": 68.34815835952759,
+     "mean": 1.3364586103892881
+    }
+   },
+   "centredLogitError": {
+    "max": 3.807169520382544,
+    "mean": 0.05439580680547317
+   },
+   "torch": {
+    "perplexity": 20.326727261492863,
+    "top1AgreementWithFp32": 0.981081081081081,
+    "maxLogitErr": 68.35180020332336,
+    "meanLogitErr": 1.336449536084248
+   },
+   "greedy": [
+    {
+     "prompt": "Hello, I'm a language model,",
+     "matched": 200,
+     "text": " not a programming language. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a"
+    },
+    {
+     "prompt": "The tide is the slowest clock most people ever watch. Twice a day the",
+     "matched": 5,
+     "text": " tide is at its lowest point.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest point.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest point.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest point.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest point.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest point.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest point.\n\nThe tide is the slowest clock most people ever watch. Twice a day the tide is at its lowest point.\n\nThe tide is the slowest clock most people ever watch. Twice a day the"
+    },
+    {
+     "prompt": "\"You said the train left at nine,\" Mara said, not looking up from",
+     "matched": 1,
+     "text": " her book. \"I said, 'I don't know what to do.' \"\n\n\"I said, 'I don't know what to do,' \" Mara said. \"I said, 'I don't know what to do.' \"\n\n\"I said, 'I don't know what to do,' \" Mara said. \"I said, 'I don't know what to do.' \"\n\n\"I said, 'I don't know what to do,' \" Mara said. \"I said, 'I don't know what to do.' \"\n\n\"I said, 'I don't know what to do,' \" Mara said. \"I said, 'I don't know what to do.' \"\n\n\"I said, 'I don't know what to do,' \" Mara said. \"I said, 'I don't know what to do.' \"\n\n\"I said, 'I don't know what to do,' \" Mara said"
+    },
+    {
+     "prompt": "def moving_average(values, window):\n    \"\"\"Return the",
+     "matched": 200,
+     "text": " average of the values in the window. \"\"\"   return values.average(values)\n\ndef move_average(values, window):    \"\"\"Return the average of the values in the window. \"\"\"   return values.average(values)\n\ndef move_average(values, window):    \"\"\"Return the average of the values in the window. \"\"\"   return values.average(values)\n\ndef move_average(values, window):    \"\"\"Return the average of the values in the window. \"\"\"   return values.average(values)\n\ndef move_average(values, window):    \"\"\"Return the average of the values in the window. \"\"\"   return values.average(values)\n\ndef move_average(values, window):    \"\"\"Return the average of the values in the window. \"\"\"   return values.average(values)\n\ndef move_average("
+    },
+    {
+     "prompt": "The city council voted on Tuesday night to close the old river bridge to cars for",
+     "matched": 18,
+     "text": " the first time in nearly a decade.\n\nThe bridge, which was built in 1894, was closed to cars in the early 1900s, but the city council voted to close it in the early 2000s.\n\nThe bridge was built in 1894 and was closed to cars in the early 1900s, but the city council voted to close it in the early 2000s. (Photo: Courtesy of the City of Toronto)\n\nThe city council voted to close the bridge to cars in the early 1900s, but the city council voted to close it in the early 2000s.\n\nThe city council voted to close the bridge to cars in the early 1900s, but the city council voted to close it in the early 2000s.\n\nThe city council voted to close the bridge to cars in the early 1900s, but the city council voted to close it in the early 2000s.\n\nThe city council voted to close the bridge to cars in the early 1900"
+    }
+   ]
+  },
+  {
+   "precision": "int8-tensor",
+   "weights": {
+    "model": 127695940,
+    "quantizedCopies": 124064836,
+    "resident": 621824068,
+    "perDecodeToken": 124553284,
+    "quantizeMs": 1890.6000000238419
+   },
+   "perplexity": 23.831471116147178,
+   "top1": {
+    "engineFp32": 880,
+    "torchFp32": 881,
+    "torchSame": 1110
+   },
+   "logitError": {
+    "engineFp32": {
+     "max": 365.20677947998047,
+     "mean": 13.58120403898965
+    },
+    "torchFp32": {
+     "max": 365.2064743041992,
+     "mean": 13.581204239612504
+    }
+   },
+   "centredLogitError": {
+    "max": 27.852055993412137,
+    "mean": 0.6246731234218722
+   },
+   "torch": {
+    "perplexity": 23.831473451076064,
+    "top1AgreementWithFp32": 0.7936936936936937,
+    "maxLogitErr": 365.2065124511719,
+    "meanLogitErr": 13.581212630652095
+   },
+   "greedy": [
+    {
+     "prompt": "Hello, I'm a language model,",
+     "matched": 0,
+     "text": " and I'm a language model that's not just a language model. It's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that's a language model that"
+    },
+    {
+     "prompt": "The tide is the slowest clock most people ever watch. Twice a day the",
+     "matched": 2,
+     "text": " tide is the slowest. Twice a day the tide is the slowest. Twice a day the tide is the slowest. Twice a day the tide is the slowest. Twice a day the tide is the slowest. Twice a day the tide is the slowest. Twice a day the tide is the slowest. Twice a day the tide is the slowest. Twice a day the tide is the slowest. Twice a day the tide is the slowest. Twice a day the tide is the slowest. Twice a day the tide is the slowest. Twice a day the tide is the slowest. Twice a day the tide is the slowest. Twice a day the tide is the slowest. Twice a day the tide is the slowest. Twice a day the tide is the slowest. Twice a day the tide is the slowest. Twice a day the tide is the slowest. Twice a day the tide is the slowest. Twice a day the"
+    },
+    {
+     "prompt": "\"You said the train left at nine,\" Mara said, not looking up from",
+     "matched": 5,
+     "text": " her phone. \"I said, 'I don't know what you're talking about.'\"\n\n\"I said, 'I don't know what you're talking about,'\" Mara said. \"I said, 'I don't know what you're talking about.'\"\n\n\"I said, 'I don't know what you're talking about,'\" Mara said. \"I said, 'I don't know what you're talking about.'\"\n\n\"I said, 'I don't know what you're talking about,'\" Mara said. \"I said, 'I don't know what you're talking about.'\"\n\n\"I said, 'I don't know what you're talking about,'\" Mara said. \"I said, 'I don't know what you're talking about.'\"\n\n\"I said, 'I don't know what you're talking about,'\" Mara said. \"I said, 'I don't know what you're talking about.'\"\n\n\"I said, '"
+    },
+    {
+     "prompt": "def moving_average(values, window):\n    \"\"\"Return the",
+     "matched": 3,
+     "text": " average of the current window's moving average. \"\"\"\n\n\"\"\"\n\nreturn window.move_average(values, window.name, window.move_average_duration,\n\nwindow.name, window.move_average_duration_duration,\n\nwindow.name, window.move_average_duration_duration,\n\nwindow.name, window.move_average_duration_duration,\n\nwindow.name, window.move_average_duration_duration,\n\nwindow.name, window.move_average_duration_duration,\n\nwindow.name, window.move_average_duration_duration,\n\nwindow.name, window.move_average_duration_duration,\n\nwindow.name, window.move_average_duration_duration,\n\nwindow.name, window.move_average_duration_duration,\n\nwindow.name, window.move_average_duration_duration,\n\nwindow."
+    },
+    {
+     "prompt": "The city council voted on Tuesday night to close the old river bridge to cars for",
+     "matched": 4,
+     "text": " the first time in more than a decade.\n\nThe city council voted on Tuesday night to close the old river bridge to cars for the first time in more than a decade.\n\nThe city council voted on Tuesday night to close the old river bridge to cars for the first time in more than a decade.\n\nThe city council voted on Tuesday night to close the old river bridge to cars for the first time in more than a decade.\n\nThe city council voted on Tuesday night to close the old river bridge to cars for the first time in more than a decade.\n\nThe city council voted on Tuesday night to close the old river bridge to cars for the first time in more than a decade.\n\nThe city council voted on Tuesday night to close the old river bridge to cars for the first time in more than a decade.\n\nThe city council voted on Tuesday night to close the old river bridge to cars for the first time in more than a decade.\n\n"
+    }
+   ]
+  }
+ ]
+}

@@ -6,10 +6,12 @@ import { argmax } from "../engine/sample.ts";
 import { requestGpu, type GpuReport } from "../gpu/device.ts";
 import { loadModel } from "../model/gpt2.ts";
 import { PRECISIONS, type Precision } from "../model/quantize.ts";
-import { encode } from "../tokenizer.ts";
+import { parseSafetensors, tensorF32 } from "../safetensors.ts";
+import { decode, encode } from "../tokenizer.ts";
 import chartUrl from "../../docs/stage2/kv-cache.svg";
 import kernelsChartUrl from "../../docs/stage3/kernels.svg";
 import othersChartUrl from "../../docs/stage3b/others.svg";
+import precisionChartUrl from "../../docs/stage4/precision.svg";
 import { escapeHtml, gpuPanel } from "./gpu-panel.ts";
 
 export const BENCH_PROMPT = "Hello, I'm a language model,";
@@ -25,7 +27,8 @@ export interface GenerateBench {
   /** Per run, the wall-clock milliseconds of each generated token in order. The first is the prefill. */
   runs: number[][];
   tokenIds: number[];
-  /** Whether the generated ids equal PyTorch's greedy continuation, for as many tokens as the reference holds. Null without a reference. */
+  weights: WeightBytes;
+  /** Whether the generated ids equal the greedy continuation of PyTorch running the same weights, for as many tokens as the reference holds. Null without a reference. */
   matchesReference: boolean | null;
   referenceTokensChecked: number;
 }
@@ -66,13 +69,59 @@ export interface BreakdownBench {
   /** Submitting an empty command buffer and waiting for onSubmittedWorkDone. */
   emptySubmitMs: number[];
   dispatchesPerStep: number;
+  weights: WeightBytes;
   /** Bytes of model weights one decode step reads: every matmul reads its whole weight matrix once. */
   weightBytesPerToken: number;
   /** Bytes of cached keys and values one decode step reads per position already in the cache. */
   cacheBytesPerPosition: number;
 }
 
-export type BenchReport = GenerateBench | PrefillBench | BreakdownBench | KernelBench | RooflineBench;
+/** GPU memory for the weights at the engine's precision. */
+export interface WeightBytes {
+  /** What the kernels read: the model's size if only this precision were kept. */
+  model: number;
+  /** The quantized copies, which sit beside the fp32 weights. Zero at fp32. */
+  quantizedCopies: number;
+  /** Everything resident: the fp32 weights and the copies. */
+  resident: number;
+  /** What one decode step reads: every matmul reads its whole matrix once. */
+  perDecodeToken: number;
+  /** Milliseconds it took to make the copies: read the fp32 weights back, quantize, upload. */
+  quantizeMs: number;
+}
+
+/** ?mode=quality: what each precision does to the model's output, over the passages of python/dump_quality.py. */
+export interface QualityBench {
+  mode: "quality";
+  gpu: GpuReport;
+  /** The engine's options apart from the precision. */
+  options: EngineOptions;
+  passages: { name: string; tokens: number }[];
+  /** Positions where a next token is predicted and scored: every position but each passage's last. */
+  positions: number;
+  greedyTokens: number;
+  precisions: {
+    precision: Precision;
+    weights: WeightBytes;
+    /** exp of the mean negative log-likelihood of the true next token. */
+    perplexity: number;
+    /** Positions whose top-1 token is the same as the fp32 engine's, fp32 PyTorch's, and PyTorch's with the same quantized weights. */
+    top1: { engineFp32: number; torchFp32: number; torchSame: number };
+    /** Absolute logit error over every position and vocabulary entry, against the fp32 engine and against fp32 PyTorch. */
+    logitError: { engineFp32: { max: number; mean: number }; torchFp32: { max: number; mean: number } };
+    /**
+     * The error against the fp32 engine once each position's mean difference is taken out. A
+     * shift of every logit at a position by the same amount changes no probability.
+     */
+    centredLogitError: { max: number; mean: number };
+    /** What python/dump_quality.py measured for PyTorch with the same weights. */
+    torch: { perplexity: number; top1AgreementWithFp32: number; maxLogitErr: number; meanLogitErr: number };
+    /** Greedy generation with the cache: how many tokens equal the fp32 engine's before the first one that differs. */
+    greedy: { prompt: string; matched: number; text: string }[];
+  }[];
+}
+
+export type BenchReport = GenerateBench | PrefillBench | BreakdownBench | QualityBench | KernelBench | RooflineBench;
 
 declare global {
   interface Window {
@@ -104,6 +153,15 @@ const options: EngineOptions = {
 };
 const greedy = { temperature: 0, topK: 0, seed: 0, stopAtEndOfText: false };
 
+function weightBytes(engine: Engine): WeightBytes {
+  const { weights } = engine;
+  const { nEmbd } = weights.config;
+  // Every block parameter, the whole token table (the output head multiplies by all of it),
+  // the final layernorm, and one row of position embeddings.
+  const perDecodeToken = weights.blocks.reduce((total, block) => total + Object.values(block).reduce((sum, buffer: GPUBuffer) => sum + engine.storedBytes(buffer), 0), 0) + engine.storedBytes(weights.wte) + weights.lnFWeight.size + weights.lnFBias.size + nEmbd * 4;
+  return { model: engine.weightBytes, quantizedCopies: engine.quantizedBytes, resident: weights.bytes + engine.quantizedBytes, perDecodeToken, quantizeMs: engine.options.precision === "fp32" ? 0 : engine.quantizeMs };
+}
+
 async function warmUp(engine: Engine, prompt: number[]) {
   // Untimed: the first dispatch of each pipeline pays for shader compilation.
   for await (const _ of generate(engine, prompt, { ...greedy, maxNewTokens: 2 })) void _;
@@ -130,13 +188,14 @@ async function generateBench(engine: Engine, gpu: GpuReport): Promise<GenerateBe
 
   let matchesReference: boolean | null = null;
   let referenceTokensChecked = 0;
-  const manifest = await fetch("/reference/manifest.json");
+  const { precision } = engine.options;
+  const manifest = await fetch("/reference/" + (precision === "fp32" ? "" : precision + "/") + "manifest.json");
   if (manifest.ok) {
     const expected: number[] = (await manifest.json()).greedy.new_token_ids;
     referenceTokensChecked = Math.min(expected.length, tokenIds.length);
     matchesReference = expected.slice(0, referenceTokensChecked).every((id, i) => id === tokenIds[i]);
   }
-  return { mode: "generate", gpu, options: engine.options, prompt: BENCH_PROMPT, promptTokens: prompt.length, tokens, runs, tokenIds, matchesReference, referenceTokensChecked };
+  return { mode: "generate", gpu, options: engine.options, prompt: BENCH_PROMPT, promptTokens: prompt.length, tokens, runs, tokenIds, weights: weightBytes(engine), matchesReference, referenceTokensChecked };
 }
 
 async function prefillBench(engine: Engine, gpu: GpuReport): Promise<PrefillBench> {
@@ -145,12 +204,14 @@ async function prefillBench(engine: Engine, gpu: GpuReport): Promise<PrefillBenc
   // Timing does not depend on what the tokens say, so the prompt is the benchmark sentence repeated.
   const text = encode(` ${BENCH_PROMPT}`.repeat(Math.ceil(Math.max(...lengths) / 8) + 1));
   // A config is baseline, last, or kv-cache, optionally followed by + and the matmul kernel
-  // for many rows, and then by +fast for the fast layernorm and attention kernels. The one-row kernel stays naive, so a difference is the many-row kernels'.
+  // for many rows, then by +fast for the fast layernorm and attention kernels, then by + and
+  // a weight precision. The one-row kernel stays naive, so a difference is the many-row
+  // kernels', except that a config naming a precision uses split, which quantized weights need.
   const bases: Record<string, EngineOptions> = { baseline: BASELINE_OPTIONS, last: { ...BASELINE_OPTIONS, logits: "last" }, "kv-cache": { ...BASELINE_OPTIONS, logits: "last", kvCache: true } };
   const configs: PrefillBench["configs"] = (query.get("configs") ?? "kv-cache,kv-cache+tiled,kv-cache+blocked").split(",").map((name) => {
-    const [base, kernel, others] = name.split("+");
+    const [base, kernel, others, precision] = name.split("+");
     if (!(base in bases) || (others !== undefined && others !== "fast")) throw new Error("Unknown prefill config " + name);
-    return { name, options: { ...bases[base], matmul: kernelName(kernel ?? null), others: others ? "fast" : "naive" }, ms: [], profiles: [] };
+    return { name, options: { ...bases[base], matmul: kernelName(kernel ?? null), matvec: precision ? "split" : "naive", others: others ? "fast" : "naive", precision: precisionName(precision ?? null) }, ms: [], profiles: [] };
   });
   for (const config of configs) {
     await engine.setOptions(config.options);
@@ -238,12 +299,110 @@ async function breakdownBench(engine: Engine, gpu: GpuReport, device: GPUDevice)
     }
     points.push(point);
   }
-  const { weights } = engine;
-  const { nEmbd, nLayer } = weights.config;
-  // Every block parameter, the whole embedding table (the output head multiplies by all of
-  // it), the final layernorm, and one row of position embeddings.
-  const weightBytesPerToken = weights.blocks.reduce((total, block) => total + Object.values(block).reduce((sum, buffer: GPUBuffer) => sum + buffer.size, 0), 0) + weights.wte.size + weights.lnFWeight.size + weights.lnFBias.size + nEmbd * 4;
-  return { mode: "breakdown", gpu, options: engine.options, points, readbackOnlyMs, emptySubmitMs, dispatchesPerStep, weightBytesPerToken, cacheBytesPerPosition: nLayer * 2 * nEmbd * 4 };
+  const { nEmbd, nLayer } = engine.weights.config;
+  const bytes = weightBytes(engine);
+  return { mode: "breakdown", gpu, options: engine.options, points, readbackOnlyMs, emptySubmitMs, dispatchesPerStep, weights: bytes, weightBytesPerToken: bytes.perDecodeToken, cacheBytesPerPosition: nLayer * 2 * nEmbd * 4 };
+}
+
+interface QualityManifest {
+  positions: number;
+  passages: { name: string; text: string; token_ids: number[] }[];
+  pytorch: Record<string, { perplexity: number; top1_agreement_with_fp32: number; max_logit_err_vs_fp32: number; mean_logit_err_vs_fp32: number; top1: number[][]; nll: number[][] }>;
+}
+
+async function qualityBench(engine: Engine, gpu: GpuReport): Promise<QualityBench> {
+  const precisions = (query.get("precisions") ?? PRECISIONS.join(",")).split(",").map(precisionName);
+  if (precisions[0] !== "fp32") throw new Error("The quality run measures against fp32, which has to come first");
+  const greedyTokens = Number(query.get("tokens") ?? 200);
+  const response = await fetch("/reference/quality/manifest.json");
+  if (!response.ok) throw new Error("/reference/quality/manifest.json: HTTP " + response.status + ". Run pnpm reference.");
+  const manifest: QualityManifest = await response.json();
+  const vocab = engine.weights.config.vocabSize;
+  const torchLogits: Float32Array[] = [];
+  for (const passage of manifest.passages) {
+    status.textContent = "Quality: loading PyTorch's logits for " + passage.name;
+    torchLogits.push(tensorF32(parseSafetensors(await (await fetch("/reference/quality/" + passage.name + ".safetensors")).arrayBuffer()), "logits"));
+  }
+  // Greedy prompts: the benchmark sentence and the opening of each passage.
+  const greedyPrompts = [encode(BENCH_PROMPT), ...manifest.passages.map((passage) => passage.token_ids.slice(0, 16))];
+  const base: EngineOptions = { ...options, matmul: "blocked", matvec: "split", others: "fast" };
+
+  const engineFp32: { logits: Float32Array; top1: number[] }[] = [];
+  const greedyFp32: number[][] = [];
+  const results: QualityBench["precisions"] = [];
+  for (const precision of precisions) {
+    status.textContent = "Quality: preparing " + precision + " weights";
+    await engine.setOptions({ ...base, logits: "all", kvCache: false, precision });
+    const reference = manifest.pytorch[precision];
+    if (!reference) throw new Error("reference/quality has no PyTorch numbers for " + precision + ". Run pnpm reference.");
+    let nll = 0;
+    const top1 = { engineFp32: 0, torchFp32: 0, torchSame: 0 };
+    const error = { engineFp32: { max: 0, sum: 0 }, torchFp32: { max: 0, sum: 0 }, centred: { max: 0, sum: 0 } };
+    let elements = 0;
+    for (const [p, passage] of manifest.passages.entries()) {
+      status.textContent = "Quality: " + precision + ", " + passage.name + " (" + passage.token_ids.length + " tokens)";
+      const ids = passage.token_ids;
+      const logits = (await engine.forward(ids, { trace: true })).trace!.get("logits")!.data;
+      const best: number[] = [];
+      for (let t = 0; t < ids.length; t++) {
+        const row = logits.subarray(t * vocab, (t + 1) * vocab);
+        const at = argmax(row);
+        best.push(at);
+        if (t === ids.length - 1) break;
+        let sumExp = 0;
+        for (let v = 0; v < vocab; v++) sumExp += Math.exp(row[v] - row[at]);
+        nll += Math.log(sumExp) - (row[ids[t + 1]] - row[at]);
+      }
+      if (precision === "fp32") engineFp32.push({ logits, top1: best });
+      for (const [against, expected] of [["engineFp32", engineFp32[p].logits], ["torchFp32", torchLogits[p]]] as const) {
+        const e = error[against];
+        for (let i = 0; i < logits.length; i++) {
+          const difference = Math.abs(logits[i] - expected[i]);
+          if (difference > e.max) e.max = difference;
+          e.sum += difference;
+        }
+      }
+      const own = engineFp32[p].logits;
+      for (let t = 0; t < ids.length; t++) {
+        let shift = 0;
+        for (let i = t * vocab; i < (t + 1) * vocab; i++) shift += logits[i] - own[i];
+        shift /= vocab;
+        for (let i = t * vocab; i < (t + 1) * vocab; i++) {
+          const difference = Math.abs(logits[i] - own[i] - shift);
+          if (difference > error.centred.max) error.centred.max = difference;
+          error.centred.sum += difference;
+        }
+      }
+      elements += logits.length;
+      for (let t = 0; t < ids.length - 1; t++) {
+        if (best[t] === engineFp32[p].top1[t]) top1.engineFp32++;
+        if (best[t] === manifest.pytorch.fp32.top1[p][t]) top1.torchFp32++;
+        if (best[t] === reference.top1[p][t]) top1.torchSame++;
+      }
+    }
+
+    await engine.setOptions({ ...base, logits: "last", kvCache: true, precision });
+    const greedyRuns: QualityBench["precisions"][number]["greedy"] = [];
+    for (const [g, prompt] of greedyPrompts.entries()) {
+      status.textContent = "Quality: " + precision + ", greedy generation " + (g + 1) + "/" + greedyPrompts.length;
+      const ids: number[] = [];
+      for await (const token of generate(engine, prompt, { ...greedy, maxNewTokens: greedyTokens })) ids.push(token.id);
+      if (precision === "fp32") greedyFp32.push(ids);
+      const first = ids.findIndex((id, i) => id !== greedyFp32[g][i]);
+      greedyRuns.push({ prompt: decode(prompt), matched: first === -1 ? ids.length : first, text: decode(ids) });
+    }
+    results.push({
+      precision,
+      weights: weightBytes(engine),
+      perplexity: Math.exp(nll / manifest.positions),
+      top1,
+      logitError: { engineFp32: { max: error.engineFp32.max, mean: error.engineFp32.sum / elements }, torchFp32: { max: error.torchFp32.max, mean: error.torchFp32.sum / elements } },
+      centredLogitError: { max: error.centred.max, mean: error.centred.sum / elements },
+      torch: { perplexity: reference.perplexity, top1AgreementWithFp32: reference.top1_agreement_with_fp32, maxLogitErr: reference.max_logit_err_vs_fp32, meanLogitErr: reference.mean_logit_err_vs_fp32 },
+      greedy: greedyRuns,
+    });
+  }
+  return { mode: "quality", gpu, options: base, passages: manifest.passages.map((passage) => ({ name: passage.name, tokens: passage.token_ids.length })), positions: manifest.positions, greedyTokens, precisions: results };
 }
 
 async function run(): Promise<BenchReport> {
@@ -263,12 +422,14 @@ async function run(): Promise<BenchReport> {
   const engine = await Engine.create(device, await loadModel(device), options);
   if (mode === "prefill") return prefillBench(engine, gpu);
   if (mode === "breakdown") return breakdownBench(engine, gpu, device);
+  if (mode === "quality") return qualityBench(engine, gpu);
   return generateBench(engine, gpu);
 }
 
 document.querySelector<HTMLImageElement>("#chart")!.src = chartUrl;
 document.querySelector<HTMLImageElement>("#kernels-chart")!.src = kernelsChartUrl;
 document.querySelector<HTMLImageElement>("#others-chart")!.src = othersChartUrl;
+document.querySelector<HTMLImageElement>("#precision-chart")!.src = precisionChartUrl;
 
 const median = (values: number[]) => [...values].sort((x, y) => x - y)[Math.floor(values.length / 2)];
 
@@ -289,6 +450,13 @@ function renderTable(report: BenchReport) {
       html += "<tr><td>" + p.bytes / 1048576 + "</td><td>" + p.run * 16 + "</td><td>" + p.group + "</td><td>" + p.invocations + "</td><td>" + ms.toFixed(3) + "</td><td>" + (p.bytes / ms / 1e6).toFixed(1) + "</td></tr>";
     }
     html += "</table>";
+  } else if (report.mode === "quality") {
+    const percent = (count: number) => ((count / report.positions) * 100).toFixed(2) + "%";
+    html += "<table><tr><th>weights</th><th>model MB</th><th>MB read per decode token</th><th>MB beside fp32</th><th>quantize s</th><th>perplexity</th><th>top-1 = fp32 engine</th><th>top-1 = fp32 PyTorch</th><th>max logit error</th><th>mean logit error</th><th>greedy tokens equal to fp32's, of " + report.greedyTokens + "</th></tr>";
+    for (const p of report.precisions) {
+      html += "<tr><td>" + p.precision + "</td><td>" + (p.weights.model / 1e6).toFixed(1) + "</td><td>" + (p.weights.perDecodeToken / 1e6).toFixed(1) + "</td><td>" + (p.weights.quantizedCopies / 1e6).toFixed(1) + "</td><td>" + (p.weights.quantizeMs / 1000).toFixed(2) + "</td><td>" + p.perplexity.toFixed(4) + "</td><td>" + percent(p.top1.engineFp32) + "</td><td>" + percent(p.top1.torchFp32) + "</td><td>" + p.logitError.engineFp32.max.toFixed(3) + "</td><td>" + p.logitError.engineFp32.mean.toFixed(4) + "</td><td>" + p.greedy.map((g) => g.matched).join(", ") + "</td></tr>";
+    }
+    html += "</table>";
   }
   out.insertAdjacentHTML("beforeend", html);
 }
@@ -300,7 +468,7 @@ if (query.has("run") || query.has("mode")) {
       status.textContent = "Done.";
       if (report.mode === "generate") {
         const lines = report.runs.map((ms, i) => `run ${i + 1}: prefill ${ms[0].toFixed(1)} ms, decode ${((ms.length - 1) / (ms.slice(1).reduce((a, b) => a + b, 0) / 1000)).toFixed(2)} tokens/sec over ${ms.length - 1} tokens`);
-        status.textContent = `Done (KV cache ${report.options.kvCache ? "on" : "off"}, logits ${report.options.logits}, matmul ${report.options.matmul} / ${report.options.matvec}, layernorm and attention ${report.options.others}). ${lines.join("; ")}`;
+        status.textContent = `Done (KV cache ${report.options.kvCache ? "on" : "off"}, logits ${report.options.logits}, matmul ${report.options.matmul} / ${report.options.matvec}, layernorm and attention ${report.options.others}, weights ${report.options.precision}). ${lines.join("; ")}`;
       }
       renderTable(report);
       window.__bench = report;
@@ -312,5 +480,5 @@ if (query.has("run") || query.has("mode")) {
     },
   );
 } else {
-  status.innerHTML = 'Not running. Run 256 tokens with the KV cache: <a href="?run=1&kv=1&logits=last&tokens=256&runs=1">naive matmul</a>, or <a href="?run=1&kv=1&logits=last&matmul=blocked&matvec=split&tokens=256&runs=1">blocked for prefill and split for decode</a>, or <a href="?run=1&kv=1&logits=last&matmul=blocked&matvec=split&others=fast&tokens=256&runs=1">those with the fast layernorm and attention kernels</a>. <a href="?mode=kernels">Time every kernel alone</a>. Or use <code>pnpm bench</code> for the full set.';
+  status.innerHTML = 'Not running. Run 256 tokens with the KV cache: <a href="?run=1&kv=1&logits=last&tokens=256&runs=1">naive matmul</a>, or <a href="?run=1&kv=1&logits=last&matmul=blocked&matvec=split&tokens=256&runs=1">blocked for prefill and split for decode</a>, or <a href="?run=1&kv=1&logits=last&matmul=blocked&matvec=split&others=fast&tokens=256&runs=1">those with the fast layernorm and attention kernels</a>, and with them the weights stored as <a href="?run=1&kv=1&logits=last&matmul=blocked&matvec=split&others=fast&precision=fp16&tokens=256&runs=1">fp16</a> or <a href="?run=1&kv=1&logits=last&matmul=blocked&matvec=split&others=fast&precision=int8&tokens=256&runs=1">int8</a>. <a href="?mode=quality">Measure memory and quality at every precision</a>. <a href="?mode=kernels">Time every kernel alone</a>. Or use <code>pnpm bench</code> for the full set.';
 }

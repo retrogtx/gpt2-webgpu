@@ -5,6 +5,8 @@
 //   pnpm bench --tokens 1000 --runs 1       how far and how many times (default 256 tokens, 3 runs)
 //   pnpm bench --mode prefill               one pass over prompts of several lengths, all three configurations
 //   pnpm bench --mode breakdown             where the time of a cached decode step goes
+//   pnpm bench --mode quality               what each weight precision does to memory and to the output
+//   pnpm bench --precision fp16             weights stored as fp16, int8, int8-mixed, or int8-tensor (needs --matmul blocked --matvec split)
 //   pnpm bench --headed                     visible Chrome window
 //
 // Time is wall-clock (performance.now) around each pass: from starting it to holding the
@@ -15,7 +17,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { KernelBench, RooflineBench } from "../src/bench/kernel-lab.ts";
-import type { BenchReport, BreakdownBench, GenerateBench, PrefillBench } from "../src/pages/bench.ts";
+import type { BenchReport, BreakdownBench, GenerateBench, PrefillBench, QualityBench } from "../src/pages/bench.ts";
 import { assertRealGpu, describeGpu, headed, pageResult, root, withPage } from "./chrome.ts";
 
 const arg = (name: string, fallback: string) => {
@@ -43,8 +45,8 @@ function powerState(): string {
 const power = powerState();
 
 // Options that are passed straight to the page when given.
-const passed = ["lengths", "kernels", "rows", "shapes", "mb", "configs", "matmul", "matvec", "others", "reps"].filter((name) => process.argv.includes(`--${name}`)).map((name) => `&${name}=${encodeURIComponent(arg(name, ""))}`).join("");
-const url = mode === "generate" ? `bench.html?run=1&${CONFIGS[config]}&tokens=${tokens}&runs=${runs}${passed}` : `bench.html?mode=${mode}${passed}`;
+const passed = ["lengths", "kernels", "rows", "shapes", "mb", "configs", "matmul", "matvec", "others", "reps", "precision", "precisions"].filter((name) => process.argv.includes(`--${name}`)).map((name) => `&${name}=${encodeURIComponent(arg(name, ""))}`).join("");
+const url = mode === "generate" ? `bench.html?run=1&${CONFIGS[config]}&tokens=${tokens}&runs=${runs}${passed}` : `bench.html?mode=${mode}${passed}` + (mode === "quality" && process.argv.includes("--tokens") ? "&tokens=" + tokens : "");
 const report = await withPage(url, (page) => pageResult<BenchReport>(page, "__bench", 3_600_000), { args: mode === "generate" ? [] : ["--enable-webgpu-developer-features"] });
 assertRealGpu(report.gpu);
 const powerAfter = powerState();
@@ -58,9 +60,10 @@ console.log(`Browser: ${report.gpu.userAgent} (${headed ? "headed" : "headless"}
 console.log(`Power: ${power}${powerAfter === power ? "" : ` at the start, ${powerAfter} at the end`}`);
 
 function printGenerate(r: GenerateBench) {
-  console.log(`Engine: matmul=${r.options.matmul} for many rows and ${r.options.matvec} for one row, layernorm and attention ${r.options.others}, logits=${r.options.logits}, KV cache ${r.options.kvCache ? "on" : "off"}, fp32`);
+  console.log(`Engine: matmul=${r.options.matmul} for many rows and ${r.options.matvec} for one row, layernorm and attention ${r.options.others}, logits=${r.options.logits}, KV cache ${r.options.kvCache ? "on" : "off"}, weights ${r.options.precision}`);
+  console.log(weightLine(r.weights));
   console.log(`Prompt: ${JSON.stringify(r.prompt)} (${r.promptTokens} tokens), greedy, ${tokens} new tokens, ${runs} run(s), median across runs`);
-  console.log(r.matchesReference === null ? "Reference check: no reference found" : `Reference check: first ${r.referenceTokensChecked} tokens ${r.matchesReference ? "match" : "DO NOT MATCH"} PyTorch greedy`);
+  console.log(r.matchesReference === null ? "Reference check: no reference found" : `Reference check: first ${r.referenceTokensChecked} tokens ${r.matchesReference ? "match" : "DO NOT MATCH"} PyTorch greedy${r.options.precision === "fp32" ? "" : " with the same " + r.options.precision + " weights"}`);
   const prefill = r.runs.map((ms) => ms[0]);
   console.log(`\nPrefill (the ${r.promptTokens}-token prompt to the first token): ${median(prefill).toFixed(1)} ms (range ${Math.min(...prefill).toFixed(1)}-${Math.max(...prefill).toFixed(1)})`);
   console.log("Decode (every token after the first):");
@@ -75,7 +78,7 @@ function printGenerate(r: GenerateBench) {
     return { newTokens: n, finalSeqLen: r.promptTokens + n, decodeTokensPerSec: median(decodePerRun), decodeTokensPerSecPerRun: decodePerRun, overallTokensPerSec: median(overallPerRun), msPerTokenAtLength: msAtLength };
   });
   const kernels = (r.options.matmul === "naive" && r.options.matvec === "naive" ? "" : `-${r.options.matmul}-${r.options.matvec}`) + (r.options.others === "fast" ? "-fast" : "");
-  return { file: `${config}${kernels}-${tokens}`, summary: { prefillMs: median(prefill), prefillMsPerRun: prefill, decode: rows } };
+  return { file: `${config}${kernels}${precisionSuffix(r.options.precision)}-${tokens}`, summary: { prefillMs: median(prefill), prefillMsPerRun: prefill, decode: rows } };
 }
 
 function printPrefill(r: PrefillBench) {
@@ -119,7 +122,8 @@ function kernelGroup(name: string): string {
 }
 
 function printBreakdown(r: BreakdownBench) {
-  console.log(`Engine: KV cache on, logits=last, matmul=${r.options.matmul} for many rows and ${r.options.matvec} for one row, layernorm and attention ${r.options.others}, fp32. Greedy from the 8-token prompt. ${r.dispatchesPerStep} dispatches per decode step.`);
+  console.log(`Engine: KV cache on, logits=last, matmul=${r.options.matmul} for many rows and ${r.options.matvec} for one row, layernorm and attention ${r.options.others}, weights ${r.options.precision}. Greedy from the 8-token prompt. ${r.dispatchesPerStep} dispatches per decode step.`);
+  console.log(weightLine(r.weights));
   console.log(`Weights read per decode step: ${(r.weightBytesPerToken / 1e6).toFixed(1)} MB. Cached keys and values read per step: ${(r.cacheBytesPerPosition / 1e3).toFixed(1)} kB per cached position.`);
   console.log(`No kernels at all: logits readback alone ${median(r.readbackOnlyMs).toFixed(2)} ms; empty submit to onSubmittedWorkDone ${median(r.emptySubmitMs).toFixed(2)} ms (medians of ${r.readbackOnlyMs.length}).`);
   const groupNames = [...new Set(r.points[0].profiles[0].map((p) => kernelGroup(p.name)))];
@@ -160,7 +164,53 @@ function printBreakdown(r: BreakdownBench) {
   for (const name of groupNames) row(`    ${name} (x${points[0].groups.find((g) => g.name === name)!.dispatches})`, (p) => p.groups.find((g) => g.name === name)!.ms.toFixed(3));
   row("weights read: GB/s (weights x tokens/sec)", (p) => p.weightBandwidthGBs.toFixed(1));
   row("weights + cached keys and values: GB/s", (p) => p.totalBandwidthGBs.toFixed(1));
-  return { file: "breakdown" + (r.options.matvec === "naive" ? "" : "-" + r.options.matvec) + (r.options.others === "fast" ? "-fast" : ""), summary: points };
+  return { file: "breakdown" + (r.options.matvec === "naive" ? "" : "-" + r.options.matvec) + (r.options.others === "fast" ? "-fast" : "") + precisionSuffix(r.options.precision), summary: points };
+}
+
+const precisionSuffix = (precision: string) => (precision === "fp32" ? "" : "-" + precision);
+const mb = (bytes: number) => (bytes / 1e6).toFixed(1);
+
+function weightLine(w: GenerateBench["weights"]): string {
+  return "Weights on the GPU: " + mb(w.model) + " MB at this precision, " + mb(w.perDecodeToken) + " MB read per decode token" + (w.quantizedCopies ? "; the copies are " + mb(w.quantizedCopies) + " MB beside the fp32 weights (" + mb(w.resident) + " MB resident), made in " + (w.quantizeMs / 1000).toFixed(2) + " s" : "");
+}
+
+function printQuality(r: QualityBench) {
+  console.log("Engine: matmul=" + r.options.matmul + " for many rows and " + r.options.matvec + " for one row, layernorm and attention " + r.options.others + ". Only the weights' precision changes.");
+  console.log("Text: " + r.passages.map((p) => p.name + " (" + p.tokens + " tokens)").join(", ") + "; " + r.positions + " predicted positions, each passage one forward pass.");
+  const rows = r.precisions.map((p) => ({
+    precision: p.precision,
+    modelMB: p.weights.model / 1e6,
+    perDecodeTokenMB: p.weights.perDecodeToken / 1e6,
+    copiesMB: p.weights.quantizedCopies / 1e6,
+    residentMB: p.weights.resident / 1e6,
+    quantizeSeconds: p.weights.quantizeMs / 1000,
+    perplexity: p.perplexity,
+    top1VsEngineFp32: p.top1.engineFp32 / r.positions,
+    top1VsTorchFp32: p.top1.torchFp32 / r.positions,
+    top1VsTorchSameWeights: p.top1.torchSame / r.positions,
+    logitError: p.logitError,
+    centredLogitError: p.centredLogitError,
+    torch: p.torch,
+    greedyMatched: p.greedy.map((g) => g.matched),
+  }));
+  const percent = (fraction: number) => (fraction * 100).toFixed(2) + "%";
+  console.log("\nMemory:");
+  console.log("precision".padEnd(12) + pad("model MB", 10) + pad("MB read per decode token", 26) + pad("copies beside fp32, MB", 24) + pad("resident MB", 13) + pad("quantize s", 12));
+  for (const row of rows) console.log(row.precision.padEnd(12) + pad(row.modelMB.toFixed(1), 10) + pad(row.perDecodeTokenMB.toFixed(1), 26) + pad(row.copiesMB.toFixed(1), 24) + pad(row.residentMB.toFixed(1), 13) + pad(row.quantizeSeconds.toFixed(2), 12));
+  console.log("\nQuality over the " + r.positions + " positions (PyTorch with the same weights in brackets):");
+  console.log("precision".padEnd(12) + pad("perplexity", 20) + pad("top-1 = fp32 engine", 30) + pad("top-1 = fp32 PyTorch", 22) + pad("top-1 = PyTorch, same weights", 31));
+  for (const [i, row] of rows.entries()) {
+    const p = r.precisions[i];
+    console.log(row.precision.padEnd(12) + pad(row.perplexity.toFixed(4) + " (" + row.torch.perplexity.toFixed(4) + ")", 20) + pad(p.top1.engineFp32 + "/" + r.positions + " " + percent(row.top1VsEngineFp32) + " (" + percent(row.torch.top1AgreementWithFp32) + ")", 30) + pad(percent(row.top1VsTorchFp32), 22) + pad(percent(row.top1VsTorchSameWeights), 31));
+  }
+  console.log("\nLogit error over every position and vocabulary entry (PyTorch with the same weights against fp32 PyTorch in brackets):");
+  console.log("Centred: against the fp32 engine after taking out each position's mean difference, which changes no probability.");
+  console.log("precision".padEnd(12) + pad("max, vs fp32 engine", 22) + pad("mean, vs fp32 engine", 22) + pad("max, centred", 14) + pad("mean, centred", 15) + pad("max, vs fp32 PyTorch", 30) + pad("mean, vs fp32 PyTorch", 30));
+  for (const row of rows) console.log(row.precision.padEnd(12) + pad(row.logitError.engineFp32.max.toFixed(4), 22) + pad(row.logitError.engineFp32.mean.toFixed(5), 22) + pad(row.centredLogitError.max.toFixed(4), 14) + pad(row.centredLogitError.mean.toFixed(5), 15) + pad(row.logitError.torchFp32.max.toFixed(4) + " (" + row.torch.maxLogitErr.toFixed(4) + ")", 30) + pad(row.logitError.torchFp32.mean.toFixed(5) + " (" + row.torch.meanLogitErr.toFixed(5) + ")", 30));
+  console.log("\nGreedy generation with the KV cache, " + r.greedyTokens + " tokens: how many equal the fp32 engine's before the first that differs.");
+  console.log("precision".padEnd(12) + r.precisions[0].greedy.map((g) => pad(JSON.stringify(g.prompt.slice(0, 18)), 24)).join(""));
+  for (const row of rows) console.log(row.precision.padEnd(12) + row.greedyMatched.map((matched) => pad(matched === r.greedyTokens ? "all " + matched : matched, 24)).join(""));
+  return { file: "quality", summary: rows };
 }
 
 function printKernels(r: KernelBench) {
@@ -196,7 +246,7 @@ function printRoofline(r: RooflineBench) {
   return { file: "roofline", summary: { peakGBs: best.gbPerSec, rows } };
 }
 
-const printed = report.mode === "generate" ? printGenerate(report) : report.mode === "prefill" ? printPrefill(report) : report.mode === "breakdown" ? printBreakdown(report) : report.mode === "kernels" ? printKernels(report) : printRoofline(report);
+const printed = report.mode === "generate" ? printGenerate(report) : report.mode === "prefill" ? printPrefill(report) : report.mode === "breakdown" ? printBreakdown(report) : report.mode === "quality" ? printQuality(report) : report.mode === "kernels" ? printKernels(report) : printRoofline(report);
 const dir = join(root, "bench-results");
 mkdirSync(dir, { recursive: true });
 const file = join(dir, `${printed.file}-${headed ? "headed" : "headless"}.json`);

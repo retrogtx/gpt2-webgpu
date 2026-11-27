@@ -1,6 +1,7 @@
-// Records the generate page in real Chrome: a long prompt generated twice with the KV cache
-// on and the fastest matmul kernels, with the fast layernorm and attention kernels off and
-// then on, and the prefill time and the decode tokens/sec visible for each run. Writes renders/demo.mp4 (H.264) and renders/demo.png.
+// Records the generate page in real Chrome: the same prompt and seed generated three times
+// with the KV cache and every fast kernel on, the weights stored as fp32, then fp16, then
+// int8. The decode tokens/sec of each run stays on the page, and so does its text, marked
+// from the first token that differs from the fp32 run. Writes renders/demo.mp4 (H.264) and renders/demo.png.
 //   pnpm record            visible Chrome window (the default here, unlike the other scripts)
 //   pnpm record --prompt "Once upon a time" --tokens 120 --seed 3
 //
@@ -18,13 +19,9 @@ const arg = (name: string, fallback: string) => {
 };
 // The default prompt is about 450 tokens, long enough for the prefill time to be visible.
 const prompt = arg("prompt", readFileSync(join(root, "scripts", "record-prompt.txt"), "utf8").trim());
-const tokens = arg("tokens", "300");
-// For each run in turn: the matmul kernel for many rows, the one for one row, and whether
-// the fast layernorm and attention kernels are on.
-const runs: [string, string, boolean][] = [
-  ["blocked", "split", false],
-  ["blocked", "split", true],
-];
+const tokens = arg("tokens", "200");
+// How the weights are stored for each run in turn.
+const runs = arg("precisions", "fp32,fp16,int8").split(",");
 const seed = arg("seed", "1");
 const outDir = arg("out", join(root, "renders"));
 const viewport = { width: 1280, height: 1000 };
@@ -56,18 +53,23 @@ try {
       await page.locator("#seed").fill(seed);
       await page.locator("#logits").selectOption("last");
       await page.locator("#kv-cache").check();
-      for (const [index, [matmul, matvec, others]] of runs.entries()) {
-        await page.locator("#matmul").selectOption(matmul);
-        await page.waitForTimeout(700);
-        await page.locator("#matvec").selectOption(matvec);
-        await page.waitForTimeout(700);
-        await page.locator("#others").setChecked(others);
-        await page.waitForTimeout(1300);
+      await page.locator("#matmul").selectOption("blocked");
+      await page.locator("#matvec").selectOption("split");
+      await page.locator("#others").check();
+      await page.waitForTimeout(1000);
+      for (const [index, precision] of runs.entries()) {
+        // The controls are on screen while the precision is chosen, then the readout, the list of runs, and the text.
+        await page.locator("#prompt").scrollIntoViewIfNeeded();
+        await page.waitForTimeout(600);
+        await page.locator("#precision").selectOption(precision);
+        await page.waitForTimeout(1500);
         await page.locator("#generate").click();
+        await page.evaluate(() => document.querySelector(".controls")!.scrollIntoView({ block: "start" }));
         await page.locator("#history li").nth(index).waitFor({ timeout: 600_000 });
         await page.waitForTimeout(2500);
       }
-      await page.waitForTimeout(2000);
+      await page.evaluate(() => document.querySelector(".readout")!.scrollIntoView({ block: "start" }));
+      await page.waitForTimeout(3000);
       await page.screenshot({ path: join(outDir, "demo.png") });
       for (const line of await page.locator("#history li").allTextContents()) console.log(line);
       console.log(`Generated: ${JSON.stringify(await page.locator("#generated").textContent())}`);

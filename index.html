@@ -10,7 +10,7 @@
   <body>
     <nav><a href="/">Generate</a><a href="/compare.html">Compare with PyTorch</a><a href="/bench.html">Benchmark</a></nav>
     <h1>GPT-2 small on WebGPU</h1>
-    <p class="muted">124M parameters, 12 layers, running on this machine's GPU through hand-written WGSL compute shaders, fp32. With the KV cache off, every new token reruns the whole sequence. With it on, the prompt runs once (prefill) and each new token runs only its own row (decode). Prefill multiplies a matrix by a matrix and decode multiplies a matrix by one vector, so each has its own choice of matmul kernel; the naive one, one invocation per output element, is the baseline for both.</p>
+    <p class="muted">124M parameters, 12 layers, running on this machine's GPU through hand-written WGSL compute shaders. With the KV cache off, every new token reruns the whole sequence. With it on, the prompt runs once (prefill) and each new token runs only its own row (decode). Prefill multiplies a matrix by a matrix and decode multiplies a matrix by one vector, so each has its own choice of matmul kernel; the naive one, one invocation per output element, is the baseline for both. The matmul weights can be stored as fp32, fp16, or int8; the arithmetic is fp32 whichever is chosen.</p>
     <div id="gpu"></div>
     <p id="status">Checking for WebGPU…</p>
 
@@ -45,7 +45,7 @@
     </div>
     <ol id="history" class="mono"></ol>
     <div id="output"><span class="muted">Generated text appears here.</span></div>
-    <p class="muted">Tokens/sec is tokens generated divided by wall-clock time since Generate was pressed. A token counts once its logits have been read back from the GPU and it has been sampled, so the time covers finished work only. Prefill is the first token, whose pass processes the whole prompt; decode is every token after it. Two tiny untimed passes run first, so the one-off cost of a pipeline's first dispatch is not counted.</p>
+    <p class="muted">Tokens/sec is tokens generated divided by wall-clock time since Generate was pressed. A token counts once its logits have been read back from the GPU and it has been sampled, so the time covers finished work only. Prefill is the first token, whose pass processes the whole prompt; decode is every token after it. Two tiny untimed passes run first, so the one-off cost of a pipeline's first dispatch is not counted. Each finished run is listed with its text; when an earlier run had the same prompt, seed, and sampling settings, the text is marked from the first token that differs from it.</p>
     <script type="module" src="/src/pages/main.ts"></script>
   </body>
 </html>

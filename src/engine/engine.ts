@@ -221,6 +221,13 @@ export class Engine {
     return [...this.quantizedCopies.values()].reduce((total, copy) => total + copy.data.size + (copy.scale?.size ?? 0), 0);
   }
 
+  /** Bytes of weights the kernels read at the selected precision: the model's size on the GPU if only this precision were kept. */
+  get weightBytes(): number {
+    let bytes = this.weights.bytes;
+    for (const [weight, copy] of this.quantizedCopies) bytes += copy.data.size + (copy.scale?.size ?? 0) - weight.size;
+    return bytes;
+  }
+
   /** Bytes the kernels read for one of the model's weight buffers at the selected precision, scales included. */
   storedBytes(weight: GPUBuffer): number {
     const copy = this.quantizedCopies.get(weight);
