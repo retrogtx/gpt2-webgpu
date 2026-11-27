@@ -62,3 +62,14 @@ The demo page changes the engine's options between tokens. `pnpm compare` checks
 - **Precision switched every 16 tokens** (fp32, int8, fp16, int8-mixed). Quantized weights legitimately produce different text, so each stretch is compared with a fresh engine at that precision started from the text before it. Result: **16 / 16 in each of the four stretches.**
 
 A failure in either makes `pnpm compare` exit non-zero like any other mismatch.
+
+## Speculative decoding
+
+Speculative decoding ([stage 5](stage5.md)) must not change the output, so its checks are for equality, not for closeness within a tolerance. `pnpm compare` runs them after the switching checks, and each is a hard failure.
+
+- **Rows.** A cached pass over several rows with `everyRow` against each of those rows in a one-token pass of its own, every logit compared with `===`: 9 rows after 60 cached positions, 17 after 100, 5 after 126 (the first and last cross a multiple of 64 positions, where a kernel that sliced by the pass's size would group its sums differently). Run with each of the five one-row matmul kernels and the fast layernorm and attention kernels, with the naive kernels throughout, with `blocked` / `split` and the naive others, and at fp16, int8, and int8-mixed. Result: **30 cases, 15,579,670 logits, none different.** With the `softmax_parallel` kernel as it was before stage 5, 16 of the 30 fail, with up to 91% of a case's logits different by at most 1.83e-4 (`docs/stage5/rows-with-old-softmax.txt`).
+- **Greedy against PyTorch, drafting off and on.** The 64-token reference and two 96-token references written by `python/dump_speculative.py` (a week's weather as a list, and getters and setters), chosen so that the continuation copies some spans of the prompt and departs from others. With the fast kernels and with the naive ones. Result: **64 / 64 and 96 / 96 against PyTorch with drafting off and with it on,** with 46 of 48, 31 of 66, and 59 of 89 draft tokens accepted and 1, 14, and 8 rejections, each a cache rollback followed by tokens that also match. The smallest gap between PyTorch's top two logits on the new references is 0.078.
+- **Seeded sampling, drafting off against on.** Temperature 0.8, top-k 40, seed 1, 160 tokens, both new prompts, at fp32, fp16, int8, and int8-mixed. Result: **160 / 160 in all eight runs,** with 15 to 23 rejections in each.
+- **Past the end of the context.** 2,200 sampled tokens from the code prompt with the context sliding to 256 tokens twice. Result: **2,200 / 2,200 identical.** The loop as first written, which let a draft use the last position of the context, gives 1,278 / 2,200.
+
+The section fails unless some run had drafts both accepted and rejected and went on after a rollback, so it cannot pass by never drafting. `pnpm bench --mode speculate` makes the same on-against-off comparison on every run it times, and also checks that each run's passes are the ones `replay` computes from its tokens.
