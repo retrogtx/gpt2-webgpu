@@ -69,3 +69,8 @@ body.demo { max-width: 1240px; margin: 1rem auto 2rem; }
 .demo #history .run-text { max-height: 9rem; overflow-y: auto; }
 .demo footer { margin-top: 1.2rem; font-size: 0.8rem; }
 @media (max-width: 900px) { .demo main { grid-template-columns: 1fr; } }
+.demo .tiles.spec { grid-template-columns: 1fr 1fr 1fr; }
+.demo .tiles.spec .tile strong { font-size: 1.25rem; }
+.demo .tok.drafted { background: color-mix(in srgb, #2da44e 28%, transparent); border-radius: 2px; }
+.demo .rejected { background: color-mix(in srgb, #cf222e 20%, transparent); color: #cf222e; text-decoration: line-through; border-radius: 2px; }
+.demo .tok.replacement { box-shadow: inset 0 -2px 0 #cf222e; }

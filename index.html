@@ -24,7 +24,7 @@
           <button id="stop" disabled>Stop</button>
           <span class="presets">
             <button id="preset-baseline" title="Stage 1: every switch off">Naive baseline</button>
-            <button id="preset-all" title="Every switch on, int8-mixed weights">Everything on</button>
+            <button id="preset-all" title="Every switch on, int8-mixed weights, speculative decoding">Everything on</button>
           </span>
         </div>
 
@@ -56,6 +56,12 @@
           <p class="hint" id="precision-hint"></p>
         </fieldset>
 
+        <fieldset>
+          <legend>Stage 5 · Speculative decoding</legend>
+          <label class="switch"><input id="speculate" type="checkbox" /><span>Draft ahead by copying, check in one pass</span></label>
+          <p class="hint" id="speculate-hint"></p>
+        </fieldset>
+
         <details>
           <summary>Sampling and length</summary>
           <div class="fields">
@@ -74,6 +80,12 @@
           <div class="tile"><strong id="prefill">–</strong><span id="prefill-label">prefill: the prompt in one pass</span></div>
           <div class="tile"><strong id="decode-rate">–</strong><span>decode tokens/sec, whole run</span></div>
           <div class="tile"><strong id="count">–</strong><span id="count-label">tokens generated</span></div>
+        </div>
+
+        <div class="tiles spec" aria-label="Speculative decoding">
+          <div class="tile"><strong id="spec-accept">–</strong><span id="spec-accept-label">draft tokens accepted (speculative decoding is off)</span></div>
+          <div class="tile"><strong id="spec-per-pass">–</strong><span>tokens per pass; 1.00 without drafts</span></div>
+          <div class="tile"><strong id="spec-speedup">–</strong><span id="spec-speedup-label">against one token per pass</span></div>
         </div>
 
         <div class="gauge">
@@ -95,7 +107,7 @@
           <canvas id="chart" width="800" height="210"></canvas>
         </div>
 
-        <div class="legend" id="legend"><span class="muted">Generated text. A blue tag marks where a switch was flipped.</span></div>
+        <div class="legend" id="legend"><span class="muted">Generated text. A blue tag marks a switch.</span><span class="muted">Drafts: <span class="tok drafted">accepted</span> <span class="rejected">rejected</span> <span class="tok replacement">the model's token instead</span></span></div>
         <div id="output"><span class="muted">Generated text appears here.</span></div>
 
         <details id="runs">
@@ -107,7 +119,7 @@
     </main>
 
     <footer>
-      <p class="muted">Tokens/sec counts a token once its logits have been read back from the GPU and it has been sampled, so only finished work is timed. "Right now" is the tokens finished in the last second (at least the last four), restarted at every switch; a pass that refills the cache counts as prefill, not decode. Nothing on this page leaves the machine.</p>
+      <p class="muted">Tokens/sec counts a token once its logits have been read back from the GPU and it has been sampled, so only finished work is timed. With speculative decoding a pass can finish several tokens at once; the three numbers under the meter cover the last 256 passes since the last switch, and the comparison is with the mean of the last 64 one-token passes of this run. "Right now" is the tokens finished in the last second (at least the last four), restarted at every switch; a pass that refills the cache counts as prefill, not decode. Nothing on this page leaves the machine.</p>
       <div id="gpu"></div>
     </footer>
     <script type="module" src="/src/pages/main.ts"></script>

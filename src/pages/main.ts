@@ -2,6 +2,7 @@ import { isMatmul, matmulWeightBytes, MEASURED_PEAK_GB_PER_SEC, QUOTED_PEAK_GB_P
 import { BASELINE_OPTIONS, Engine, QUANTIZED_KERNELS, type EngineOptions } from "../engine/engine.ts";
 import { generate } from "../engine/generate.ts";
 import type { MatmulName } from "../engine/matmul.ts";
+import { NgramDrafter, SPECULATION_DEFAULTS, type SpeculationSettings } from "../engine/speculate.ts";
 import { requestGpu, WebGpuUnavailable } from "../gpu/device.ts";
 import { loadModel } from "../model/gpt2.ts";
 import type { Precision } from "../model/quantize.ts";
@@ -32,6 +33,10 @@ const GAUGE_MAX = 300; // GB/s at the right end of the bar
 const PROFILE_EVERY = 8;
 const SLIDE_TO = 256;
 const COARSE_PROFILES = 24; // timed tokens averaged when Chrome coarsens GPU timestamps
+const REJECTED_SHOWN_MS = 800; // how long a rejected draft stays in the text before it gives way
+const RECENT_PASSES = 256; // decode passes the speculative-decoding numbers look back over
+const SPECULATE_HINT = "Guess the next tokens by copying what followed the same words earlier in the text, and check the whole guess in one pass. The text does not change; the number of passes does.";
+const SPECULATE_NEEDS_CACHE = "Needs the KV cache: a draft is checked by one cached pass. Turn the KV cache on first.";
 
 function fail(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
@@ -51,8 +56,9 @@ function flash(element: Element) {
 }
 
 /** What changed between two sets of options, in the page's words. */
-function describeSwitch(before: EngineOptions, after: EngineOptions): string {
+function describeSwitch(before: EngineOptions, after: EngineOptions, speculateBefore: boolean, speculateAfter: boolean): string {
   const parts: string[] = [];
+  if (speculateBefore !== speculateAfter) parts.push("speculative decoding " + (speculateAfter ? "on" : "off"));
   if (before.kvCache !== after.kvCache) parts.push("KV cache " + (after.kvCache ? "on" : "off"));
   if (before.logits !== after.logits) parts.push(after.logits === "last" ? "last-position logits" : "logits for every position");
   if (before.matmul !== after.matmul) parts.push("prompt matmul: " + after.matmul);
@@ -60,10 +66,10 @@ function describeSwitch(before: EngineOptions, after: EngineOptions): string {
   if (before.others !== after.others) parts.push(after.others + " layernorm and attention");
   if (before.precision !== after.precision) parts.push(after.precision + " weights");
   if (parts.length <= 2) return parts.join(", ");
-  return same(after, EVERYTHING_ON) ? "everything on" : same(after, BASELINE_OPTIONS) ? "naive baseline" : parts.length + " switches";
+  return same(after, EVERYTHING_ON) && speculateAfter ? "everything on" : same(after, BASELINE_OPTIONS) && !speculateAfter ? "naive baseline" : parts.length + " switches";
 }
 
-const describeOptions = (o: EngineOptions) => "KV cache " + (o.kvCache ? "on" : "off") + ", logits " + o.logits + ", matmul " + o.matmul + " / " + o.matvec + ", layernorm and attention " + o.others + ", weights " + o.precision;
+const describeOptions = (o: EngineOptions, speculate: boolean) => (speculate ? "speculative decoding, " : "") + "KV cache " + (o.kvCache ? "on" : "off") + ", logits " + o.logits + ", matmul " + o.matmul + " / " + o.matvec + ", layernorm and attention " + o.others + ", weights " + o.precision;
 
 /** Tokens finished per second over the last second, and over at least the last four tokens. */
 function rollingRate(stamps: number[], now: number): number | null {
@@ -88,6 +94,14 @@ interface Run {
   generated: number;
   context: number;
   prefill: { rows: number; ms: number } | null;
+  /** Decode passes since the last switch, newest last, at most RECENT_PASSES: rows, draft tokens, accepted ones, wall-clock ms. */
+  passes: { rows: number; drafted: number; accepted: number; ms: number }[];
+  /** Wall-clock ms of recent one-token decode passes since the engine's options last changed: what a token costs without drafting. */
+  oneRowMs: number[];
+  /** Totals over the passes of this run that ran with speculative decoding on. */
+  speculation: { passes: number; tokens: number; drafted: number; accepted: number };
+  /** Every token generated so far. */
+  ids: number[];
 }
 
 function drawChart(canvas: HTMLCanvasElement, run: Run | null) {
@@ -103,8 +117,8 @@ function drawChart(canvas: HTMLCanvasElement, run: Run | null) {
   const plot = { left: 46, right: width - 14, top: 44, bottom: height - 22 };
   const tMax = Math.max(10, run && run.samples.length ? run.samples[run.samples.length - 1].t : 0);
   const x = (t: number) => plot.left + (t / tMax) * (plot.right - plot.left);
-  // Log scale from 1 to 1,000 tokens/sec.
-  const y = (rate: number) => plot.bottom - (Math.log10(Math.min(1000, Math.max(1, rate))) / 3) * (plot.bottom - plot.top);
+  // Log scale from 1 to 2,000 tokens/sec.
+  const y = (rate: number) => plot.bottom - (Math.log10(Math.min(2000, Math.max(1, rate))) / Math.log10(2000)) * (plot.bottom - plot.top);
   ctx.font = "11px ui-sans-serif, system-ui, sans-serif";
   ctx.lineWidth = 1;
   for (const decade of [1, 10, 100, 1000]) {
@@ -206,7 +220,16 @@ async function main() {
 
   // The controls. wanted is what they show; while text is streaming it is applied after the token in flight.
   let wanted: EngineOptions = { ...BASELINE_OPTIONS };
-  let pending: EngineOptions | null = null;
+  let wantedSpeculate = false;
+  let pending: { options: EngineOptions; speculate: boolean } | null = null;
+  // What generation reads before every decode pass; enabled follows the switch once the token in flight is done.
+  const speculation: SpeculationSettings = { ...SPECULATION_DEFAULTS, enabled: false };
+  let speculateNote = "";
+  const takePending = () => {
+    const next = pending;
+    pending = null;
+    return next;
+  };
   let running = false;
   let note = "";
   const segmented = (id: string, choices: string[], pick: (value: string) => void) => {
@@ -231,10 +254,21 @@ async function main() {
     const allowed = quantizedAllowed(wanted);
     for (const button of $("precision").querySelectorAll("button")) button.disabled = !allowed && button.dataset.value !== "fp32";
     $("precision-hint").textContent = note || (allowed ? PRECISION_HINTS[wanted.precision] : NEEDS_FAST_MATMULS);
+    $<HTMLInputElement>("speculate").checked = wantedSpeculate;
+    $<HTMLInputElement>("speculate").disabled = !wanted.kvCache;
+    $("speculate-hint").textContent = speculateNote || (wanted.kvCache ? SPECULATE_HINT : SPECULATE_NEEDS_CACHE);
   };
-  const choose = (change: Partial<EngineOptions>) => {
+  const choose = (change: Partial<EngineOptions>, speculate = wantedSpeculate) => {
     const next = { ...wanted, ...change };
     note = "";
+    speculateNote = "";
+    if (speculate && !next.kvCache) {
+      // Drafts are checked by a cached pass, so without the cache the switch goes back off and the page says so.
+      if (wantedSpeculate) speculateNote = "Speculative decoding is off again: it needs the KV cache.";
+      speculate = false;
+    }
+    if (speculate !== wantedSpeculate) flash($("speculate").closest("fieldset")!);
+    wantedSpeculate = speculate;
     if (next.precision !== "fp32" && !quantizedAllowed(next)) {
       // The engine refuses quantized weights with the older kernels, so the weights go back to fp32 and the page says so.
       note = "Weights are back to fp32: " + next.precision + " weights are read only by the blocked and split matmuls.";
@@ -247,7 +281,7 @@ async function main() {
     }
     wanted = next;
     showControls();
-    if (running) pending = wanted;
+    if (running) pending = { options: wanted, speculate: wantedSpeculate };
   };
   segmented("matmul", MATMUL_CHOICES, (value) => choose({ matmul: value as MatmulName }));
   segmented("matvec", MATVEC_CHOICES, (value) => choose({ matvec: value as MatmulName }));
@@ -255,8 +289,9 @@ async function main() {
   $("kv-cache").addEventListener("change", (event) => choose({ kvCache: (event.target as HTMLInputElement).checked }));
   $("logits-last").addEventListener("change", (event) => choose({ logits: (event.target as HTMLInputElement).checked ? "last" : "all" }));
   $("others").addEventListener("change", (event) => choose({ others: (event.target as HTMLInputElement).checked ? "fast" : "naive" }));
-  $("preset-baseline").addEventListener("click", () => choose(BASELINE_OPTIONS));
-  $("preset-all").addEventListener("click", () => choose(EVERYTHING_ON));
+  $("speculate").addEventListener("change", (event) => choose({}, (event.target as HTMLInputElement).checked));
+  $("preset-baseline").addEventListener("click", () => choose(BASELINE_OPTIONS, false));
+  $("preset-all").addEventListener("click", () => choose(EVERYTHING_ON, true));
   showControls();
 
   // The gauge's fixed parts.
@@ -282,7 +317,24 @@ async function main() {
     $("count").textContent = String(run.generated);
     $("count-label").textContent = "tokens generated; " + run.context + " of " + engine.maxTokens + " in context";
 
-    const whole = rate === null ? null : (weightBytesPerToken(engine) * rate) / 1e9;
+    // Speculative decoding: over the recent passes since the last switch.
+    const drafting = speculation.enabled;
+    const passes = run.passes;
+    const drafted = passes.reduce((total, pass) => total + pass.drafted, 0);
+    const accepted = passes.reduce((total, pass) => total + pass.accepted, 0);
+    const perPass = passes.length ? (accepted + passes.length) / passes.length : null;
+    // The mean, as the rate with drafts is tokens over the sum of pass times, slow passes included.
+    const oneRow = run.oneRowMs.length ? run.oneRowMs.reduce((total, ms) => total + ms, 0) / run.oneRowMs.length : null;
+    const passMs = passes.reduce((total, pass) => total + pass.ms, 0);
+    const speedup = drafting && oneRow !== null && passMs > 0 ? ((accepted + passes.length) / passMs) * oneRow : null;
+    $("spec-accept").textContent = drafting && drafted > 0 ? ((accepted / drafted) * 100).toFixed(0) + "%" : "–";
+    $("spec-accept-label").textContent = !drafting ? "draft tokens accepted (speculative decoding is off)" : drafted > 0 ? "of draft tokens accepted: " + accepted + " of the last " + drafted : "no drafts yet: nothing in the text has repeated";
+    $("spec-per-pass").textContent = drafting && perPass !== null ? perPass.toFixed(2) : "–";
+    $("spec-speedup").textContent = speedup === null ? "–" : speedup.toFixed(2) + "×";
+    $("spec-speedup-label").textContent = speedup === null || oneRow === null ? "against one token per pass" : "against one token per pass, which runs at " + (1000 / oneRow).toFixed(0) + " tokens/sec here";
+
+    // With drafts a pass runs several rows, so the whole-token figure is taken from the one-token passes.
+    const whole = drafting ? (oneRow === null ? null : (weightBytesPerToken(engine) * (1000 / oneRow)) / 1e9) : rate === null ? null : (weightBytesPerToken(engine) * rate) / 1e9;
     const recent = run.matmulMs.slice(run.coarseTimestamps ? -COARSE_PROFILES : -6);
     const matmuls = recent.length ? matmulWeightBytes(engine) / (recent.reduce((a, b) => a + b, 0) / recent.length) / 1e6 : null;
     const shown = canProfile ? matmuls : whole;
@@ -293,7 +345,9 @@ async function main() {
     const o = engine.options;
     const share = shown === null ? "" : ((shown / MEASURED_PEAK_GB_PER_SEC) * 100).toFixed(0) + "%";
     const megabytes = (matmulWeightBytes(engine) / 1e6).toFixed(0) + " MB";
-    $("gauge-caption").textContent = !o.kvCache
+    $("gauge-caption").textContent = drafting && perPass !== null && perPass > 1.05
+      ? "Speculative decoding: " + perPass.toFixed(2) + " tokens per pass. Each draft token is one more row through the same kernels, so drafts have to be right often enough to pay. The bar is measured on the one-token passes."
+      : !o.kvCache
       ? "No cache: every token reruns the whole text. The matmuls are busy with the arithmetic for every row, and memory is barely used."
       : o.matvec === "naive"
         ? "One GPU thread per output walks a whole row of weights alone, so most of the GPU waits. The matmuls use " + (share || "little") + " of the memory bandwidth."
@@ -323,8 +377,10 @@ async function main() {
     try {
       await engine.setOptions(wanted);
       pending = null;
+      speculation.enabled = wantedSpeculate;
       running = true;
       const started = engine.options;
+      const startedSpeculating = speculation.enabled;
       const switches: string[] = [];
       status.textContent = "Generating; the prompt is " + prompt.length + " tokens. Flip any switch while the text streams.";
       output.replaceChildren();
@@ -337,7 +393,9 @@ async function main() {
       let waiting: Node[] = [];
       let partial: number[] = [];
       let switched = false;
-      const current: Run = { startedAt: performance.now(), stamps: [], samples: [], marks: [], matmulMs: [], coarseTimestamps: false, decodeTokens: 0, decodeMs: 0, generated: 0, context: prompt.length, prefill: null };
+      const current: Run = { startedAt: performance.now(), stamps: [], samples: [], marks: [], matmulMs: [], coarseTimestamps: false, decodeTokens: 0, decodeMs: 0, generated: 0, context: prompt.length, prefill: null, passes: [], oneRowMs: [], speculation: { passes: 0, tokens: 0, drafted: 0, accepted: 0 }, ids };
+      // Rejected drafts on the page, oldest first, each removed once it has been shown for REJECTED_SHOWN_MS.
+      const rejected: { span: HTMLElement; at: number }[] = [];
       run = current;
       // Scripts that drive this page (scripts/record.ts) read the run from here.
       (window as unknown as { __run: Run }).__run = current;
@@ -345,6 +403,8 @@ async function main() {
       // and the numbers change 10 times a second and the chart 5 times, not on every frame.
       let ticks = 0;
       timer = setInterval(() => {
+        const cutoff = performance.now() - REJECTED_SHOWN_MS;
+        while (rejected.length && rejected[0].at < cutoff) rejected.shift()!.span.remove();
         if (waiting.length) {
           output.append(...waiting);
           waiting = [];
@@ -364,6 +424,7 @@ async function main() {
         signal: abort.signal,
         slideTo: SLIDE_TO,
         profileEvery: canProfile ? PROFILE_EVERY : undefined,
+        speculation: { drafter: new NgramDrafter(), settings: speculation },
       });
       for await (const token of stream) {
         const done = performance.now();
@@ -380,6 +441,20 @@ async function main() {
           if (current.stamps.length > 4000) current.stamps = current.stamps.slice(-1000);
           current.decodeTokens++;
           current.decodeMs += token.ms;
+          if (token.pass) {
+            current.passes.push({ ...token.pass, ms: token.ms });
+            if (current.passes.length > RECENT_PASSES) current.passes.shift();
+            if (token.pass.rows === 1) {
+              current.oneRowMs.push(token.ms);
+              if (current.oneRowMs.length > 64) current.oneRowMs.shift();
+            }
+            if (speculation.enabled) {
+              current.speculation.passes++;
+              current.speculation.tokens += token.pass.accepted + 1;
+              current.speculation.drafted += token.pass.drafted;
+              current.speculation.accepted += token.pass.accepted;
+            }
+          }
           if (token.profile) {
             const matmuls = token.profile.filter((kernel) => isMatmul(kernel.name));
             current.matmulMs.push(matmuls.reduce((total, kernel) => total + kernel.ns, 0) / 1e6);
@@ -389,27 +464,40 @@ async function main() {
           }
         }
         switched = false;
+        if (token.rejected) {
+          // The draft the model did not agree with: shown struck through ahead of the model's own token, then removed.
+          const span = document.createElement("span");
+          span.className = "rejected";
+          span.textContent = decode(token.rejected);
+          waiting.push(span);
+          rejected.push({ span, at: done });
+        }
         partial.push(token.id);
         const text = decode(partial);
         if (!text.includes("\uFFFD") || partial.length >= 4) {
           const span = document.createElement("span");
-          span.className = "tok";
+          span.className = token.drafted ? "tok drafted" : token.rejected ? "tok replacement" : "tok";
           span.textContent = text;
           waiting.push(span);
           partial = [];
         }
-        if (pending) {
-          const next = pending;
-          pending = null;
-          const label = describeSwitch(engine.options, next);
-          await engine.setOptions(next, true);
-          switched = true;
+        const next = takePending();
+        if (next) {
+          const label = describeSwitch(engine.options, next.options, speculation.enabled, next.speculate);
+          if (!same(engine.options, next.options)) {
+            await engine.setOptions(next.options, true);
+            switched = true;
+            current.oneRowMs = [];
+          }
+          speculation.enabled = next.speculate;
           if (label) {
+            current.passes = [];
             switches.push(label);
             const at = performance.now();
             current.marks.push({ t: (at - current.startedAt) / 1000, label });
             current.stamps = [at];
-            current.matmulMs = [];
+            // A switch of speculative decoding alone leaves the kernels, and what was measured of them, as they were.
+            if (switched) current.matmulMs = [];
             const chip = document.createElement("span");
             chip.className = "chip";
             chip.textContent = label;
@@ -421,6 +509,7 @@ async function main() {
       clearInterval(timer);
       output.append(...waiting);
       output.scrollTop = output.scrollHeight;
+      setTimeout(() => rejected.forEach(({ span }) => span.remove()), REJECTED_SHOWN_MS);
       showLive(performance.now(), true);
       const seconds = (performance.now() - current.startedAt) / 1000;
       status.textContent = (abort.signal.aborted ? "Stopped" : "Done") + ": " + ids.length + " tokens in " + seconds.toFixed(2) + " s.";
@@ -435,7 +524,7 @@ async function main() {
       finished.push({ key, ids });
       const item = document.createElement("li");
       const decodeRate = current.decodeMs > 0 ? (current.decodeTokens / (current.decodeMs / 1000)).toFixed(1) : "–";
-      item.textContent = ids.length + " tokens, decode " + decodeRate + " tokens/sec over the run | started with " + describeOptions(started) + (switches.length ? " | switched: " + switches.join("; ") : "") + (earlier === -1 ? "" : " | first " + shared + " of " + ids.length + " tokens identical to run " + (earlier + 1));
+      item.textContent = ids.length + " tokens, decode " + decodeRate + " tokens/sec over the run | started with " + describeOptions(started, startedSpeculating) + (switches.length ? " | switched: " + switches.join("; ") : "") + (current.speculation.passes ? " | speculative decoding: " + current.speculation.accepted + " of " + current.speculation.drafted + " draft tokens accepted, " + (current.speculation.tokens / current.speculation.passes).toFixed(2) + " tokens per pass" : "") + (earlier === -1 ? "" : " | first " + shared + " of " + ids.length + " tokens identical to run " + (earlier + 1));
       // The start of the run's text, with everything from the first token that differs from the earlier run marked.
       const SHOWN = 400;
       const runText = document.createElement("div");
