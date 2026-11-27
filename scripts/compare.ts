@@ -80,6 +80,8 @@ console.log("\nSettings switched during greedy generation at fp32 (" + sw.switch
 console.log("  " + sw.matchedTorch + "/" + sw.tokens + " tokens match PyTorch, " + sw.matchedPlain + "/" + sw.tokens + " match the plain greedy run");
 console.log("Weight precision switched during greedy generation, each stretch against a fresh run at that precision from the text before it:");
 console.log("  " + report.precisionSwitching.map((x) => x.precision + " from token " + x.at + ": " + x.matched + "/" + x.tokens).join("; "));
+console.log("Passes handed to the GPU a few kernels at a time against the same passes handed over whole, bit for bit:");
+for (const x of report.stepwise) console.log("  " + x.settings.padEnd(42) + " " + x.rows + " rows, " + x.kernelsPerSubmit + " kernels at a time: " + (x.different === 0 ? "identical (" + x.values + " logits)" : x.different + " of " + x.values + " logits DIFFER"));
 const sp = report.speculative;
 console.log("\nSpeculative decoding: " + (sp.pass ? "PASS" : "FAIL"));
 console.log("  Rows of one pass against the same rows in passes of their own, bit for bit:");

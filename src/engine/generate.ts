@@ -26,6 +26,12 @@ export interface GenerateOptions extends SamplingOptions {
    * before every pass, so they can change while text is streaming.
    */
   speculation?: { drafter: Drafter; settings: SpeculationSettings };
+  /**
+   * Hand a pass over more than one row to the GPU this many kernels at a time; see
+   * RunOptions.kernelsPerSubmit. Read before every pass, so it can change while text is
+   * streaming. One-row passes are short and are never split.
+   */
+  manyRowKernelsPerSubmit?: number;
 }
 
 export interface GeneratedToken {
@@ -160,7 +166,7 @@ export async function* generate(engine: Engine, prompt: readonly number[], optio
         continue;
       }
     }
-    const run = { profile: options.profileEvery !== undefined && phase === "decode" && decodes++ % options.profileEvery === 0 };
+    const run = { profile: options.profileEvery !== undefined && phase === "decode" && decodes++ % options.profileEvery === 0, kernelsPerSubmit: rows > 1 ? options.manyRowKernelsPerSubmit : undefined };
     const start = performance.now();
     let result;
     if (!now.kvCache) {

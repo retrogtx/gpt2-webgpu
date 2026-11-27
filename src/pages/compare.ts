@@ -1,7 +1,7 @@
 import { assembleRows, comparePrompt, tolerance, TOLERANCE_RULE, withFp32RoundingScale, type PromptResult } from "../compare/compare.ts";
 import { loadManifest, loadReferenceTensors, tensorF32, type Manifest } from "../compare/reference.ts";
 import { speculativeChecks, type SpeculativeReport } from "../compare/speculative.ts";
-import { BASELINE_OPTIONS, Engine, type EngineOptions, type TracedTensor } from "../engine/engine.ts";
+import { BASELINE_OPTIONS, DEMO_KERNELS_PER_SUBMIT, Engine, type EngineOptions, type TracedTensor } from "../engine/engine.ts";
 import { generate } from "../engine/generate.ts";
 import { MATMUL_KERNELS, type MatmulName } from "../engine/matmul.ts";
 import { requestGpu, type GpuReport } from "../gpu/device.ts";
@@ -74,6 +74,8 @@ export interface CompareReport {
   precisionSwitching: { at: number; precision: Precision; tokens: number; matched: number }[];
   /** Speculative decoding: the same tokens with drafting on and off, and the row-by-row guarantee under it. */
   speculative: SpeculativeReport;
+  /** A pass handed to the GPU a few kernels at a time, as the demo page hands over slow many-row passes, against the same pass handed over whole: the logits, bit for bit. */
+  stepwise: { settings: string; kernelsPerSubmit: number; rows: number; values: number; different: number }[];
   /** Sampling with a fixed seed, cache off against cache on. */
   sampled: { tokens: number; temperature: number; topK: number; seed: number; matched: number; text: string };
   uncapturedErrors: string[];
@@ -298,6 +300,28 @@ async function run(): Promise<CompareReport> {
 
   const speculative = await speculativeChecks(engine, manifest.prompts.find((p) => p.name === "long")!.token_ids, { name: manifest.greedy.prompt, token_ids: promptIds, new_token_ids: expectedGreedy }, say);
 
+  say("Passes handed to the GPU a few kernels at a time against the same passes handed over whole…");
+  const stepwise: CompareReport["stepwise"] = [];
+  const longIds = manifest.prompts.find((p) => p.name === "long")!.token_ids;
+  for (const [settings, options] of [
+    ["naive baseline, no cache, fp32", BASELINE_OPTIONS],
+    ["every kernel, cache prefill, fp32", everyKernel],
+    ["every kernel, cache prefill, int8-mixed", { ...everyKernel, precision: "int8-mixed" }],
+  ] as [string, typeof BASELINE_OPTIONS][]) {
+    await engine.setOptions(options);
+    const logitsOf = async (kernelsPerSubmit?: number) => {
+      engine.reset();
+      const { logits } = options.kvCache ? await engine.extend(longIds, { kernelsPerSubmit }) : await engine.forward(longIds, { kernelsPerSubmit });
+      return new Uint32Array(logits.buffer, logits.byteOffset, logits.length);
+    };
+    const whole = await logitsOf();
+    // The demo page's own setting, and the finest split there is.
+    for (const kernelsPerSubmit of [DEMO_KERNELS_PER_SUBMIT, 1]) {
+      const split = await logitsOf(kernelsPerSubmit);
+      stepwise.push({ settings, kernelsPerSubmit, rows: longIds.length, values: whole.length, different: whole.reduce((count, bits, i) => count + (bits === split[i] ? 0 : 1), 0) });
+    }
+  }
+
   say("Sampling with a fixed seed, cache off against cache on…");
   const sampling = { maxNewTokens: 64, temperature: 0.8, topK: 40, seed: 1, stopAtEndOfText: false };
   const sampledRun = async (kvCache: boolean) => {
@@ -327,6 +351,7 @@ async function run(): Promise<CompareReport> {
     switching,
     precisionSwitching,
     speculative,
+    stepwise,
     sampled,
     uncapturedErrors,
     pass:
@@ -343,6 +368,7 @@ async function run(): Promise<CompareReport> {
       switching.matchedPlain === switching.tokens &&
       precisionSwitching.every((s) => s.matched === s.tokens) &&
       speculative.pass &&
+      stepwise.every((s) => s.different === 0) &&
       sampled.matched === sampled.tokens &&
       uncapturedErrors.length === 0,
   };
@@ -362,6 +388,7 @@ function render(report: CompareReport) {
   html += "<h2>Settings switched while generating: " + mark(report.switching.matchedTorch === report.switching.tokens && report.switching.matchedPlain === report.switching.tokens && report.precisionSwitching.every((s) => s.matched === s.tokens)) + "</h2>";
   html += "<p>Greedy at fp32, starting from the naive baseline and switching at fixed tokens (" + report.switching.switches.map((s) => "at " + s.at + ": " + escapeHtml(s.to)).join("; ") + "): " + report.switching.matchedTorch + " of " + report.switching.tokens + " tokens match PyTorch and " + report.switching.matchedPlain + " match the plain greedy run " + mark(report.switching.matchedTorch === report.switching.tokens && report.switching.matchedPlain === report.switching.tokens) + ".</p>";
   html += "<p>Weight precision switched every " + report.precisionSwitching[0].tokens + " tokens with everything else on; each stretch against a fresh run at that precision from the text before it: " + report.precisionSwitching.map((s) => s.precision + " from token " + s.at + ", " + s.matched + " of " + s.tokens + " " + mark(s.matched === s.tokens)).join("; ") + ".</p>";
+  html += "<p>A pass handed to the GPU a few kernels at a time, as the demo page hands over slow many-row passes, against the same pass handed over whole, bit for bit: " + report.stepwise.map((s) => s.settings + ", " + s.rows + " rows, " + s.kernelsPerSubmit + " at a time, " + (s.different === 0 ? "identical" : s.different + " of " + s.values + " logits differ") + " " + mark(s.different === 0)).join("; ") + ".</p>";
   const sp = report.speculative;
   html += "<h2>Speculative decoding: " + mark(sp.pass) + "</h2>";
   html += "<p>Every row of a pass over several rows against the same row in a pass of its own, bit for bit: " + sp.rows.filter((r) => r.different === 0).length + " of " + sp.rows.length + " cases identical (" + sp.rows.reduce((total, r) => total + r.values, 0).toLocaleString("en-US") + " logits compared, " + sp.rows.reduce((total, r) => total + r.different, 0).toLocaleString("en-US") + " different).</p>";

@@ -85,7 +85,19 @@ export interface RunOptions {
    * tokens that one-token steps would. At most MAX_ROWS_WITH_LOGITS rows.
    */
   everyRow?: boolean;
+  /**
+   * Hand the GPU the pass a few kernels at a time: submit this many kernels as one command
+   * buffer and wait for them to finish before submitting the next. The kernels, their order,
+   * and their buffers are the same, so the result is the same, bit for bit; the comparison
+   * checks that. The demo page asks for it on slow many-row passes, which otherwise hold the
+   * GPU until their token is done and leave the browser unable to draw a frame. Each wait
+   * costs about a millisecond, so no benchmark sets it. Unset: the whole pass at once.
+   */
+  kernelsPerSubmit?: number;
 }
+
+/** What the demo page asks for on slow many-row passes: six kernels, about half a layer, at a time. */
+export const DEMO_KERNELS_PER_SUBMIT = 6;
 
 /** The most rows a pass can return logits for with everyRow: 32 rows of logits are 6.4 MB. */
 export const MAX_ROWS_WITH_LOGITS = 32;
@@ -660,8 +672,9 @@ export class Engine {
       const computeSteps = steps.filter((step) => step.kind === "compute");
       const querySet = options.profile ? device.createQuerySet({ type: "timestamp", count: computeSteps.length * 2 }) : null;
       const traced: { name: string; shape: number[]; staging: GPUBuffer }[] = [];
-      const encoder = device.createCommandEncoder();
+      let encoder = device.createCommandEncoder();
       let query = 0;
+      let encoded = 0;
       for (const step of steps) {
         if (step.kind === "copyLastRow") {
           encoder.copyBufferToBuffer(step.source, (count - 1) * step.width * 4, step.target, 0, step.width * 4);
@@ -684,6 +697,11 @@ export class Engine {
           const staging = device.createBuffer({ size, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
           encoder.copyBufferToBuffer(step.output, 0, staging, 0, size);
           traced.push({ name: step.name, shape, staging });
+        }
+        if (options.kernelsPerSubmit && !options.skipCompute && ++encoded % options.kernelsPerSubmit === 0) {
+          device.queue.submit([encoder.finish()]);
+          await device.queue.onSubmittedWorkDone();
+          encoder = device.createCommandEncoder();
         }
       }
       let timestamps: GPUBuffer | null = null;
