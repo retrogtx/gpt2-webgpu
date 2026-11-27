@@ -1,4 +1,5 @@
 import { kernelBench, rooflineBench, type KernelBench, type RooflineBench } from "../bench/kernel-lab.ts";
+import { weightBytesPerToken } from "../engine/bandwidth.ts";
 import { BASELINE_OPTIONS, Engine, type EngineOptions } from "../engine/engine.ts";
 import { generate } from "../engine/generate.ts";
 import { MATMUL_KERNELS, type MatmulName } from "../engine/matmul.ts";
@@ -86,7 +87,7 @@ export interface WeightBytes {
   resident: number;
   /** What one decode step reads: every matmul reads its whole matrix once. */
   perDecodeToken: number;
-  /** Milliseconds it took to make the copies: read the fp32 weights back, quantize, upload. */
+  /** Milliseconds it took to make the copies this precision did not already have: read the fp32 weights back, quantize, upload. */
   quantizeMs: number;
 }
 
@@ -154,12 +155,7 @@ const options: EngineOptions = {
 const greedy = { temperature: 0, topK: 0, seed: 0, stopAtEndOfText: false };
 
 function weightBytes(engine: Engine): WeightBytes {
-  const { weights } = engine;
-  const { nEmbd } = weights.config;
-  // Every block parameter, the whole token table (the output head multiplies by all of it),
-  // the final layernorm, and one row of position embeddings.
-  const perDecodeToken = weights.blocks.reduce((total, block) => total + Object.values(block).reduce((sum, buffer: GPUBuffer) => sum + engine.storedBytes(buffer), 0), 0) + engine.storedBytes(weights.wte) + weights.lnFWeight.size + weights.lnFBias.size + nEmbd * 4;
-  return { model: engine.weightBytes, quantizedCopies: engine.quantizedBytes, resident: weights.bytes + engine.quantizedBytes, perDecodeToken, quantizeMs: engine.options.precision === "fp32" ? 0 : engine.quantizeMs };
+  return { model: engine.weightBytes, quantizedCopies: engine.quantizedBytes, resident: engine.weights.bytes + engine.quantizedBytes, perDecodeToken: weightBytesPerToken(engine), quantizeMs: engine.options.precision === "fp32" ? 0 : engine.quantizeMs };
 }
 
 async function warmUp(engine: Engine, prompt: number[]) {

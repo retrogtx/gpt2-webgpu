@@ -13,7 +13,10 @@ export interface GenerateOptions extends SamplingOptions {
    * so the kept tokens are processed again from position 0.
    */
   slideTo?: number;
-  /** Time every kernel of each decode pass whose index is a multiple of this, with GPU timestamp queries. */
+  /**
+   * Time every kernel of one decode pass in this many with GPU timestamp queries, starting
+   * with the first decode pass after the engine's options change.
+   */
   profileEvery?: number;
 }
 
@@ -66,6 +69,8 @@ export async function* generate(engine: Engine, prompt: readonly number[], optio
   let seen = engine.options;
   // Whether the engine's KV cache holds this sequence up to, and not including, its last token.
   let cacheHolds = false;
+  // Decode passes since the options last changed.
+  let decodes = 0;
   engine.reset();
   for (let n = 0; n < options.maxNewTokens; n++) {
     if (ids.length >= engine.maxTokens) {
@@ -75,12 +80,16 @@ export async function* generate(engine: Engine, prompt: readonly number[], optio
     }
     if (options.signal?.aborted) return;
     const now = engine.options;
-    if (now !== seen && !cacheSurvives(seen, now)) cacheHolds = false;
+    if (now !== seen) {
+      if (!cacheSurvives(seen, now)) cacheHolds = false;
+      decodes = 0;
+    }
     seen = now;
     if (engine.cachedLength !== ids.length - 1) cacheHolds = false;
-    const run = { profile: options.profileEvery !== undefined && n % options.profileEvery === 0 };
-    const start = performance.now();
     const rows = now.kvCache && cacheHolds ? 1 : ids.length;
+    const phase = n === 0 || (now.kvCache && rows > 1) ? "prefill" : "decode";
+    const run = { profile: options.profileEvery !== undefined && phase === "decode" && decodes++ % options.profileEvery === 0 };
+    const start = performance.now();
     let result;
     if (!now.kvCache) {
       result = await engine.forward(ids, run);
@@ -93,7 +102,7 @@ export async function* generate(engine: Engine, prompt: readonly number[], optio
     }
     const id = sample(result.logits, options, random);
     const ms = performance.now() - start;
-    yield { id, seqLen: ids.length, ms, phase: n === 0 || (now.kvCache && rows > 1) ? "prefill" : "decode", rows, profile: result.profile };
+    yield { id, seqLen: ids.length, ms, phase, rows, profile: result.profile };
     if (options.stopAtEndOfText && id === END_OF_TEXT) return;
     ids.push(id);
   }
