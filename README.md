@@ -2,7 +2,7 @@
 
 A from-scratch inference engine for GPT-2 small (124M parameters, 12 layers) in TypeScript and WebGPU. It loads the original trained weights and runs them on your own GPU in the browser. Every piece of math is a hand-written WGSL compute shader: no ONNX Runtime, transformers.js, or TensorFlow.js.
 
-This is the **naive baseline** (stages 0 and 1): one GPU thread per matmul output element, fp32 everywhere, and no KV cache, so each new token reruns the whole sequence. Later stages (KV cache, tiled matmul, fp16/int8, speculative decoding) are measured against it and arrive as runtime switches next to it.
+The starting point is a deliberately **naive baseline** (stages 0 and 1): one GPU thread per matmul output element, fp32 everywhere, and no KV cache, so each new token reruns the whole sequence. Every optimization is a runtime switch beside that baseline, so before and after are always measurable in the same build. So far there is one: the **KV cache** (stage 2). Tiled matmul, fp16/int8, and speculative decoding come later.
 
 Everything runs locally. Nothing is deployed or uploaded.
 
@@ -24,8 +24,9 @@ pnpm reference         # PyTorch reference dumps into reference/ (creates python
 | --- | --- |
 | `pnpm dev` | Serves the page at http://localhost:5173. Type a prompt, press Generate, watch text stream with a tokens/sec readout. |
 | `pnpm compare` | Runs the engine in real Chrome on this machine's GPU and compares every saved tensor with PyTorch. Exits non-zero on a mismatch. |
-| `pnpm bench` | Baseline tokens/sec in real Chrome. Results also go to `bench-results/`. |
-| `pnpm record` | Records the page generating text to `renders/demo.mp4` and `renders/demo.png`. |
+| `pnpm bench` | Tokens/sec in real Chrome, prefill and decode reported separately. `--config baseline`, `last`, or `kv-cache`; `--mode prefill` and `--mode breakdown` for the other two measurements. Results also go to `bench-results/`. |
+| `pnpm chart` | Redraws `docs/stage2/kv-cache.svg` and `.png` from the runs saved in `docs/stage2/`. |
+| `pnpm record` | Records the page generating the same prompt with the KV cache off and then on, to `renders/demo.mp4` and `renders/demo.png`. |
 | `pnpm test` | Unit tests: safetensors parser, tokenizer against Python, sampler. |
 | `pnpm inspect-weights` | Lists every tensor in the checkpoint using the project's own parser. |
 | `pnpm typecheck` | `tsc --noEmit`. |
@@ -58,7 +59,11 @@ The engine and PyTorch both work in fp32 but add products in different orders, s
 
 The `logits: "last"` option is checked in the same run: its single row of logits is within tolerance of the reference's last row on both prompts (max abs err 1.1e-4).
 
-Greedy generation matches PyTorch for all 64 tokens. The smallest gap between the best and second-best logit along the way is 0.0136, about 45x the logit error, so no step was close to a tie.
+The KV-cache path is checked against the same reference tensors with the same tolerance, two ways per prompt: the whole prompt as one prefill, and a short prefill (3 or 5 tokens) followed by every remaining token as its own one-token decode step, with each step's row stitched into place. All four pass with 123 / 123 tensors, and their worst cases are the same tensors at the same 27% and 38% as the full pass.
+
+Greedy generation matches PyTorch for all 64 tokens, with the cache off and with it on. Sampling with temperature 0.8, top-k 40, and a fixed seed produces the same 64 tokens with the cache off and on.
+
+The smallest gap between the best and second-best logit along the way is 0.0136, about 45x the logit error, so no step was close to a tie.
 
 ### GPT-2 details, each checked against the real checkpoint
 
@@ -106,19 +111,151 @@ The kernels, each its own shader:
 | `attention_mix` | probability-weighted sum of value vectors | one per output element |
 | `gelu` | tanh-approximation GELU | one per element |
 | `add` | residual add | one per element |
+| `kv_append` | copies the new rows' keys and values into a layer's cache | one per element |
+| `attention_scores_cached` | new rows' queries against every cached key | one per (head, new row, position) |
+| `attention_mix_cached` | probability-weighted sum of cached value vectors | one per output element |
 
 A block is: `layernorm -> matmul (QKV) -> attention_scores -> softmax -> attention_mix -> matmul (output projection) -> add -> layernorm -> matmul -> gelu -> matmul -> add`. A forward pass is 147 dispatches encoded into one command buffer and submitted once; it resolves when the last position's logits have been read back.
 
 Scratch buffers are allocated once at the model's 1024-token capacity and reused by every block and every pass. Only the sequence length inside each kernel's uniform params changes from token to token, so the per-token JavaScript cost is small and the baseline measures the kernels.
+
+**The KV cache** is a second plan over the same kernels. Each layer gets a cache buffer with one row per position holding that position's key and value. `engine.extend(newTokens)` runs only the new rows: it projects them to Q, K, V, appends their K and V to the cache, and attends from the new rows' queries over everything cached. The first call after `engine.reset()` is the prefill over the whole prompt; each later call passes one token. Everything outside attention (layernorm, the four matmuls, GELU, the residual adds, the output head) is the same kernel as in the full pass, run on one row instead of all of them. The full pass, `engine.forward(tokens)`, is unchanged and still the default.
 
 **Runtime switches** (`EngineOptions` in `src/engine/engine.ts`):
 
 - `matmul: "naive"` picks the matmul kernel from the `MATMUL_KERNELS` table. A new kernel is a new WGSL file with the same bindings and one more entry.
 - `logits: "all" | "last"`. `"all"` is the baseline: logits for every position, as a plain forward pass computes. `"last"` computes them for the final position only, the only row generation reads. It is here so that when the KV cache lands, the part of its speedup that comes merely from not computing unused logits can be told apart from the part that comes from caching.
 
-`engine.setOptions()` switches at runtime; the page exposes `logits` as a dropdown.
+- `kvCache: false | true`. Off, generation calls `forward` on the whole sequence for every token. On, it calls `extend` as described above.
 
-## Baseline numbers
+`engine.setOptions()` switches at runtime; the page exposes `logits` as a dropdown and `kvCache` as a checkbox, and lists each finished run with its settings and speed so two runs can be compared side by side.
+
+## Stage 2: what the KV cache changes
+
+![Tokens per second and milliseconds per token against sequence length for the baseline, last-position logits, and the KV cache](docs/stage2/kv-cache.png)
+
+Without the cache the cost of a token grows with the sequence, because every token reruns all of it. With the cache a token costs nearly the same at length 1000 as at length 20.
+
+Conditions for every number in this section, unless a line says otherwise:
+
+- **Hardware:** MacBook Pro, Apple M4 Pro, 16-core GPU, 24 GB unified memory, macOS 27.2.1.
+- **Power:** on AC power, Low Power Mode off, read with `pmset` before and after each run. All three configurations were measured in one session, 2026-11-27.
+- **Browser:** Chrome 158.0.8127.37 headless, WebGPU adapter `apple / metal-3`.
+- **Workload:** prompt `Hello, I'm a language model,` (8 tokens), greedy, fp32, naive matmul. Generated ids are checked against PyTorch's greedy output in the same run.
+- **Timing:** wall-clock `performance.now()` around each token, from starting its pass to holding the sampled id after the logits readback (`mapAsync`). Shader compilation is excluded by an untimed warm-up.
+- **Prefill and decode are separate.** Prefill is the first token, whose pass processes the whole prompt. Decode is every token after it.
+
+The three configurations: **baseline** (no cache, logits for every position), **last** (no cache, logits for the last position only), and **KV cache** (which also computes only the last position's logits).
+
+### Decode speed
+
+Decode tokens/sec over the first N new tokens; 3 runs each, median with the range in brackets (`pnpm bench --config <name>`):
+
+| New tokens | Final sequence length | Baseline | Last | KV cache |
+| ---: | ---: | ---: | ---: | ---: |
+| 16 | 24 | 27.8 (25.2 to 32.7) | 38.3 (37.6 to 38.4) | 40.6 (40.5 to 41.5) |
+| 64 | 72 | 16.7 (13.1 to 21.9) | 28.9 (28.0 to 29.0) | 41.1 (40.1 to 41.2) |
+| 128 | 136 | 9.45 (9.23 to 13.4) | 19.8 (19.1 to 19.9) | 40.3 (40.0 to 40.8) |
+| 256 | 264 | 5.97 (5.24 to 6.86) | 11.8 (11.7 to 12.2) | 39.7 (39.4 to 39.8) |
+
+To the full context, 1000 new tokens (`--tokens 1000`; KV cache 3 runs, baseline and last 1 run each, so those two are indicative):
+
+| New tokens | Final sequence length | Baseline | Last | KV cache |
+| ---: | ---: | ---: | ---: | ---: |
+| 512 | 520 | 3.84 | 6.21 | 38.2 (37.6 to 38.3) |
+| 768 | 776 | 2.38 | 3.87 | 36.9 (36.3 to 37.1) |
+| 1000 | 1008 | 1.81 | 2.71 | 35.8 (35.0 to 36.0) |
+
+The cost of one token at a given sequence length (median of the 8 tokens before it):
+
+| Sequence length | Baseline | Last | KV cache | Cache vs last | Cache vs baseline |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 24 | 37.2 ms | 27.4 ms | 24.2 ms | 1.1x | 1.5x |
+| 264 | 295 ms | 155 ms | 25.7 ms | 6.0x | 11.5x |
+| 1008 | 1136 ms | 879 ms | 32.3 ms | 27x | 35x |
+
+The cache's own gain is the "cache vs last" column. The rest of the gap to the baseline comes from not computing logits nobody reads. At short lengths the cache gains almost nothing, because a pass of any size costs about 24 ms here; the breakdown below shows why.
+
+The baseline's line in the chart is a single run, and its jumps between sequence lengths 570 and 900 are other activity on the machine, not the engine.
+
+### Prefill
+
+One pass over a prompt, ending when the last position's logits are read back; 5 repetitions, median (`pnpm bench --mode prefill`). The prompt is the benchmark sentence repeated to the given length.
+
+| Prompt tokens | Baseline | Last | KV cache | KV cache, prompt tokens/sec |
+| ---: | ---: | ---: | ---: | ---: |
+| 8 | 25.9 ms | 29.5 ms | 29.7 ms | 269 |
+| 32 | 39.1 ms | 36.1 ms | 36.2 ms | 884 |
+| 128 | 111 ms | 92.7 ms | 92.8 ms | 1,379 |
+| 256 | 267 ms | 183 ms | 182 ms | 1,410 |
+| 512 | 614 ms | 399 ms | 389 ms | 1,316 |
+| 1000 | 1,151 ms | 820 ms | 728 ms | 1,374 |
+
+A cached prefill costs the same as an uncached last-position pass, as it should: it is the same work plus copying keys and values into the cache. On the 8-token benchmark prompt, time to first token in the generation runs was 24.0 ms with the cache, 24.2 ms for last, and 32.0 ms for the baseline.
+
+Prefill and decode behave very differently. A 256-token prefill processes 1,410 tokens/sec, about 0.7 ms per token, while a cached decode step takes about 25 ms for one token. The same kernels are 35 times more efficient per token when they have many rows to work on.
+
+### Where a cached token's time goes
+
+`pnpm bench --mode breakdown` measures ordinary cached decode steps at several cache lengths, the same step with every dispatch emptied (uniform writes, encoding, submission, 159 empty passes, and the readback, with no kernel work), and the GPU time of every kernel with timestamp queries. For that last part Chrome is started with `--enable-webgpu-developer-features`, which stops it rounding timestamps to 100 microseconds. Medians of 24 ordinary steps, 24 emptied steps, and 8 profiled steps per column; milliseconds unless stated.
+
+| Positions already in the cache | 16 | 100 | 250 | 500 | 980 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **Decode step, wall-clock** | **24.7** | **25.4** | **27.1** | **29.1** | **32.0** |
+| Tokens/sec | 40.5 | 39.4 | 36.9 | 34.4 | 31.3 |
+| JavaScript: uniform writes, encode, submit | 0.2 | 0.2 | 0.3 | 0.3 | 0.3 |
+| Same step with every dispatch emptied | 1.1 | 1.0 | 1.0 | 1.2 | 0.8 |
+| GPU, first kernel start to last kernel end | 24.3 | 24.9 | 26.6 | 28.2 | 32.1 |
+| GPU, sum of the kernels' own time | 23.7 | 24.2 | 25.9 | 27.4 | 31.3 |
+| MLP matmul 2, 3072 to 768 (12 dispatches) | 10.35 | 10.30 | 10.42 | 10.19 | 10.21 |
+| Layernorm (25) | 3.77 | 3.77 | 3.81 | 3.76 | 3.76 |
+| QKV projection matmul, 768 to 2304 (12) | 2.76 | 2.74 | 2.77 | 2.62 | 2.70 |
+| MLP matmul 1, 768 to 3072 (12) | 2.69 | 2.69 | 2.70 | 2.77 | 2.71 |
+| Attention output matmul, 768 to 768 (12) | 2.63 | 2.62 | 2.66 | 2.63 | 2.62 |
+| Output head matmul, 768 to 50257 (1) | 0.83 | 0.84 | 0.84 | 0.82 | 0.82 |
+| Attention softmax (12) | 0.19 | 0.56 | 1.25 | 2.44 | 4.59 |
+| Attention mix over cached values (12) | 0.20 | 0.48 | 1.00 | 1.80 | 3.48 |
+| Attention scores over cached keys (12) | 0.11 | 0.11 | 0.13 | 0.19 | 0.30 |
+| Residual add, GELU, cache append, embedding (49) | 0.16 | 0.17 | 0.17 | 0.17 | 0.16 |
+
+A logits readback with no kernels at all takes 0.2 ms, and an empty submit takes 0.1 ms.
+
+What this says:
+
+- **The limit is kernel time, not overhead.** Of a 24.7 ms step, 23.7 ms is the kernels themselves. Everything else (159 uniform writes, encoding, submission, the passes' fixed cost, the readback) is about 1 ms, 4% of the step.
+- **Four matmuls per block are 75% of the step** (18.4 of 24.7 ms), and the second MLP matmul alone is 42%.
+- **A matmul's time follows the length of its inner loop, not how much it reads.** The three matmuls with a 768-long inner loop take about 0.22 ms per dispatch whether they produce 768, 2304, or 3072 outputs. The one with a 3072-long inner loop takes 0.86 ms, four times as long. That is about 0.28 microseconds per inner-loop step. With one row there are only 768 to 3072 invocations, each walking its whole column of the weight matrix one element at a time with a stride of a full row, so the dispatch takes as long as one invocation's serial loop and most of the GPU has nothing to do. Whether the stride or the small invocation count matters more was not separated here.
+- **The output head is the counter-example.** It reads 154 MB, 31% of all the weight bytes, in 0.83 ms, because it has 50,257 invocations each reading a contiguous row.
+- **Layernorm is 15% of the step** for the same reason in its purest form: one invocation normalizes a whole row with three serial loops, about 0.15 ms each time, 25 times per token.
+- **The cached rate is not perfectly flat, and attention is what grows.** From 16 to 980 cached positions a step gains 7.3 ms. Softmax (+4.4 ms), the mix over cached values (+3.3 ms), and the scores (+0.2 ms) account for all of it: softmax is one invocation per head walking every cached position, and the mix is one invocation per output element doing the same. Everything else is constant.
+
+### Achieved memory bandwidth
+
+One cached decode step reads 494.6 MB of weights: every block's parameters once, the whole embedding table once for the output head, the final layernorm, and one row of position embeddings. It also reads the cached keys and values, 73.7 kB per cached position.
+
+| Positions already in the cache | 16 | 100 | 250 | 500 | 980 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Weights: MB per token x tokens/sec | 20.0 GB/s | 19.5 | 18.3 | 17.0 | 15.5 |
+| Weights plus cached keys and values | 20.1 GB/s | 19.8 | 18.9 | 18.3 | 17.7 |
+
+About 20 GB/s is roughly 7% of the 273 GB/s Apple quotes for the M4 Pro's memory (that figure has not been verified in this project). The kernels differ widely: the output head moves its 154 MB at about 186 GB/s, while the second MLP matmul moves 113 MB at about 11 GB/s. So cached decode is far from bandwidth-bound; it is held back by the shape of the naive matmul when there is only one row.
+
+### On battery in Low Power Mode
+
+The Mac went back to battery partway through the session, so these were measured there, for the record. Same workload, 1000 new tokens, 3 runs each:
+
+| | Decode tok/s over 16 | over 256 | over 1000 |
+| --- | ---: | ---: | ---: |
+| Last (no cache) | 32.9 | 7.82 | 2.05 |
+| KV cache | 38.5 | 37.5 | 34.1 |
+
+Low Power Mode costs the uncached path about a quarter to a third of its speed (2.05 against 2.71 tokens/sec over 1000 tokens on AC) and the cached path almost nothing (34.1 against 35.8): a cached step's kernel time is the same 23 ms in both power states. The raw runs are in `docs/stage2/low-power/`.
+
+All raw per-token timings and profiles for this section are committed in `docs/stage2/`.
+
+## Stage 1 baseline numbers (on battery)
+
+These were measured before the Mac was on AC power, and are kept for the record. For comparisons, use the stage 2 tables above, where all configurations share one session and power state. `pnpm bench --logits last` from that time is now `pnpm bench --config last`.
 
 Conditions for every number below:
 
