@@ -1,64 +1,64 @@
 {
  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
- "recordedAt": "2026-11-27T12:31:42.929Z",
- "conditions": "Apple M4 Pro, 16-core GPU, 24 GB · on battery, Low Power Mode on · recorded while other jobs kept this Mac's CPU busy (load average 25), so every number here is lower than on a quiet machine",
+ "recordedAt": "2026-11-27T12:40:48.460Z",
+ "conditions": "Apple M4 Pro, 16-core GPU, 24 GB · on battery, Low Power Mode on · recorded while other jobs kept this Mac's CPU busy (load average 17), so every number here is lower than on a quiet machine",
  "viewport": {
   "width": 1280,
   "height": 720
  },
  "tokensPerSecond": {
-  "baseline": 1.3044612575107948,
-  "kvCache": 24.924706616049694,
-  "matmul": 47.24732949761045,
-  "others": 84.25540554054533,
-  "fp16": 106.76873488352469,
-  "mixed": 118.25348696464462,
-  "codeOff": 126.58227848101266,
-  "codeOn": 305.7000318746989,
-  "prose": 123.10217481110993,
+  "baseline": 1.1735023176588693,
+  "kvCache": 26.68034889687019,
+  "matmul": 52.722295450181484,
+  "others": 93.02325581395348,
+  "fp16": 117.03643394790315,
+  "mixed": 119.98500185331335,
+  "codeOff": 135.42193026781203,
+  "codeOn": 363.96821989336235,
+  "prose": 129.8569544423333,
   "prosePerPass": 1.0078125,
-  "proseSpeedup": 0.985580964716964
+  "proseSpeedup": 0.9574638787884854
  },
  "beats": [
   {
    "beat": "title",
-   "at": 0.005
+   "at": 0.003
   },
   {
    "beat": "baseline",
-   "at": 4.406
+   "at": 4.476
   },
   {
    "beat": "kv-cache",
-   "at": 13.538
+   "at": 13.41
   },
   {
    "beat": "matmul",
-   "at": 22.751
+   "at": 22.89
   },
   {
    "beat": "others",
-   "at": 31.841
+   "at": 31.567
   },
   {
    "beat": "gauge",
-   "at": 38.417
+   "at": 38.59
   },
   {
    "beat": "precision",
-   "at": 44.541
+   "at": 44.813
   },
   {
    "beat": "speculative-code",
-   "at": 58.9
+   "at": 59.145
   },
   {
    "beat": "speculative-prose",
-   "at": 74.201
+   "at": 74.468
   },
   {
    "beat": "end",
-   "at": 80.978
+   "at": 81.264
   }
  ]
 }

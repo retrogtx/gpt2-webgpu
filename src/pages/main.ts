@@ -408,7 +408,7 @@ async function main() {
       easeFrom = performance.now();
       chipFor = -1;
       $("delta").hidden = true;
-      $("rate").textContent = "–";
+      $("rate").textContent = "0.0";
       $("rate").classList.add("idle");
       // Scripts that drive this page (scripts/record.ts) read the run from here.
       (window as unknown as { __run: Run }).__run = current;

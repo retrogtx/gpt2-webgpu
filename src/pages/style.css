@@ -124,7 +124,7 @@ body.demo { height: 100vh; overflow: hidden; }
 .rate { display: flex; flex-direction: column; }
 .rate-row { display: flex; align-items: flex-end; gap: 1rem; }
 #rate { font: 650 6.25rem/0.92 var(--sans); letter-spacing: -0.045em; font-variant-numeric: tabular-nums; margin-left: -0.04em; }
-#rate.idle { color: var(--line-2); font-weight: 300; }
+#rate.idle { color: var(--line-2); }
 .rate-side { display: flex; flex-direction: column; gap: 0.5rem; padding-bottom: 0.625rem; }
 .rate-label { font: 500 1rem/1.1 var(--sans); color: var(--ink-2); }
 .delta { align-self: flex-start; font: 650 0.875rem/1 var(--sans); font-variant-numeric: tabular-nums; padding: 0.3125rem 0.625rem; border-radius: 99rem; background: var(--accent); color: #fff; white-space: nowrap; }

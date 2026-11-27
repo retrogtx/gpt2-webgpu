@@ -116,21 +116,21 @@ The whole-token figure depends on the token rate, and so on the context length. 
 
 ## What the recordings measured
 
-**The preview recording of the tour** (`docs/demo/demo-run.json`; 2026-11-27, Chrome 158.0.8127.37 in a visible window, the page at 1280 x 720 at 1.5 device pixels per pixel, captured at 1920 x 1080). It was made with the machine in a poor state for measuring: on battery, Low Power Mode on; recorded while other jobs kept this Mac's CPU busy (load average 25), so every number here is lower than on a quiet machine. It shows the page and the story; its rates are not the project's results.
+**The preview recording of the tour** (`docs/demo/demo-run.json`; 2026-11-27, Chrome 158.0.8127.37 in a visible window, the page at 1280 x 720 at 1.5 device pixels per pixel, captured at 1920 x 1080). It was made with the machine in a poor state for measuring: on battery, Low Power Mode on; recorded while other jobs kept this Mac's CPU busy (load average 17), so every number here is lower than on a quiet machine. It shows the page and the story; its rates are not the project's results.
 
 | Step | Median tokens/sec in the preview | The first page's recording, quiet machine on AC |
 | --- | ---: | ---: |
-| naive baseline | 1.3 | 3.1 |
-| KV cache and last-position logits | 24.9 | 34.7 |
-| blocked and split matmuls | 47.2 | 80.0 |
-| fast layernorm and attention | 84.3 | 224.3 |
-| fp16 weights | 107 | 290.8 |
-| int8-mixed weights | 118 | 313.0 |
-| code, speculative decoding off | 127 | 324 (sampled code) |
-| code, speculative decoding on | 306 | 858 (sampled code) |
-| prose, speculative decoding on | 123 | 324.1 |
+| naive baseline | 1.2 | 3.1 |
+| KV cache and last-position logits | 26.7 | 34.7 |
+| blocked and split matmuls | 52.7 | 80.0 |
+| fast layernorm and attention | 93.0 | 224.3 |
+| fp16 weights | 117 | 290.8 |
+| int8-mixed weights | 120 | 313.0 |
+| code, speculative decoding off | 135 | 324 (sampled code) |
+| code, speculative decoding on | 364 | 858 (sampled code) |
+| prose, speculative decoding on | 130 | 324.1 |
 
-On the prose the preview's own comparison read 0.99x against one token per pass, at 1.01 tokens per pass. `pnpm record` on a quiet machine on AC power replaces the preview; the end card then carries that run's numbers.
+On the prose the preview's own comparison read 0.96x against one token per pass, at 1.01 tokens per pass. `pnpm record` on a quiet machine on AC power replaces the preview; the end card then carries that run's numbers.
 
 **The redesign did not slow the page.** The old page (commit `f1bb852`) and the new one were run in turn, headless and in a visible window, twice, with everything on at int8-mixed: 10 seconds of the benchmark's code prompt and prose prompt at temperature 0.8, speculative decoding off and on. AC power, Low Power Mode off, but with other jobs loading the CPU, so the level is about 30% under the quiet-machine level and only the comparison counts.
 
