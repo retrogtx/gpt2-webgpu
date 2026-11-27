@@ -1,6 +1,6 @@
 import { isMatmul, matmulWeightBytes, MEASURED_PEAK_GB_PER_SEC, QUOTED_PEAK_GB_PER_SEC, weightBytesPerToken } from "../engine/bandwidth.ts";
-import { BASELINE_OPTIONS, Engine, QUANTIZED_KERNELS, type EngineOptions } from "../engine/engine.ts";
-import { generate } from "../engine/generate.ts";
+import { BASELINE_OPTIONS, DEMO_KERNELS_PER_SUBMIT, Engine, QUANTIZED_KERNELS, type EngineOptions } from "../engine/engine.ts";
+import { generate, type GenerateOptions } from "../engine/generate.ts";
 import type { MatmulName } from "../engine/matmul.ts";
 import { NgramDrafter, SPECULATION_DEFAULTS, type SpeculationSettings } from "../engine/speculate.ts";
 import { describeAdapter, requestGpu, WebGpuUnavailable } from "../gpu/device.ts";
@@ -43,12 +43,13 @@ const GAUGE_MAX = 300; // GB/s at the right end of the bar
 const GAUGE_EASE_MS = 2500; // how long after a switch the bar eases to each new value
 const PROFILE_EVERY = 8;
 const SLIDE_TO = 256;
+const SLOW_PASS_MS = 150; // a pass at least this long shows the sweeping line and, over many rows, is handed to the GPU in pieces
 const COARSE_PROFILES = 24; // timed tokens averaged when Chrome coarsens GPU timestamps
 const REJECTED_SHOWN_MS = 800; // how long a rejected draft stays in the text before it gives way
 const REJECTED_SHOWN_CHARS = 24; // and how much of a long one is shown
 const RECENT_PASSES = 256; // decode passes the speculative-decoding numbers look back over
 const BEFORE_SAMPLES = 30; // the three seconds before a switch that the before and after figures compare with
-const SPECULATE_HINT = "Guess the next tokens by copying what followed the same words earlier in the text, and check the whole guess in one pass. The text does not change; the number of passes does. Accepted drafts are tinted; a rejected draft is struck through for a moment, and the model's own token after it is underlined.";
+const SPECULATE_HINT = "Guess the next tokens by copying what followed the same words earlier in the text, and check the whole guess in one pass. The text does not change; the number of passes does. Accepted drafts are tinted (white space alone is left plain); a rejected draft is struck through for a moment, and the model's own token after it is underlined.";
 const SPECULATE_NEEDS_CACHE = "Needs the KV cache: a draft is checked by one cached pass. Turn the KV cache on first.";
 const LOOKS_LIKE_CODE = /(^|\n)[ \t]*(def |class |import |function |const |let |var |#include |public |return )|[{};]\s*(\n|$)/;
 
@@ -219,7 +220,7 @@ async function main() {
   // The gauge's fixed parts.
   $("mark-measured").style.left = (MEASURED_PEAK_GB_PER_SEC / GAUGE_MAX) * 100 + "%";
   $("mark-measured").firstElementChild!.textContent = "this GPU's peak, " + MEASURED_PEAK_GB_PER_SEC + " GB/s";
-  $("gauge-marks").textContent = "The mark on the bar is " + MEASURED_PEAK_GB_PER_SEC + " GB/s: the fastest this GPU was measured to read memory. Apple's figure for this chip is " + QUOTED_PEAK_GB_PER_SEC + " GB/s, quoted, not verified. The bar ends at " + GAUGE_MAX + ".";
+  $("gauge-marks").textContent = "The mark on the bar is " + MEASURED_PEAK_GB_PER_SEC + " GB/s: the fastest this GPU was measured to read memory. Apple's figure for this chip is " + QUOTED_PEAK_GB_PER_SEC + " GB/s, quoted, not verified. The bar ends at " + GAUGE_MAX + ". After a change of weight precision the pale part of the bar is where it stood before the change.";
   $("gauge-definition").textContent = canProfile
     ? "GB/s = bytes of weights the matmuls read for one token (each matrix once, at the current precision) ÷ the GPU time those matmuls took, timed on one token in " + PROFILE_EVERY + "."
     : "This browser has no GPU timestamp queries, so the bar is the weights one token reads times tokens per second: the whole token, not the matmuls alone.";
@@ -313,6 +314,15 @@ async function main() {
     // The bar eases for a moment after a switch, when it has somewhere to go. Easing every small change would keep the compositor drawing 60 frames a second.
     $("gauge-fill").classList.toggle("eased", now - easeFrom < GAUGE_EASE_MS);
     $("gauge-fill").style.transform = "scaleX(" + Math.min(1, (gauge ?? 0) / GAUGE_MAX).toFixed(4) + ")";
+    // After a change of weight precision the bar keeps a pale trace of where it stood, and the line under it says what a token read before.
+    const was = run.before && run.before.gauge !== null ? run.before : null;
+    $("gauge-ghost").style.transform = "scaleX(" + Math.min(1, (was?.gauge ?? 0) / GAUGE_MAX).toFixed(4) + ")";
+    const megabytes = matmulWeightBytes(engine) / 1e6;
+    const bytes = megabytes.toFixed(0) + " MB of weights read per token" + (was && was.megabytes !== null && was.megabytes.toFixed(0) !== megabytes.toFixed(0) ? ", was " + was.megabytes.toFixed(0) : "");
+    if ($("gauge-bytes").textContent !== bytes) {
+      $("gauge-bytes").textContent = bytes;
+      flash($("gauge-bytes"));
+    }
     Object.assign(live, { gauge, share: gauge === null ? null : gauge / MEASURED_PEAK_GB_PER_SEC, whole, megabytes: matmulWeightBytes(engine) / 1e6, drafting, drafted, accepted, perPass, speedup, oneRow });
 
     // Before and after the last switch: the typical speed since it against the three seconds before it.
@@ -366,6 +376,7 @@ async function main() {
     const stopping = new AbortController();
     abort = stopping;
     let timer: ReturnType<typeof setInterval> | undefined;
+    let sweep: Animation | undefined;
     generateButton.disabled = true;
     stopButton.disabled = false;
     try {
@@ -439,7 +450,10 @@ async function main() {
           partial = [];
         }
         let produced = 0;
-        const stream = generate(engine, prompt, {
+        // A slow pass over many rows is handed to the GPU a few kernels at a time, so the browser can draw while it runs.
+        // The first guess is by kernel; after that the last such pass decides, because splitting a fast pass only costs time.
+        const smooth = touring || input("smooth").checked;
+        const settings: GenerateOptions = {
           maxNewTokens: freshEvery > 0 ? Math.min(remaining, freshEvery) : remaining,
           temperature: number("temperature"),
           topK: number("top-k"),
@@ -449,9 +463,17 @@ async function main() {
           slideTo: SLIDE_TO,
           profileEvery: canProfile ? PROFILE_EVERY : undefined,
           speculation: { drafter: new NgramDrafter(), settings: speculation },
-        });
+          manyRowKernelsPerSubmit: smooth && engine.options.matmul === "naive" ? DEMO_KERNELS_PER_SUBMIT : undefined,
+        };
+        const stream = generate(engine, prompt, settings);
         for await (const token of stream) {
           const done = performance.now();
+          // A pass slow enough to see gets a line that sweeps across the text card for as long as the last one took: the wait is the model's.
+          sweep?.cancel();
+          const slow = token.ms >= SLOW_PASS_MS;
+          if (token.rows > 1) settings.manyRowKernelsPerSubmit = smooth && slow ? DEMO_KERNELS_PER_SUBMIT : undefined;
+          $("pass").classList.toggle("slow", slow);
+          if (slow) sweep = $("pass-fill").animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: token.ms, fill: "forwards" });
           produced++;
           ids.push(token.id);
           current.generated = ids.length;
@@ -502,7 +524,8 @@ async function main() {
           const text = decode(partial);
           if (partial.length && (!text.includes("\uFFFD") || partial.length >= 4)) {
             const span = document.createElement("span");
-            span.className = token.drafted ? "tok drafted" : token.rejected ? "tok replacement" : "tok";
+            // An accepted draft is tinted, unless it is white space alone: tinted indentation reads as a block, not as a token.
+            span.className = token.drafted && text.trim() ? "tok drafted" : token.rejected ? "tok replacement" : "tok";
             span.textContent = text;
             waiting.push(span);
             partial = [];
@@ -521,8 +544,8 @@ async function main() {
               // What the page showed just before this switch, unless the figures are to stay measured from the one before.
               const from = current.marks.length ? current.marks[current.marks.length - 1].t : 0;
               const earlier = current.samples.filter((sample) => sample.t >= from).slice(-BEFORE_SAMPLES).map((sample) => sample.rate);
-              if (!next.keep || !current.before) current.before = { rate: median(earlier), gauge: precisionChanged ? live.gauge : null };
-              else if (precisionChanged && current.before.gauge === null) current.before.gauge = live.gauge;
+              if (!next.keep || !current.before) current.before = { rate: median(earlier), gauge: precisionChanged ? live.gauge : null, megabytes: precisionChanged ? live.megabytes : null };
+              else if (precisionChanged && current.before.gauge === null) Object.assign(current.before, { gauge: live.gauge, megabytes: live.megabytes });
               showFigures = true;
               easeFrom = performance.now();
               current.passes = [];
@@ -577,6 +600,8 @@ async function main() {
     } finally {
       running = false;
       clearInterval(timer);
+      sweep?.cancel();
+      $("pass").classList.remove("slow");
       generateButton.disabled = false;
       stopButton.disabled = true;
     }

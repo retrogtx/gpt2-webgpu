@@ -34,7 +34,7 @@
                   <button id="stop" class="button" disabled>Stop</button>
                 </div>
               </div>
-              <div class="output-box"><div id="output" class="output"><span class="placeholder">The model's text streams here.</span></div></div>
+              <div class="output-box"><div class="pass" id="pass" aria-hidden="true"><i id="pass-fill"></i></div><div id="output" class="output"><span class="placeholder">The model's text streams here.</span></div></div>
               <div class="legend" id="legend" hidden>
                 <span class="eyebrow">Drafts</span>
                 <span><span class="tok drafted">copied ahead and accepted</span></span>
@@ -70,8 +70,9 @@
                   <span id="gauge-share"></span>
                 </div>
                 <div class="bar" id="gauge-bar">
-                  <div class="clip"><div class="fill" id="gauge-fill"></div></div>
+                  <div class="clip"><div class="fill ghost" id="gauge-ghost"></div><div class="fill" id="gauge-fill"></div></div>
                   <div class="mark" id="mark-measured"><span>this GPU's peak, 252 GB/s</span></div>
+                  <span class="bytes" id="gauge-bytes"></span>
                 </div>
               </div>
 
@@ -139,6 +140,8 @@
           <label>Seed <input id="seed" type="number" min="0" value="1" /></label>
           <label class="wide">Start a fresh continuation of the prompt every this many tokens (0 = never) <input id="fresh-every" type="number" min="0" max="100000" value="0" /></label>
         </div>
+        <label class="switch-row"><input class="switch" id="smooth" type="checkbox" checked /><span>Keep the page drawing during slow passes</span></label>
+        <p>A pass over many rows (every pass without the KV cache, and every pass over a prompt) is otherwise one piece of GPU work that lasts until its token is done, and the browser cannot draw a frame until then. With this on, the page hands the GPU a slow pass six kernels at a time and waits for each piece, so the page keeps moving while the model is slow. The arithmetic and the text are the same. Sharing the GPU with the page costs the naive baseline a few percent of its speed (measured on a 413-token prompt: 2.39 against 2.44 tokens per second); fast passes and one-row passes are not split. It applies from the next Generate, and the tour always uses it.</p>
         <p>The model holds 1,024 tokens. When they are full, generation keeps the most recent 256, runs them as a new prompt, and goes on.</p>
         <p>GPT-2 small drifts into repeating itself over a few thousand tokens. With a fresh continuation every N tokens, the page starts again from the prompt with the next seed whenever N tokens have been written or the model ends the text, so what is on screen stays readable. The run, its chart, and its numbers carry on; the pass over the prompt counts in tokens per second like any other token. The tour uses 600. With temperature 0 every continuation is the same text.</p>
       </section>

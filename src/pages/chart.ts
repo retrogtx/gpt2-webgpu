@@ -8,8 +8,8 @@ export interface Run {
   /** The rolling rate, sampled ten times a second, and where each switch happened, in seconds since the start. */
   samples: { t: number; rate: number }[];
   marks: { t: number; label: string }[];
-  /** What the page showed just before the last switch, for the before and after figures: tokens/sec and the gauge's GB/s. */
-  before: { rate: number | null; gauge: number | null } | null;
+  /** What the page showed just before the last switch, for the before and after figures: tokens/sec, and when the weight precision changed, the gauge's GB/s and the MB of weights a token reads. */
+  before: { rate: number | null; gauge: number | null; megabytes: number | null } | null;
   /** GPU milliseconds the matmuls took in each profiled decode pass since the last switch. */
   matmulMs: number[];
   coarseTimestamps: boolean;

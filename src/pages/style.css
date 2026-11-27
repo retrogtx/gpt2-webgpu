@@ -98,6 +98,7 @@ body.demo { height: 100vh; overflow: hidden; }
 .stage { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 2rem; }
 .focusable { transition: opacity 0.6s var(--ease); }
 .dimmed { opacity: 0.22; }
+.gone { opacity: 0; }
 
 /* Left hero: the text. */
 .text-card { display: flex; flex-direction: column; min-height: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 0.5rem 1.5rem -1rem rgb(60 40 20 / 0.25); overflow: hidden; }
@@ -109,6 +110,10 @@ body.demo { height: 100vh; overflow: hidden; }
 .output-box::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1.75rem; background: linear-gradient(var(--surface), rgb(253 252 249 / 0)); pointer-events: none; z-index: 1; }
 .output { flex: 1; min-height: 0; overflow: hidden; padding: 0.875rem 1.125rem 1rem; font: 1.1875rem/1.5 var(--serif); white-space: pre-wrap; overflow-wrap: anywhere; }
 .output.code { font: 0.9375rem/1.55 var(--mono); }
+/* While a pass takes long enough to see, a line sweeps across for as long as the last one took. */
+.pass { position: absolute; left: 0; right: 0; top: 0; height: 0.1875rem; z-index: 2; overflow: hidden; opacity: 0; transition: opacity 0.4s var(--ease); pointer-events: none; }
+.pass.slow { opacity: 1; }
+.pass i { display: block; height: 100%; background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); }
 .output .lead { color: var(--ink-3); }
 .output .placeholder { color: var(--ink-3); font-style: italic; }
 .output .break { display: block; height: 1.1em; }
@@ -147,6 +152,9 @@ body.demo { height: 100vh; overflow: hidden; }
 .bar .clip { position: absolute; inset: 0; border-radius: 99rem; overflow: hidden; }
 .bar .fill { position: absolute; inset: 0; background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); }
 .bar .fill.eased { transition: transform 0.6s var(--ease); }
+.bar .fill.ghost { background: var(--accent-tint); }
+.bar .bytes { position: absolute; left: 0; top: 1.125rem; font-size: 0.6875rem; line-height: 1; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bar .bytes.changed { animation: rise 0.6s var(--ease); }
 .bar .mark { position: absolute; top: -0.25rem; bottom: -0.25rem; width: 0.125rem; margin-left: -0.0625rem; background: var(--ink); border-radius: 1px; }
 .bar .mark span { position: absolute; top: 1.125rem; right: -0.25rem; font-size: 0.6875rem; line-height: 1; color: var(--ink-2); white-space: nowrap; }
 
@@ -158,7 +166,13 @@ body.demo { height: 100vh; overflow: hidden; }
 .journey-head { display: flex; align-items: baseline; gap: 0.75rem; font-size: 0.75rem; color: var(--ink-3); }
 .journey-head .presets { margin-left: auto; display: flex; gap: 1rem; }
 .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1.12fr 1.5fr 1fr 1.5fr 1.08fr; gap: 0.625rem; }
-.step { position: relative; display: flex; flex-direction: column; gap: 0.4375rem; padding: 0.625rem 0.75rem 0.6875rem; min-height: 5.75rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-m); transition: border-color 0.3s; }
+.step { position: relative; display: flex; flex-direction: column; gap: 0.4375rem; padding: 0.625rem 0.75rem 0.6875rem; min-height: 5.75rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-m); transform-origin: 50% 100%; transition: border-color 0.3s, opacity 0.5s var(--ease), transform 0.5s var(--ease); }
+/* The tour lifts the step it is about to flip and fades the others. */
+.step:first-child { transform-origin: 0 100%; }
+.step:last-child { transform-origin: 100% 100%; }
+.step.lifted { z-index: 2; box-shadow: var(--shadow); }
+.journey.lifting .step:not(.lifted), .journey.lifting .journey-head { opacity: 0.3; }
+.journey-head { transition: opacity 0.5s var(--ease); }
 .step-name { display: flex; align-items: center; gap: 0.4375rem; font: 600 0.8125rem/1.2 var(--sans); letter-spacing: -0.005em; white-space: nowrap; }
 .step-name i { flex: none; display: grid; place-items: center; width: 1.125rem; height: 1.125rem; border-radius: 50%; font: 650 0.625rem/1 var(--sans); background: rgb(29 28 26 / 0.08); color: var(--ink-2); transition: background 0.3s, color 0.3s; }
 .step.on { border-color: var(--accent-tint); }
@@ -198,7 +212,8 @@ body.demo { height: 100vh; overflow: hidden; }
 .card-layer.shown .inner > :nth-child(3) { animation-delay: 0.24s; }
 .card-layer.shown .inner > :nth-child(4) { animation-delay: 0.36s; }
 .card-layer.shown .inner > :nth-child(5) { animation-delay: 0.48s; }
-.card-layer .again { align-self: flex-start; }
+.card-layer .again { align-self: flex-start; opacity: 0; transition: opacity 0.3s; }
+.card-layer.active .again, .card-layer .again:focus-within { opacity: 1; }
 
 /* The details drawer: everything the main view leaves out. */
 .scrim { position: fixed; inset: 0; z-index: 19; background: rgb(29 28 26 / 0.25); opacity: 0; pointer-events: none; transition: opacity 0.3s; }
