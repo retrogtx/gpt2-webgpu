@@ -56,6 +56,8 @@ The engine and PyTorch both work in fp32 but add products in different orders, s
 | Final-position top-1 and top-5 | match | match |
 | Argmax at every position | 8 / 8 | 131 / 131 |
 
+The `logits: "last"` option is checked in the same run: its single row of logits is within tolerance of the reference's last row on both prompts (max abs err 1.1e-4).
+
 Greedy generation matches PyTorch for all 64 tokens. The smallest gap between the best and second-best logit along the way is 0.0136, about 45x the logit error, so no step was close to a tie.
 
 ### GPT-2 details, each checked against the real checkpoint

@@ -19,7 +19,7 @@ const prompt = arg("prompt", "Scientists were surprised to discover a herd of un
 const tokens = arg("tokens", "120");
 const seed = arg("seed", "1");
 const outDir = arg("out", join(root, "renders"));
-const viewport = { width: 1280, height: 800 };
+const viewport = { width: 1280, height: 920 };
 
 mkdirSync(outDir, { recursive: true });
 const frameDir = mkdtempSync(join(tmpdir(), "gpt2-webgpu-frames-"));

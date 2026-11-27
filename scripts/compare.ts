@@ -47,6 +47,7 @@ for (const p of report.prompts) {
   console.log(`  argmax matches PyTorch at ${p.argmaxMatches}/${p.tokens} positions`);
 }
 
+console.log(`\nOption logits=last, last row against the reference: ${report.lastPositionOnly.map((p) => `${p.name} max abs err ${sci(p.maxAbsErr).trim()} (tolerance ${sci(p.tolerance).trim()}) ${p.pass ? "ok" : "FAIL"}`).join("; ")}`);
 const g = report.greedy;
 console.log(`\nGreedy generation: ${g.matched}/${g.tokens} tokens match PyTorch (smallest reference top-1/top-2 gap ${g.smallestReferenceMargin.toFixed(4)})`);
 if (g.divergence) console.log(`  DIVERGED at step ${g.divergence.step}: expected ${g.divergence.expected}, got ${g.divergence.got}; reference gap there ${g.divergence.referenceMargin.toFixed(5)}`);

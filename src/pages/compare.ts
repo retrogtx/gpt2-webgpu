@@ -1,5 +1,5 @@
-import { comparePrompt, TOLERANCE_RULE, type PromptResult } from "../compare/compare.ts";
-import { loadManifest, loadReferenceTensors } from "../compare/reference.ts";
+import { comparePrompt, tolerance, TOLERANCE_RULE, type PromptResult } from "../compare/compare.ts";
+import { loadManifest, loadReferenceTensors, tensorF32 } from "../compare/reference.ts";
 import { BASELINE_OPTIONS, Engine } from "../engine/engine.ts";
 import { generate } from "../engine/generate.ts";
 import { requestGpu, type GpuReport } from "../gpu/device.ts";
@@ -24,6 +24,8 @@ export interface CompareReport {
   injected: string | null;
   tokenizer: { name: string; match: boolean }[];
   prompts: PromptResult[];
+  /** The `logits: "last"` option: its one row of logits against the reference's last row. */
+  lastPositionOnly: { name: string; maxAbsErr: number; tolerance: number; pass: boolean }[];
   greedy: GreedyResult;
   uncapturedErrors: string[];
   pass: boolean;
@@ -68,12 +70,27 @@ async function run(): Promise<CompareReport> {
   const tokenizer = manifest.prompts.map((p) => ({ name: p.name, match: JSON.stringify(encode(p.text)) === JSON.stringify(p.token_ids) }));
 
   const prompts: PromptResult[] = [];
+  const lastRows: { name: string; ids: number[]; expected: Float32Array; tolerance: number }[] = [];
   for (const prompt of manifest.prompts) {
     say(`Comparing "${prompt.name}" (${prompt.token_ids.length} tokens)…`);
     const reference = await loadReferenceTensors(prompt);
     const { trace } = await engine.forward(encode(prompt.text), { trace: true });
     prompts.push(comparePrompt(prompt, reference, trace!));
+    const logits = prompt.tensors.find((t) => t.name === "logits")!;
+    const vocab = logits.shape[1];
+    lastRows.push({ name: prompt.name, ids: prompt.token_ids, expected: tensorF32(reference, "logits").slice((logits.shape[0] - 1) * vocab), tolerance: tolerance(logits) });
   }
+
+  // The same forward pass with logits computed for the last position only.
+  await engine.setOptions({ ...BASELINE_OPTIONS, logits: "last" });
+  const lastPositionOnly: CompareReport["lastPositionOnly"] = [];
+  for (const row of lastRows) {
+    const { logits } = await engine.forward(row.ids);
+    let maxAbsErr = 0;
+    for (let i = 0; i < logits.length; i++) maxAbsErr = Math.max(maxAbsErr, Math.abs(logits[i] - row.expected[i]));
+    lastPositionOnly.push({ name: row.name, maxAbsErr, tolerance: row.tolerance, pass: maxAbsErr <= row.tolerance });
+  }
+  await engine.setOptions(BASELINE_OPTIONS);
 
   say("Greedy generation against PyTorch…");
   const g = manifest.greedy;
@@ -98,9 +115,16 @@ async function run(): Promise<CompareReport> {
     injected,
     tokenizer,
     prompts,
+    lastPositionOnly,
     greedy,
     uncapturedErrors,
-    pass: !gpu.adapter.isFallbackAdapter && tokenizer.every((t) => t.match) && prompts.every((p) => p.pass) && greedy.divergence === null && uncapturedErrors.length === 0,
+    pass:
+      !gpu.adapter.isFallbackAdapter &&
+      tokenizer.every((t) => t.match) &&
+      prompts.every((p) => p.pass) &&
+      lastPositionOnly.every((p) => p.pass) &&
+      greedy.divergence === null &&
+      uncapturedErrors.length === 0,
   };
 }
 
@@ -110,6 +134,7 @@ function render(report: CompareReport) {
     <p>Reference: PyTorch ${report.reference.torch}, transformers ${report.reference.transformers}, ${report.reference.device} ${report.reference.dtype}.
     A tensor passes when ${report.toleranceRule}.</p>${report.injected ? `<p class="bad">Injected bug: ${escapeHtml(report.injected)}. This run is expected to fail.</p>` : ""}
     <p>Tokenizer matches Python: ${report.tokenizer.map((t) => `${t.name} ${mark(t.match)}`).join(", ")}</p>
+    <p>Last-position-only logits: ${report.lastPositionOnly.map((p) => `${p.name} ${mark(p.pass)} (max abs err ${sci(p.maxAbsErr)})`).join(", ")}</p>
     <p>Greedy: ${report.greedy.matched} of ${report.greedy.tokens} tokens match PyTorch ${mark(report.greedy.divergence === null)}
     <span class="muted">(smallest top-1/top-2 logit gap in the reference: ${report.greedy.smallestReferenceMargin.toFixed(4)})</span></p>`;
   if (report.uncapturedErrors.length) html += `<p class="error">${escapeHtml(report.uncapturedErrors.join("\n"))}</p>`;
