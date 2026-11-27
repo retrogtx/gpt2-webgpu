@@ -1,0 +1,29 @@
+{
+  "name": "gpt2-webgpu",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "fetch-weights": "node scripts/fetch-weights.ts",
+    "inspect-weights": "node scripts/inspect-weights.ts",
+    "reference": "cd python && uv run dump_reference.py",
+    "compare": "node scripts/compare.ts",
+    "bench": "node scripts/bench.ts",
+    "screenshot": "node scripts/screenshot.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@webgpu/types": "^0.1.74",
+    "playwright-core": "^1.65.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "gpt-tokenizer": "^4.1.2"
+  }
+}

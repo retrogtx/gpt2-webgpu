@@ -1,0 +1,14 @@
+[project]
+name = "gpt2-reference"
+version = "0.1.0"
+description = "PyTorch reference dumps for the WebGPU GPT-2 engine"
+requires-python = ">=3.11"
+dependencies = [
+    "torch",
+    "transformers",
+    "safetensors",
+    "numpy",
+]
+
+[tool.uv]
+package = false
