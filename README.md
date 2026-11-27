@@ -144,7 +144,7 @@ The rate falls as the text grows because every token reruns the whole sequence: 
 
 One run to the full context (`pnpm bench --tokens 1000 --runs 1`, same conditions, a single run so treat it as indicative): 2.07 tokens/sec over 512 tokens, 1.64 over 768, 1.40 over 1000, with one token costing about 1.3 s at sequence length 1008. No device loss or validation error at any length.
 
-The page's own readout shows lower rates while `pnpm record` is capturing frames (about 6.6 tokens/sec over 120 tokens in the recorded run), because Chrome is encoding screenshots of the page at the same time.
+The page's own readout is a different workload from the benchmark (a 20-token prompt in the recorded demo, sampling with top-k, and Chrome capturing frames of the page at the same time during `pnpm record`), so it is not comparable to the table: recorded runs of 120 tokens measured between 6.6 and 9.3 tokens/sec.
 
 ## This GPU as WebGPU sees it
 
