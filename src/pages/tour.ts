@@ -36,6 +36,13 @@ export interface Live {
   oneRow: number | null;
 }
 
+/** One press of Generate: its prompt, every token written, and where each fresh continuation of the prompt began. */
+export interface Generation {
+  prompt: string;
+  ids: number[];
+  fresh: number[];
+}
+
 export interface TourApi {
   choose(change: Partial<EngineOptions>, speculate?: boolean, how?: { quiet?: boolean; keep?: boolean }): void;
   configure(settings: RunSettings): void;
@@ -44,6 +51,8 @@ export interface TourApi {
   stop(): Promise<void>;
   run(): Run | null;
   live(): Live;
+  generations(): Generation[];
+  decode(ids: number[]): string;
   narrate(step: string, text: string, keepFigures?: boolean): void;
   closeDrawer(): void;
   setTouring(flag: boolean): void;
@@ -71,7 +80,7 @@ export function createTour(api: TourApi) {
   let playing = false;
   let stopped = false;
   let wake: (() => void) | null = null;
-  const state = { state: "idle", beat: "", results: {} as Record<string, number | null> };
+  const state = { state: "idle", beat: "", results: {} as Record<string, number | null>, transcript: [] as { beat: string; parts: { prompt?: string; text: string }[] }[] };
   (window as unknown as { __tour: typeof state }).__tour = state;
 
   const sleep = (ms: number) =>
@@ -210,7 +219,31 @@ export function createTour(api: TourApi) {
     card.classList.remove("shown", "active");
     card.setAttribute("aria-hidden", "true");
   };
+  // Where the page's writing stood when each beat began.
+  let marks: { beat: string; generation: number; tokens: number }[] = [];
+  const written = () => {
+    const all = api.generations();
+    return { generation: all.length - 1, tokens: all.at(-1)?.ids.length ?? 0 };
+  };
+  /** The text each beat showed: the prompt of a generation that began in it, and the tokens written during it. A recording keeps it, so what a video shows can be read. */
+  const transcript = () => {
+    const all = api.generations();
+    const ends = [...marks.slice(1), { beat: "", ...written() }];
+    return marks.map((mark, i) => {
+      const parts: { prompt?: string; text: string }[] = [];
+      for (let g = Math.max(0, mark.generation); g <= ends[i].generation; g++) {
+        const from = g === mark.generation ? mark.tokens : 0;
+        const to = g === ends[i].generation ? ends[i].tokens : all[g].ids.length;
+        if (to <= from && from > 0) continue;
+        const cuts = [from, ...all[g].fresh.filter((at) => at > from && at < to), to];
+        const text = cuts.slice(1).map((cut, k) => api.decode(all[g].ids.slice(cuts[k], cut))).join("\n[a fresh continuation of the prompt]\n");
+        parts.push(from === 0 ? { prompt: all[g].prompt, text } : { text });
+      }
+      return { beat: mark.beat, parts };
+    });
+  };
   const beat = (name: string) => {
+    marks.push({ beat: name, ...written() });
     state.beat = name;
   };
   const note = (name: string) => {
@@ -379,10 +412,13 @@ export function createTour(api: TourApi) {
     stopped = false;
     state.state = "playing";
     state.results = {};
+    state.transcript = [];
+    marks = [];
     const saved = api.settings();
     api.setTouring(true);
     try {
       await script();
+      state.transcript = transcript();
       state.state = "done";
     } catch (error) {
       await api.stop();

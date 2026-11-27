@@ -10,7 +10,7 @@ import { decode, encode, END_OF_TEXT } from "../tokenizer.ts";
 import { drawChart, formatRate, median, type Run } from "./chart.ts";
 import { gpuPanel } from "./gpu-panel.ts";
 import { describeChange, describeOptions, EVERYTHING_ON, same } from "./narration.ts";
-import { createTour, type Live, type RunSettings } from "./tour.ts";
+import { createTour, type Generation, type Live, type RunSettings } from "./tour.ts";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const status = $<HTMLSpanElement>("status");
@@ -365,6 +365,7 @@ async function main() {
 
   // Finished runs, in the order of the list in the drawer, so a run can be compared with an earlier one of the same prompt and settings.
   const finished: { key: string; ids: number[] }[] = [];
+  const generations: Generation[] = [];
   let abort: AbortController | null = null;
   let finishedRun: Promise<void> = Promise.resolve();
   stopButton.addEventListener("click", () => abort?.abort());
@@ -407,6 +408,9 @@ async function main() {
       };
       output.append(lead());
       const ids: number[] = [];
+      // Everything this page has written, for a script that needs the text itself (the tour keeps a transcript for scripts/record.ts).
+      const fresh: number[] = [];
+      generations.push({ prompt: input("prompt").value, ids, fresh });
       // Tokens wait here until the next tick, and a character split across tokens waits for its last one.
       let waiting: Node[] = [];
       let partial: number[] = [];
@@ -444,6 +448,7 @@ async function main() {
       let remaining = number("max-tokens");
       for (let round = 0; remaining > 0 && !stopping.signal.aborted; round++) {
         if (round > 0) {
+          fresh.push(ids.length);
           const gap = document.createElement("span");
           gap.className = "break";
           waiting.push(gap, lead());
@@ -628,6 +633,8 @@ async function main() {
     },
     run: () => run,
     live: () => live,
+    generations: () => generations,
+    decode,
     narrate,
     closeDrawer: () => setDrawer(false),
     setTouring: (flag) => {

@@ -3,6 +3,9 @@
 //   pnpm record --end 7      seconds the end card is held (default 7)
 //   pnpm record --out dir    where the files go (default renders/)
 //
+// demo-run.json also holds the transcript: the prompt and every token the page wrote in each beat,
+// so what the video shows can be read before it is shown to anyone.
+//
 // It then checks its own take: frames that differ from the one before, per second, in each beat of
 // the tour. A beat in which the model is running and that falls far below the others is a page that
 // stalled, and the take fails.
@@ -71,6 +74,7 @@ interface TourState {
   state: string;
   beat: string;
   results: Record<string, number | null>;
+  transcript: { beat: string; parts: { prompt?: string; text: string }[] }[];
 }
 
 mkdirSync(outDir, { recursive: true });
@@ -100,7 +104,7 @@ try {
       await page.waitForTimeout(400);
       await page.locator("#tour").click();
       started = Date.now();
-      let state: TourState = { state: "playing", beat: "", results: {} };
+      let state: TourState = { state: "playing", beat: "", results: {}, transcript: [] };
       const taken = new Set<string>();
       while (state.state === "playing" || state.state === "idle") {
         state = await page.evaluate(() => (window as unknown as { __tour: TourState }).__tour);
@@ -123,7 +127,7 @@ try {
       await page.waitForTimeout(Math.max(0, endHold - 2500));
       await cdp.send("Page.stopScreencast");
       stopped = Date.now() / 1000;
-      run = { userAgent, recordedAt: new Date().toISOString(), conditions, viewport, tokensPerSecond: state.results, beats };
+      run = { userAgent, recordedAt: new Date().toISOString(), conditions, viewport, tokensPerSecond: state.results, beats, transcript: state.transcript };
       for (const [name, value] of Object.entries(state.results)) console.log(name.padEnd(14) + (value === null ? "–" : value.toFixed(value < 10 ? 2 : 1)));
     },
     { viewport, deviceScaleFactor: WIDTH / viewport.width, headed: true },
