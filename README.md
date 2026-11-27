@@ -2,7 +2,7 @@
 
 A from-scratch inference engine for GPT-2 small (124M parameters, 12 layers) in TypeScript and WebGPU. It loads the original trained weights and runs them on your own GPU in the browser. Every piece of math is a hand-written WGSL compute shader: no ONNX Runtime, transformers.js, or TensorFlow.js.
 
-The starting point is a deliberately **naive baseline** (stages 0 and 1): one GPU thread per matmul output element, fp32 everywhere, and no KV cache, so each new token reruns the whole sequence. Every optimization is a runtime switch beside that baseline, so before and after are always measurable in the same build. So far there is one: the **KV cache** (stage 2). Tiled matmul, fp16/int8, and speculative decoding come later.
+The starting point is a deliberately **naive baseline** (stages 0 and 1): one GPU thread per matmul output element, fp32 everywhere, and no KV cache, so each new token reruns the whole sequence. Every optimization is a runtime switch beside that baseline, so before and after are always measurable in the same build. So far there are two: the **KV cache** (stage 2) and **faster matmul kernels**, one for prefill and one for decode (stage 3). With both, a cached token takes 7.8 ms instead of 24.7 ms (129 tokens/sec instead of 40 at short lengths, 88 instead of 35 averaged over 1000 tokens) and a 1000-token prompt is processed in 171 ms instead of 570 ms. fp16/int8 and speculative decoding come later.
 
 Everything runs locally. Nothing is deployed or uploaded.
 
@@ -24,9 +24,9 @@ pnpm reference         # PyTorch reference dumps into reference/ (creates python
 | --- | --- |
 | `pnpm dev` | Serves the page at http://localhost:5173. Type a prompt, press Generate, watch text stream with a tokens/sec readout. |
 | `pnpm compare` | Runs the engine in real Chrome on this machine's GPU and compares every saved tensor with PyTorch. Exits non-zero on a mismatch. |
-| `pnpm bench` | Tokens/sec in real Chrome, prefill and decode reported separately. `--config baseline`, `last`, or `kv-cache`; `--mode prefill` and `--mode breakdown` for the other two measurements. Results also go to `bench-results/`. |
-| `pnpm chart` | Redraws `docs/stage2/kv-cache.svg` and `.png` from the runs saved in `docs/stage2/`. |
-| `pnpm record` | Records the page generating the same prompt with the KV cache off and then on, to `renders/demo.mp4` and `renders/demo.png`. |
+| `pnpm bench` | Tokens/sec in real Chrome, prefill and decode reported separately. `--config baseline`, `last`, or `kv-cache`, with `--matmul` and `--matvec` naming the matmul kernels for many rows and for one row. `--mode prefill`, `--mode breakdown`, `--mode kernels` (each matmul kernel alone), and `--mode roofline` (read bandwidth) for the other measurements. Results also go to `bench-results/`. |
+| `pnpm chart` | Redraws `docs/stage2/kv-cache` and `docs/stage3/kernels` (`.svg` and `.png`) from the runs saved beside them. |
+| `pnpm record` | Records the page generating from a long prompt four times with the KV cache on, switching matmul kernels between runs, to `renders/demo.mp4` and `renders/demo.png`. |
 | `pnpm test` | Unit tests: safetensors parser, tokenizer against Python, sampler. |
 | `pnpm inspect-weights` | Lists every tensor in the checkpoint using the project's own parser. |
 | `pnpm typecheck` | `tsc --noEmit`. |
@@ -61,6 +61,8 @@ The `logits: "last"` option is checked in the same run: its single row of logits
 
 The KV-cache path is checked against the same reference tensors with the same tolerance, two ways per prompt: the whole prompt as one prefill, and a short prefill (3 or 5 tokens) followed by every remaining token as its own one-token decode step, with each step's row stitched into place. All four pass with 123 / 123 tensors, and their worst cases are the same tensors at the same 27% and 38% as the full pass.
 
+Every matmul kernel other than the naive one (`tiled`, `blocked`, `split`, `split-transposed`) goes through the same comparison with the same tolerance, selected for both many rows and one row: the full pass and the cached path (a short prefill, then one-token decode steps) on both prompts. All 16 passes have 123 / 123 tensors within tolerance. These kernels add their products in a different order from the naive one, which changes the rounding, but not for the worse: their worst tensor is at 32% of its tolerance, against 38% for the naive kernel. Greedy generation with the cache matches PyTorch for all 64 tokens with each of them.
+
 Greedy generation matches PyTorch for all 64 tokens, with the cache off and with it on. Sampling with temperature 0.8, top-k 40, and a fixed seed produces the same 64 tokens with the cache off and on.
 
 The smallest gap between the best and second-best logit along the way is 0.0136, about 45x the logit error, so no step was close to a tie.
@@ -90,13 +92,15 @@ src/
   model/gpt2.ts             fetch the checkpoint, validate shapes, upload fp32 weights
   engine/
     kernels/*.wgsl          one compute shader per operation
+    matmul.ts               the matmul kernels the options can name
     engine.ts               chains the kernels into a forward pass; runtime options live here
     generate.ts             token-by-token generation loop
     sample.ts               greedy, temperature, top-k (on the CPU, from the read-back logits)
   compare/                  reference loading and the per-tensor comparison
+  bench/                    kernel-level measurements and the kernels that exist only for them
   pages/                    generate page, comparison page, benchmark page
 python/dump_reference.py    the PyTorch reference
-scripts/                    fetch-weights, inspect-weights, compare, bench, record
+scripts/                    fetch-weights, inspect-weights, compare, bench, chart, record
 ```
 
 The kernels, each its own shader:
@@ -114,6 +118,10 @@ The kernels, each its own shader:
 | `kv_append` | copies the new rows' keys and values into a layer's cache | one per element |
 | `attention_scores_cached` | new rows' queries against every cached key | one per (head, new row, position) |
 | `attention_mix_cached` | probability-weighted sum of cached value vectors | one per output element |
+| `matmul_tiled` | `x @ W + b` through tiles in workgroup storage | 32 x 32 per workgroup, one output each |
+| `matmul_blocked` | `x @ W + b` with 16 sums in registers | one per 4 x 4 block of outputs |
+| `matvec_split` | `x @ W + b` for one row | 64 per output (or per 4 outputs), each summing a slice |
+| `transpose` | an (n, k) copy of a weight matrix, made once when a kernel asks for it | one per element |
 
 A block is: `layernorm -> matmul (QKV) -> attention_scores -> softmax -> attention_mix -> matmul (output projection) -> add -> layernorm -> matmul -> gelu -> matmul -> add`. A forward pass is 147 dispatches encoded into one command buffer and submitted once; it resolves when the last position's logits have been read back.
 
@@ -123,12 +131,12 @@ Scratch buffers are allocated once at the model's 1024-token capacity and reused
 
 **Runtime switches** (`EngineOptions` in `src/engine/engine.ts`):
 
-- `matmul: "naive"` picks the matmul kernel from the `MATMUL_KERNELS` table. A new kernel is a new WGSL file with the same bindings and one more entry.
+- `matmul` and `matvec` pick the matmul kernel for passes over many rows (prefill, and every pass without the KV cache) and for passes over exactly one row (a decode step with the cache). Both take a name from the `MATMUL_KERNELS` table in `src/engine/matmul.ts`: `naive`, `tiled`, `blocked`, `split`, or `split-transposed`. Every kernel has the same bindings and is correct for any number of rows, so any name works in either place; stage 3 below is about which is fast where. A new kernel is a new WGSL file and one more entry.
 - `logits: "all" | "last"`. `"all"` is the baseline: logits for every position, as a plain forward pass computes. `"last"` computes them for the final position only, the only row generation reads. It is here so that when the KV cache lands, the part of its speedup that comes merely from not computing unused logits can be told apart from the part that comes from caching.
 
 - `kvCache: false | true`. Off, generation calls `forward` on the whole sequence for every token. On, it calls `extend` as described above.
 
-`engine.setOptions()` switches at runtime; the page exposes `logits` as a dropdown and `kvCache` as a checkbox, and lists each finished run with its settings and speed so two runs can be compared side by side.
+`engine.setOptions()` switches at runtime; the page exposes `logits`, `matmul`, and `matvec` as dropdowns and `kvCache` as a checkbox, and lists each finished run with its settings and speed so two runs can be compared side by side.
 
 ## Stage 2: what the KV cache changes
 
@@ -139,7 +147,7 @@ Without the cache the cost of a token grows with the sequence, because every tok
 Conditions for every number in this section, unless a line says otherwise:
 
 - **Hardware:** MacBook Pro, Apple M4 Pro, 16-core GPU, 24 GB unified memory, macOS 27.2.1.
-- **Power:** on AC power, Low Power Mode off, read with `pmset` before and after each run. All three configurations were measured in one session, 2026-11-27.
+- **Power:** on AC power, Low Power Mode off, read with `pmset` before and after each run. All three configurations were measured in one session, 2026-11-27, 3 runs each.
 - **Browser:** Chrome 158.0.8127.37 headless, WebGPU adapter `apple / metal-3`.
 - **Workload:** prompt `Hello, I'm a language model,` (8 tokens), greedy, fp32, naive matmul. Generated ids are checked against PyTorch's greedy output in the same run.
 - **Timing:** wall-clock `performance.now()` around each token, from starting its pass to holding the sampled id after the logits readback (`mapAsync`). Shader compilation is excluded by an untimed warm-up.
@@ -153,81 +161,83 @@ Decode tokens/sec over the first N new tokens; 3 runs each, median with the rang
 
 | New tokens | Final sequence length | Baseline | Last | KV cache |
 | ---: | ---: | ---: | ---: | ---: |
-| 16 | 24 | 27.8 (25.2 to 32.7) | 38.3 (37.6 to 38.4) | 40.6 (40.5 to 41.5) |
-| 64 | 72 | 16.7 (13.1 to 21.9) | 28.9 (28.0 to 29.0) | 41.1 (40.1 to 41.2) |
-| 128 | 136 | 9.45 (9.23 to 13.4) | 19.8 (19.1 to 19.9) | 40.3 (40.0 to 40.8) |
-| 256 | 264 | 5.97 (5.24 to 6.86) | 11.8 (11.7 to 12.2) | 39.7 (39.4 to 39.8) |
+| 16 | 24 | 33.9 (33.0 to 34.2) | 37.8 (36.7 to 38.0) | 40.5 (40.3 to 40.6) |
+| 64 | 72 | 23.0 (22.9 to 23.2) | 28.6 (28.2 to 28.8) | 40.3 (40.2 to 40.3) |
+| 128 | 136 | 15.0 (15.0 to 15.1) | 19.1 (18.2 to 19.5) | 39.9 (39.8 to 40.1) |
+| 256 | 264 | 8.86 (8.83 to 8.86) | 10.6 (10.5 to 11.7) | 39.1 (38.7 to 39.3) |
 
-To the full context, 1000 new tokens (`--tokens 1000`; KV cache 3 runs, baseline and last 1 run each, so those two are indicative):
+To the full context, 1000 new tokens (`--tokens 1000`, 3 runs each):
 
 | New tokens | Final sequence length | Baseline | Last | KV cache |
 | ---: | ---: | ---: | ---: | ---: |
-| 512 | 520 | 3.84 | 6.21 | 38.2 (37.6 to 38.3) |
-| 768 | 776 | 2.38 | 3.87 | 36.9 (36.3 to 37.1) |
-| 1000 | 1008 | 1.81 | 2.71 | 35.8 (35.0 to 36.0) |
+| 512 | 520 | 4.20 (3.97 to 4.23) | 5.71 (5.63 to 5.89) | 36.7 (36.4 to 37.0) |
+| 768 | 776 | 2.82 (2.73 to 2.83) | 3.85 (3.82 to 3.96) | 35.4 (35.2 to 35.6) |
+| 1000 | 1008 | 2.15 (2.10 to 2.16) | 2.96 (2.87 to 3.00) | 34.5 (34.3 to 34.6) |
 
 The cost of one token at a given sequence length (median of the 8 tokens before it):
 
 | Sequence length | Baseline | Last | KV cache | Cache vs last | Cache vs baseline |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 24 | 37.2 ms | 27.4 ms | 24.2 ms | 1.1x | 1.5x |
-| 264 | 295 ms | 155 ms | 25.7 ms | 6.0x | 11.5x |
-| 1008 | 1136 ms | 879 ms | 32.3 ms | 27x | 35x |
+| 24 | 31.6 ms | 27.3 ms | 24.7 ms | 1.1x | 1.3x |
+| 264 | 205 ms | 173 ms | 26.5 ms | 6.5x | 7.7x |
+| 1008 | 946 ms | 715 ms | 33.4 ms | 21x | 28x |
 
 The cache's own gain is the "cache vs last" column. The rest of the gap to the baseline comes from not computing logits nobody reads. At short lengths the cache gains almost nothing, because a pass of any size costs about 24 ms here; the breakdown below shows why.
 
-The baseline's line in the chart is a single run, and its jumps between sequence lengths 570 and 900 are other activity on the machine, not the engine.
+**These tables were measured twice.** The first time, the two uncached configurations had one run each to the full context and came out 20 to 45% slower at long lengths (1136 ms and 879 ms per token at length 1008). The numbers above are the second measurement, in the stage 3 session, with 3 runs of everything. The KV-cache numbers agreed within 4% both times.
+
+**Sustained load is slower than a short burst on this Mac.** One pass over 1000 tokens takes 575 ms measured on its own (the prefill table below), but 690 to 740 ms as a step near the end of an uncached generation run, rising from the first run to the third. Measured directly: a 256-token pass that takes 143 ms took 209 ms right after two minutes of continuous full GPU load, and was back at 142 ms a minute later. That fits thermal or power management; it was not measured directly, and `pmset -g therm` reported no warning. So the uncached numbers above are sustained-load numbers, which is what a long uncached generation really costs, and the first measurement was probably taken in the slowed state. The KV-cache runs and the short single-pass measurements are not affected.
 
 ### Prefill
 
-One pass over a prompt, ending when the last position's logits are read back; 5 repetitions, median (`pnpm bench --mode prefill`). The prompt is the benchmark sentence repeated to the given length.
+One pass over a prompt, ending when the last position's logits are read back; 5 repetitions, median (`pnpm bench --mode prefill --configs baseline,last,kv-cache`). The prompt is the benchmark sentence repeated to the given length.
 
 | Prompt tokens | Baseline | Last | KV cache | KV cache, prompt tokens/sec |
 | ---: | ---: | ---: | ---: | ---: |
-| 8 | 25.9 ms | 29.5 ms | 29.7 ms | 269 |
-| 32 | 39.1 ms | 36.1 ms | 36.2 ms | 884 |
-| 128 | 111 ms | 92.7 ms | 92.8 ms | 1,379 |
-| 256 | 267 ms | 183 ms | 182 ms | 1,410 |
-| 512 | 614 ms | 399 ms | 389 ms | 1,316 |
-| 1000 | 1,151 ms | 820 ms | 728 ms | 1,374 |
+| 8 | 24.6 ms | 24.3 ms | 24.6 ms | 325 |
+| 32 | 37.2 ms | 31.3 ms | 31.7 ms | 1,009 |
+| 128 | 104 ms | 78.0 ms | 77.1 ms | 1,660 |
+| 256 | 196 ms | 143 ms | 142 ms | 1,805 |
+| 512 | 393 ms | 280 ms | 279 ms | 1,838 |
+| 1000 | 801 ms | 575 ms | 577 ms | 1,732 |
 
-A cached prefill costs the same as an uncached last-position pass, as it should: it is the same work plus copying keys and values into the cache. On the 8-token benchmark prompt, time to first token in the generation runs was 24.0 ms with the cache, 24.2 ms for last, and 32.0 ms for the baseline.
+A cached prefill costs the same as an uncached last-position pass, as it should: it is the same work plus copying keys and values into the cache. On the 8-token benchmark prompt, time to first token in the generation runs was 25.0 ms with the cache, 24.8 ms for last, and 25.3 ms for the baseline.
 
-Prefill and decode behave very differently. A 256-token prefill processes 1,410 tokens/sec, about 0.7 ms per token, while a cached decode step takes about 25 ms for one token. The same kernels are 35 times more efficient per token when they have many rows to work on.
+Prefill and decode behave very differently. A 256-token prefill processes 1,805 tokens/sec, about 0.55 ms per token, while a cached decode step takes about 25 ms for one token. The same kernels are 45 times more efficient per token when they have many rows to work on. Stage 3 is about why.
 
 ### Where a cached token's time goes
 
-`pnpm bench --mode breakdown` measures ordinary cached decode steps at several cache lengths, the same step with every dispatch emptied (uniform writes, encoding, submission, 159 empty passes, and the readback, with no kernel work), and the GPU time of every kernel with timestamp queries. For that last part Chrome is started with `--enable-webgpu-developer-features`, which stops it rounding timestamps to 100 microseconds. Medians of 24 ordinary steps, 24 emptied steps, and 8 profiled steps per column; milliseconds unless stated.
+`pnpm bench --mode breakdown` measures ordinary cached decode steps at several cache lengths, the same step with every dispatch emptied (uniform writes, encoding, submission, 159 empty passes, and the readback, with no kernel work), and the GPU time of every kernel with timestamp queries. For that last part Chrome is started with `--enable-webgpu-developer-features`, which stops it rounding timestamps to 100 microseconds. Medians of 24 ordinary steps, 24 emptied steps, and 8 profiled steps per column; milliseconds unless stated. This is the naive matmul; stage 3 has the same table with the faster kernel.
 
 | Positions already in the cache | 16 | 100 | 250 | 500 | 980 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| **Decode step, wall-clock** | **24.7** | **25.4** | **27.1** | **29.1** | **32.0** |
-| Tokens/sec | 40.5 | 39.4 | 36.9 | 34.4 | 31.3 |
-| JavaScript: uniform writes, encode, submit | 0.2 | 0.2 | 0.3 | 0.3 | 0.3 |
-| Same step with every dispatch emptied | 1.1 | 1.0 | 1.0 | 1.2 | 0.8 |
-| GPU, first kernel start to last kernel end | 24.3 | 24.9 | 26.6 | 28.2 | 32.1 |
-| GPU, sum of the kernels' own time | 23.7 | 24.2 | 25.9 | 27.4 | 31.3 |
-| MLP matmul 2, 3072 to 768 (12 dispatches) | 10.35 | 10.30 | 10.42 | 10.19 | 10.21 |
-| Layernorm (25) | 3.77 | 3.77 | 3.81 | 3.76 | 3.76 |
-| QKV projection matmul, 768 to 2304 (12) | 2.76 | 2.74 | 2.77 | 2.62 | 2.70 |
-| MLP matmul 1, 768 to 3072 (12) | 2.69 | 2.69 | 2.70 | 2.77 | 2.71 |
-| Attention output matmul, 768 to 768 (12) | 2.63 | 2.62 | 2.66 | 2.63 | 2.62 |
-| Output head matmul, 768 to 50257 (1) | 0.83 | 0.84 | 0.84 | 0.82 | 0.82 |
-| Attention softmax (12) | 0.19 | 0.56 | 1.25 | 2.44 | 4.59 |
-| Attention mix over cached values (12) | 0.20 | 0.48 | 1.00 | 1.80 | 3.48 |
-| Attention scores over cached keys (12) | 0.11 | 0.11 | 0.13 | 0.19 | 0.30 |
-| Residual add, GELU, cache append, embedding (49) | 0.16 | 0.17 | 0.17 | 0.17 | 0.16 |
+| **Decode step, wall-clock** | **24.2** | **25.1** | **25.9** | **27.8** | **31.7** |
+| Tokens/sec | 41.3 | 39.8 | 38.6 | 36.0 | 31.5 |
+| JavaScript: uniform writes, encode, submit | 0.2 | 0.3 | 0.2 | 0.2 | 0.2 |
+| Same step with every dispatch emptied | 0.8 | 1.1 | 0.8 | 0.8 | 0.8 |
+| GPU, first kernel start to last kernel end | 24.1 | 24.8 | 25.8 | 27.9 | 31.5 |
+| GPU, sum of the kernels' own time | 23.3 | 23.9 | 25.1 | 27.1 | 30.9 |
+| MLP matmul 2, 3072 to 768 (12 dispatches) | 10.15 | 10.15 | 10.14 | 10.14 | 10.15 |
+| Layernorm (25) | 3.71 | 3.71 | 3.73 | 3.70 | 3.69 |
+| MLP matmul 1, 768 to 3072 (12) | 2.65 | 2.63 | 2.64 | 2.66 | 2.64 |
+| QKV projection matmul, 768 to 2304 (12) | 2.62 | 2.63 | 2.62 | 2.64 | 2.62 |
+| Attention output matmul, 768 to 768 (12) | 2.59 | 2.58 | 2.56 | 2.57 | 2.57 |
+| Output head matmul, 768 to 50257 (1) | 0.82 | 0.82 | 0.83 | 0.82 | 0.82 |
+| Attention softmax (12) | 0.19 | 0.55 | 1.25 | 2.40 | 4.55 |
+| Attention mix over cached values (12) | 0.19 | 0.47 | 0.96 | 1.84 | 3.36 |
+| Attention scores over cached keys (12) | 0.10 | 0.10 | 0.12 | 0.19 | 0.30 |
+| Residual add, GELU, cache append, embedding (49) | 0.17 | 0.20 | 0.15 | 0.17 | 0.18 |
 
 A logits readback with no kernels at all takes 0.2 ms, and an empty submit takes 0.1 ms.
 
 What this says:
 
-- **The limit is kernel time, not overhead.** Of a 24.7 ms step, 23.7 ms is the kernels themselves. Everything else (159 uniform writes, encoding, submission, the passes' fixed cost, the readback) is about 1 ms, 4% of the step.
-- **Four matmuls per block are 75% of the step** (18.4 of 24.7 ms), and the second MLP matmul alone is 42%.
-- **A matmul's time follows the length of its inner loop, not how much it reads.** The three matmuls with a 768-long inner loop take about 0.22 ms per dispatch whether they produce 768, 2304, or 3072 outputs. The one with a 3072-long inner loop takes 0.86 ms, four times as long. That is about 0.28 microseconds per inner-loop step. With one row there are only 768 to 3072 invocations, each walking its whole column of the weight matrix one element at a time with a stride of a full row, so the dispatch takes as long as one invocation's serial loop and most of the GPU has nothing to do. Whether the stride or the small invocation count matters more was not separated here.
-- **The output head is the counter-example.** It reads 154 MB, 31% of all the weight bytes, in 0.83 ms, because it has 50,257 invocations each reading a contiguous row.
+- **The limit is kernel time, not overhead.** Of a 24.2 ms step, 23.3 ms is the kernels themselves. Everything else (159 uniform writes, encoding, submission, the passes' fixed cost, the readback) is about 0.8 ms, 3% of the step.
+- **Four matmuls per block are 74% of the step** (18.0 of 24.2 ms), and the second MLP matmul alone is 42%.
+- **A matmul's time follows the length of its inner loop, not how much it reads.** The three matmuls with a 768-long inner loop take about 0.22 ms per dispatch whether they produce 768, 2304, or 3072 outputs. The one with a 3072-long inner loop takes 0.85 ms, four times as long. That is about 0.28 microseconds per inner-loop step. With one row there are only 768 to 3072 invocations, each walking its whole column of the weight matrix one element at a time with a stride of a full row, so the dispatch takes as long as one invocation's serial loop and most of the GPU has nothing to do. Stage 3 separates the stride from the small invocation count.
+- **The output head is the counter-example.** It reads 154 MB, 31% of all the weight bytes, in 0.82 ms, because it has 50,257 invocations each reading a contiguous row.
 - **Layernorm is 15% of the step** for the same reason in its purest form: one invocation normalizes a whole row with three serial loops, about 0.15 ms each time, 25 times per token.
-- **The cached rate is not perfectly flat, and attention is what grows.** From 16 to 980 cached positions a step gains 7.3 ms. Softmax (+4.4 ms), the mix over cached values (+3.3 ms), and the scores (+0.2 ms) account for all of it: softmax is one invocation per head walking every cached position, and the mix is one invocation per output element doing the same. Everything else is constant.
+- **The cached rate is not perfectly flat, and attention is what grows.** From 16 to 980 cached positions a step gains 7.5 ms. Softmax (+4.4 ms), the mix over cached values (+3.2 ms), and the scores (+0.2 ms) account for it: softmax is one invocation per head walking every cached position, and the mix is one invocation per output element doing the same. Everything else is constant.
 
 ### Achieved memory bandwidth
 
@@ -235,10 +245,10 @@ One cached decode step reads 494.6 MB of weights: every block's parameters once,
 
 | Positions already in the cache | 16 | 100 | 250 | 500 | 980 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Weights: MB per token x tokens/sec | 20.0 GB/s | 19.5 | 18.3 | 17.0 | 15.5 |
-| Weights plus cached keys and values | 20.1 GB/s | 19.8 | 18.9 | 18.3 | 17.7 |
+| Weights: MB per token x tokens/sec | 20.4 GB/s | 19.7 | 19.1 | 17.8 | 15.6 |
+| Weights plus cached keys and values | 20.5 GB/s | 20.0 | 19.8 | 19.1 | 17.9 |
 
-About 20 GB/s is roughly 7% of the 273 GB/s Apple quotes for the M4 Pro's memory (that figure has not been verified in this project). The kernels differ widely: the output head moves its 154 MB at about 186 GB/s, while the second MLP matmul moves 113 MB at about 11 GB/s. So cached decode is far from bandwidth-bound; it is held back by the shape of the naive matmul when there is only one row.
+About 20 GB/s is 8% of the 252 GB/s this GPU was measured to read at (stage 3), and 7% of the 273 GB/s Apple quotes for the M4 Pro's memory, a figure not verified in this project. The kernels differ widely: the output head moves its 154 MB at about 189 GB/s, while the second MLP matmul moves 113 MB at about 11 GB/s. So cached decode with the naive matmul is far from bandwidth-bound; it is held back by the shape of the naive matmul when there is only one row.
 
 ### On battery in Low Power Mode
 
@@ -249,9 +259,218 @@ The Mac went back to battery partway through the session, so these were measured
 | Last (no cache) | 32.9 | 7.82 | 2.05 |
 | KV cache | 38.5 | 37.5 | 34.1 |
 
-Low Power Mode costs the uncached path about a quarter to a third of its speed (2.05 against 2.71 tokens/sec over 1000 tokens on AC) and the cached path almost nothing (34.1 against 35.8): a cached step's kernel time is the same 23 ms in both power states. The raw runs are in `docs/stage2/low-power/`.
+Low Power Mode costs the uncached path about a third of its speed (2.05 against 2.96 tokens/sec over 1000 tokens on AC) and the cached path almost nothing (34.1 against 34.5): a cached step's kernel time is the same 23 ms in both power states. The raw runs are in `docs/stage2/low-power/`.
 
 All raw per-token timings and profiles for this section are committed in `docs/stage2/`.
+
+## Stage 3: matmul kernels for prefill and for decode
+
+![Four panels: each matmul kernel's multiply-adds per second with 1,024 rows, each kernel's weight bytes read per second with one row against the measured read peak, prefill tokens per second against prompt length, and decode tokens per second against sequence length](docs/stage3/kernels.png)
+
+A matmul in prefill and a matmul in decode are the same formula and two different problems. In prefill the input has one row per prompt token, so every weight is used once per row and the work is arithmetic. In a cached decode step the input has one row, so every weight is used once and the work is reading 494 MB of weights. One kernel does not win both. This stage adds a kernel for each, measures them apart, and measures how fast this GPU can read memory at all.
+
+**Result.** A 1000-token prefill goes from 570 ms to 171 ms (3.3x) with the `blocked` kernel. A cached decode step goes from 24.7 ms to 7.8 ms, 40 to 129 tokens/sec (3.2x), with the `split` kernel. Each kernel does little in the other's place: `split` leaves prefill at 578 ms, and `blocked` alone takes decode only to 77 tokens/sec.
+
+Conditions for every number in this section:
+
+- **Hardware:** MacBook Pro, Apple M4 Pro, 16-core GPU, 24 GB unified memory, macOS 27.2.1.
+- **Power:** on AC power, Low Power Mode off, read with `pmset` before and after every run. Everything here and the re-measured stage 2 tables come from one session, 2026-11-27.
+- **Browser:** Chrome 158.0.8127.37 headless, WebGPU adapter `apple / metal-3`, fp32.
+- **Kernel-level timing:** GPU time of a single dispatch from timestamp queries (Chrome started with `--enable-webgpu-developer-features` so they are not rounded), median of the timed repetitions. Every case's output is checked against an fp64 result; the largest error over all cases is 1.1e-6.
+- **End-to-end timing:** as in stage 2, wall-clock around each pass until the logits readback has resolved, after an untimed warm-up. 3 runs for decode, 5 repetitions for prefill, medians.
+
+### The kernels
+
+Both options take any of these names. `matmul` is used when a pass has many rows, `matvec` when it has exactly one.
+
+| Name | How it works | Memory |
+| --- | --- | --- |
+| `naive` | One invocation per output element, walking the whole inner dimension: 2 loads from the buffers for each multiply-add. | none |
+| `tiled` | The classic tiled matmul. A workgroup of 32 x 32 invocations copies a 32 x 128 piece of the input and a 128 x 32 piece of the weights into workgroup storage, then every invocation reads its row and its column from there. Each value fetched from the big buffers is used 32 times. Uses all 32,768 bytes of workgroup storage and 1,024 invocations per workgroup, both above the WebGPU defaults, so the device requests those limits. | none |
+| `blocked` | One invocation computes a 4 x 4 block of outputs (4 rows by 4 columns) and keeps all 16 sums in registers. Each loop step loads 8 `vec4`s for 64 multiply-adds. No workgroup storage, no barriers. | none |
+| `split` | For one row. 64 invocations share each group of 4 outputs: each sums its own short slice of the inner dimension, leaves the partial sum in workgroup storage, and one of them adds the 64 partials. | none |
+| `split-transposed` | The same, reading an (n, k) copy of each weight matrix in which every output's weights are contiguous. The copies are made on the GPU when the kernel is first selected and freed when no selected kernel needs them. | +339.7 MB |
+
+The output head's table is stored (n, k) already, and every kernel reads it in place.
+
+### Each kernel alone, many rows
+
+One dispatch at GPT-2's four block shapes with 1,024 rows (`pnpm bench --mode kernels`). Time in ms; the last two columns are the four shapes together, as time and as billions of multiply-adds per second. With 1,024 rows the weights are 28 MB used 1,024 times over, so bytes of weights per second says nothing here; it is the measure for one row, below.
+
+| Kernel | 768 to 2304 | 768 to 768 | 768 to 3072 | 3072 to 768 | All four | Multiply-adds/s | vs naive |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `naive` | 10.08 | 3.44 | 13.47 | 13.62 | 40.6 | 178 billion | 1.0x |
+| `tiled` (32 x 32, depth 128) | 3.95 | 1.32 | 5.45 | 5.48 | 16.2 | 447 billion | 2.5x |
+| `blocked` | 1.45 | 0.50 | 1.87 | 1.91 | 5.7 | 1,266 billion | 7.1x |
+| `split` | 9.00 | 2.98 | 12.75 | 16.26 | 41.0 | 177 billion | 1.0x |
+| `split-transposed` | | | | | 68.7 | 106 billion | 0.6x |
+
+The tiled kernel wins over the naive one, 2.5x, and it is not what wins the many-row case. To find the mechanism, these variants exist only in the benchmark (`src/bench/`), each changing one thing:
+
+| Variant, 1,024 rows, four shapes together | Time | Multiply-adds/s | vs naive |
+| --- | ---: | ---: | ---: |
+| Naive on an (n, k) copy: contiguous weights, nothing else changed | 41.0 ms | 177 billion | 1.0x |
+| One output per invocation as a `vec4` dot product of contiguous runs | 42.4 ms | 171 billion | 1.0x |
+| 4 adjacent outputs per invocation: 2 loads for 4 multiply-adds | 14.0 ms | 517 billion | 2.9x |
+| Tiled, 16 x 16 invocations, depth 16 (fits the default limits) | 17.8 ms | 406 billion | 2.3x |
+| `blocked`: 4 x 4 outputs per invocation, 8 loads for 64 multiply-adds | 5.7 ms | 1,266 billion | 7.1x |
+| Blocked on the (n, k) copy | 8.0 ms | 910 billion | 5.1x |
+| Blocked, 8 x 4 outputs per invocation | 8.0 ms | 909 billion | 5.1x |
+
+**The mechanism is fewer loads per multiply-add.** Laying the weights out contiguously changes nothing with many rows, and neither does turning the inner loop into `vec4` dot products. What changes the speed is how many multiply-adds each loaded value takes part in before it is dropped: the naive kernel loads two values for every multiply-add; computing 4 outputs at once reuses each input value 4 times and is 2.9x faster; a 4 x 4 block reuses every loaded value 4 times from a register and is 7.1x faster. The tiled kernel aims at the same thing, reuse, but through workgroup storage: every multiply-add still loads two values, now from the tile instead of the buffer, and each piece costs a copy and two barriers. That is why it gains 2.5x and not 7x. Going past 4 x 4 did not help.
+
+### Each kernel alone, one row
+
+One dispatch with one row, the shape of a decode step. Here each dispatch reads a different copy of the weights (256 MB of copies), so no dispatch finds its matrix still in a cache; a decode step reads every matrix once per token, which is this situation. Repeating the same matrix instead makes `split` look like 362 GB/s, more than memory can deliver, so that measurement is not used.
+
+| Kernel | 768 to 2304 | 768 to 768 | 768 to 3072 | 3072 to 768 | All four | Weights read | vs naive |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `naive` | 0.211 | 0.211 | 0.214 | 0.832 | 1.468 ms | 19 GB/s | 1.0x |
+| `tiled` | 0.142 | 0.061 | 0.171 | 0.232 | 0.607 ms | 47 GB/s | 2.4x |
+| `blocked` | 0.080 | 0.076 | 0.084 | 0.289 | 0.530 ms | 53 GB/s | 2.8x |
+| `split` | 0.034 | 0.014 | 0.045 | 0.047 | 0.139 ms | 203 GB/s | 10.6x |
+| `split-transposed` | 0.036 | 0.014 | 0.045 | 0.044 | 0.139 ms | 204 GB/s | 10.6x |
+
+All four shapes together are 7.08 million multiply-adds and 28.3 MB of weights, so `split` runs at 51 billion multiply-adds per second: 4% of what `blocked` reaches with many rows. With one row the arithmetic is not the limit.
+
+Stage 2 left two suspects for the naive kernel's slowness with one row: it reads each output's weights with a stride of a whole row, and it has only as many invocations as outputs, each walking a long serial loop. A scalar version of the split kernel separates them, changing one at a time:
+
+| One row, four shapes together | Time | Weights read | vs naive |
+| --- | ---: | ---: | ---: |
+| Naive: strided weights, one invocation per output | 1.468 ms | 19 GB/s | 1.0x |
+| Contiguous weights only (naive on the (n, k) copy) | 0.427 ms | 66 GB/s | 3.4x |
+| More invocations only (64 per output, weights as stored) | 0.242 ms | 117 GB/s | 6.1x |
+| Both | 0.149 ms | 189 GB/s | 9.9x |
+| `split` as shipped (64 invocations per 4 outputs, `vec4` loads, weights as stored) | 0.139 ms | 203 GB/s | 10.6x |
+
+**Both suspects were real, and the invocation count mattered more:** 6.1x on its own against 3.4x for contiguous weights, 9.9x together. The shipped kernel gets the contiguity without a copy: in the stored (k, n) layout, 4 adjacent outputs' weights for one k are one `vec4`, so an invocation that computes 4 outputs reads contiguous memory. That is why `split-transposed` and its 340 MB buy nothing; it stays as an option so the comparison can be rerun.
+
+The output head (768 to 50257, 154 MB, one row): naive 0.817 ms (189 GB/s), `split` 0.605 ms (255 GB/s), `blocked` 0.760 ms, `tiled` 3.532 ms.
+
+Between one row and 1,024, all four shapes together, in billions of multiply-adds per second:
+
+| Rows | 1 | 16 | 128 | 1,024 |
+| --- | ---: | ---: | ---: | ---: |
+| `naive` | 5 | 95 | 166 | 178 |
+| `tiled` | 12 | 188 | 448 | 447 |
+| `blocked` | 13 | 287 | 1,162 | 1,266 |
+| `split` | 51 | 171 | 178 | 177 |
+
+### How fast this GPU can read memory
+
+`pnpm bench --mode roofline` runs a kernel that does nothing but read: every invocation adds up one contiguous run of a large buffer and writes one number. Swept over buffer size, run length, and workgroup size, 12 repetitions each, median.
+
+| Buffer | Best rate | At |
+| ---: | ---: | --- |
+| 64 MB | **252 GB/s** | 128-byte runs, workgroups of 256 |
+| 256 MB | 248 GB/s | 128-byte runs, workgroups of 256 |
+| 1 GB | 237 GB/s | 128-byte runs, workgroups of 64 |
+
+**The measured peak is 252 GB/s.** Apple quotes 273 GB/s for the M4 Pro's memory, which this project has not verified; 252 is 92% of it. The output head with the `split` kernel reads at 255 GB/s, so the practical ceiling through WebGPU on this Mac is about 250 GB/s. This is the denominator for achieved bandwidth from here on.
+
+The same sweep shows the one-row effect in isolation. With 256 MB and workgroups of 64, runs of 32 to 1,024 bytes per invocation read at 217 to 243 GB/s; 64 kB runs read at 148 GB/s, and 1 MB runs at 28 GB/s. Few invocations each walking a long run cannot use the memory system, whatever the kernel computes.
+
+### End to end: prefill
+
+One pass over the prompt with the KV cache on and last-position logits, 5 repetitions, median (`pnpm bench --mode prefill --configs kv-cache,kv-cache+tiled,kv-cache+blocked,kv-cache+split`):
+
+| Prompt tokens | `naive` | `tiled` | `blocked` | `split` | `blocked`, prompt tokens/sec |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 | 24.0 ms | 13.5 ms | 12.7 ms | 10.7 ms | 630 |
+| 32 | 31.2 ms | 14.4 ms | 13.5 ms | 22.5 ms | 2,370 |
+| 128 | 77.1 ms | 34.0 ms | 20.0 ms | 70.0 ms | 6,400 |
+| 256 | 141 ms | 63.2 ms | 32.2 ms | 136 ms | 7,950 |
+| 512 | 275 ms | 131 ms | 67.9 ms | 275 ms | 7,541 |
+| 1000 | 570 ms | 297 ms | 171 ms | 578 ms | 5,848 |
+
+GPU time by kernel for the 1000-token prefill, ms:
+
+| | `naive` | `tiled` | `blocked` |
+| --- | ---: | ---: | ---: |
+| The four block matmuls | 468 | 196 | 70 |
+| Attention: scores, softmax, mix | 92 | 92 | 92 |
+| Layernorm, output head, the rest | 8 | 7 | 7 |
+| Sum | 568 | 295 | 169 |
+
+The matmuls were 83% of a long prefill and are now 41%. Attention, which this stage did not touch, is 54% of it, and it is why tokens/sec falls again past 256 tokens: its cost grows with the square of the prompt length.
+
+Without the KV cache every pass has many rows, so `blocked` helps there as well: over 256 new tokens, 42.7 tokens/sec against 10.6 with last-position logits, and 33.3 against 8.86 for the baseline.
+
+### End to end: decode
+
+KV cache on, the 8-token prompt, greedy, ids checked against PyTorch in every run; tokens/sec over the first N new tokens, 3 runs, median with the range in brackets (`pnpm bench --config kv-cache --matmul <name> --matvec <name>`):
+
+| `matmul` / `matvec` | over 16 | over 64 | over 128 | over 256 | One token at length 24 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `naive` / `naive` | 40.5 (40.3 to 40.6) | 40.3 | 39.9 | 39.1 (38.7 to 39.3) | 24.7 ms |
+| `tiled` / `tiled` | 61.4 (61.1 to 61.7) | 60.7 | 60.0 | 58.5 (58.0 to 58.6) | 16.3 ms |
+| `blocked` / `blocked` | 76.6 (75.9 to 80.7) | 75.1 | 73.6 | 71.4 (70.4 to 71.8) | 12.9 ms |
+| `blocked` / `split` | 128.5 (127.4 to 133.2) | 125.0 | 121.7 | 114.4 (109.2 to 114.6) | 7.8 ms |
+| `blocked` / `split-transposed` | 128.3 (122.1 to 131.1) | 125.9 | 121.1 | 114.1 (109.9 to 115.7) | 7.9 ms |
+
+To the full context, 1000 new tokens, 3 runs:
+
+| `matvec` | over 512 | over 768 | over 1000 | One token at length 1008 |
+| --- | ---: | ---: | ---: | ---: |
+| `naive` | 36.7 | 35.4 | 34.5 (34.3 to 34.6) | 33.4 ms |
+| `split` | 104.5 (104.3 to 105.0) | 95.2 | 87.7 (87.7 to 88.6) | 15.2 ms |
+| `split-transposed` | 104.0 | 94.3 | 87.5 | 15.4 ms |
+
+On the page, in headed Chrome with a 413-token prompt and 100 sampled tokens (the recorded demo): prefill 226 ms, 109 ms, and 60 ms with `naive`, `tiled`, and `blocked`, and decode 36 tokens/sec with `naive` against 87 with `split`.
+
+### Why prefill and decode respond differently
+
+Every weight is 4 bytes and takes part in one multiply-add per input row.
+
+- **Decode has one row.** That is 0.25 multiply-adds per byte of weights read. A token needs 123.5 million multiply-adds, which the blocked kernel's arithmetic rate would finish in a tenth of a millisecond, and 494 MB of weights, which at this GPU's 252 GB/s takes 1.96 ms. The reading costs twenty times the arithmetic. Decode is **memory-bound**: the GPU waits on memory, and the only way to go faster in fp32 is to read the weights at closer to full speed.
+- **Prefill has T rows.** That is T / 4 multiply-adds per byte: 250 for a 1000-token prompt. The same 340 MB of block weights now feed 84.9 billion multiply-adds. Reading them once takes 1.4 ms at peak speed and the arithmetic takes 67 ms at the blocked kernel's rate. Prefill is **compute-bound**: memory speed is irrelevant, and the way to go faster is to do more arithmetic per load.
+
+So the two kernels attack different limits, and each is nearly useless against the other's. `blocked` makes arithmetic cheap, which is what prefill needs, and with one row it has 192 to 768 invocations each walking a long serial loop, the naive kernel's problem again. `split` spreads one row's read across 16 times as many invocations as the naive kernel, each with a short run to read, so the read can use the whole memory system, which is what decode needs, and with many rows it does the same two loads per multiply-add as the naive kernel.
+
+Where each now sits against the measured peak:
+
+| | `naive` | Now | The limit |
+| --- | ---: | ---: | --- |
+| Decode: all matmul weights, 494 MB per token | 18.8 ms, 26 GB/s | 2.36 ms, **210 GB/s** | 252 GB/s measured peak, 1.96 ms. Now at 83% of it. |
+| Prefill, 1000 tokens: block matmuls | 468 ms, 181 billion multiply-adds/s | 70 ms, **1,217 billion** | Arithmetic rate. 340 MB of weights in 70 ms is under 5 GB/s, 2% of the peak. |
+
+The two limits cross at about 20 rows: that is where the arithmetic, at the blocked kernel's best rate of 0.067 ms per row, takes as long as reading the block weights once at peak speed. Measured, `split` is still ahead for an 8-token prefill (10.7 ms against 12.7 ms) and `blocked` is ahead at 16 rows in the kernel measurements. The engine uses `matvec` for exactly one row and `matmul` for everything else.
+
+For decode, matmul time is now within 20% of what fp32 weights allow on this machine. Going further means reading fewer bytes: fp16 halves them and int8 quarters them, which is stage 4's subject.
+
+### Where a cached token's time goes now
+
+The stage 2 breakdown again, with `matmul: blocked` and `matvec: split` (`pnpm bench --mode breakdown --matvec split`); milliseconds unless stated:
+
+| Positions already in the cache | 16 | 100 | 250 | 500 | 980 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **Decode step, wall-clock** | **7.6** | **8.3** | **9.2** | **11.4** | **14.9** |
+| Tokens/sec | 131.6 | 120.5 | 108.7 | 87.7 | 67.1 |
+| JavaScript: uniform writes, encode, submit | 0.2 | 0.2 | 0.2 | 0.3 | 0.2 |
+| Same step with every dispatch emptied | 0.8 | 0.8 | 0.7 | 1.0 | 0.8 |
+| GPU, first kernel start to last kernel end | 7.6 | 8.1 | 9.2 | 11.6 | 14.8 |
+| GPU, sum of the kernels' own time | 6.9 | 7.5 | 8.6 | 10.8 | 14.1 |
+| Layernorm (25 dispatches) | 3.71 | 3.70 | 3.69 | 3.73 | 3.69 |
+| Output head matmul, 768 to 50257 (1) | 0.61 | 0.61 | 0.62 | 0.62 | 0.68 |
+| MLP matmul 1, 768 to 3072 (12) | 0.57 | 0.57 | 0.57 | 0.65 | 0.58 |
+| MLP matmul 2, 3072 to 768 (12) | 0.55 | 0.56 | 0.55 | 0.59 | 0.54 |
+| QKV projection matmul, 768 to 2304 (12) | 0.45 | 0.46 | 0.45 | 0.48 | 0.44 |
+| Attention output matmul, 768 to 768 (12) | 0.18 | 0.19 | 0.19 | 0.21 | 0.19 |
+| Attention softmax (12) | 0.17 | 0.51 | 1.16 | 2.25 | 4.06 |
+| Attention mix over cached values (12) | 0.19 | 0.47 | 0.98 | 1.81 | 3.36 |
+| Attention scores over cached keys (12) | 0.10 | 0.10 | 0.12 | 0.22 | 0.29 |
+| Residual add, GELU, cache append, embedding (49) | 0.14 | 0.14 | 0.14 | 0.14 | 0.14 |
+| Weights: MB per token x tokens/sec | 65.1 GB/s | 59.6 | 53.8 | 43.4 | 33.2 |
+
+What is left, for stage 4:
+
+- **The matmuls went from 18.8 ms to 2.36 ms** of a step, 8x, and from 78% of the step to 31%. The second MLP matmul went from 10.15 ms to 0.55 ms.
+- **Layernorm is now the largest single cost: 3.7 ms, 49% of a short-context step.** Nothing about it changed; everything around it shrank. It is one invocation per row with three serial loops over 768 values, the same shape of problem the split kernel fixes for matmul. It was out of scope for this stage and is not fixed.
+- **Attention's serial loops are the second.** Softmax and the mix over cached values grow with the cache, from 0.36 ms at 16 positions to 7.4 ms at 980, half of the step there. They are why the cached rate now falls from about 130 tokens/sec to 67 across the context, where with the naive matmul the same growth was hidden under 18 ms of matmul. Also out of scope and not fixed.
+- **Fixed overhead is 0.8 ms**, about 10% of a short step now, against 3% before.
+- **Whole-step bandwidth is 65 GB/s**, 26% of the peak, against 20 GB/s before. The matmuls alone run at 210 GB/s; the gap between the two numbers is layernorm, attention, and overhead, none of which read weights.
+
+All raw timings and profiles for this section are committed in `docs/stage3/`.
 
 ## Stage 1 baseline numbers (on battery)
 
@@ -300,4 +519,4 @@ Chrome 158 on the M4 Pro, adapter `apple / metal-3` (Chrome hides the device nam
 | `maxStorageBuffersPerShaderStage` | 10 | 8 |
 | `maxUniformBufferBindingSize` | 65,536 | 65,536 |
 
-`shader-f16`, `timestamp-query`, and `subgroups` are all available. A device only gets a limit above the default if it asks for it: the engine requests the adapter's `maxBufferSize` and `maxStorageBufferBindingSize` because the token embedding table alone is 154 MB, over the 128 MB default binding limit. Everything else is still at its default.
+`shader-f16`, `timestamp-query`, and `subgroups` are all available. A device only gets a limit above the default if it asks for it: the engine requests the adapter's `maxBufferSize` and `maxStorageBufferBindingSize` because the token embedding table alone is 154 MB, over the 128 MB default binding limit, and since stage 3 it requests 1,024 invocations per workgroup and 32,768 bytes of workgroup storage for the tiled matmul. Everything else is still at its default.
