@@ -78,6 +78,7 @@ const frameDir = mkdtempSync(join(tmpdir(), "gpt2-webgpu-frames-"));
 const frames: { file: string; at: number }[] = [];
 // Filled in by the take: when the tour began, its beats, and what the run file says.
 let started = 0;
+let stopped = 0;
 const beats: { beat: string; at: number }[] = [];
 let run: Record<string, unknown> = {};
 
@@ -121,14 +122,15 @@ try {
       await page.screenshot({ path: join(outDir, "demo-end.png") });
       await page.waitForTimeout(Math.max(0, endHold - 2500));
       await cdp.send("Page.stopScreencast");
+      stopped = Date.now() / 1000;
       run = { userAgent, recordedAt: new Date().toISOString(), conditions, viewport, tokensPerSecond: state.results, beats };
       for (const [name, value] of Object.entries(state.results)) console.log(name.padEnd(14) + (value === null ? "–" : value.toFixed(value < 10 ? 2 : 1)));
     },
     { viewport, deviceScaleFactor: WIDTH / viewport.width, headed: true },
   );
 
-  // Chrome only sends a frame when the page changes, so each frame is held until the next one.
-  const list = frames.map((f, i) => "file '" + f.file + "'\nduration " + Math.max(0.001, (frames[i + 1]?.at ?? f.at + 0.5) - f.at).toFixed(4));
+  // Chrome only sends a frame when the page changes, so each frame is held until the next one, and the last until the recording stopped.
+  const list = frames.map((f, i) => "file '" + f.file + "'\nduration " + Math.max(0.001, (frames[i + 1]?.at ?? Math.max(stopped, f.at + 0.5)) - f.at).toFixed(4));
   list.push("file '" + frames[frames.length - 1].file + "'");
   writeFileSync(join(frameDir, "list.txt"), list.join("\n"));
   const out = join(outDir, "demo.mp4");
