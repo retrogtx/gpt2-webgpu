@@ -152,10 +152,17 @@ export class Engine {
   private scratch = new Map<string, GPUBuffer>();
   /** (n, k) copies of block weight matrices, by the stored matrix they were made from. */
   private transposedCopies = new Map<GPUBuffer, GPUBuffer>();
-  /** The selected precision's copies of the matmul weights, by the fp32 buffer each was made from. */
-  private quantizedCopies = new Map<GPUBuffer, { data: GPUBuffer; scale: GPUBuffer | null }>();
-  private quantizedFor: Precision = "fp32";
+  /** Quantized copies of the matmul weights: for each way of storing them, by the fp32 buffer each was made from. */
+  private quantizedCopies = new Map<Storage, Map<GPUBuffer, { data: GPUBuffer; scale: GPUBuffer | null }>>();
   private quantizeMsValue = 0;
+  /** Both plans for every set of options built so far, so returning to earlier settings costs nothing. */
+  private plans = new Map<string, { full: Plan; cached: Plan }>();
+  /**
+   * Keep every quantized copy made so far, not only the selected precision's, so that
+   * switching precision is immediate. The price is their GPU memory: 247 MB for fp16 and
+   * 124 MB for int8, beside the 498 MB of fp32.
+   */
+  retainQuantized = false;
   private full!: Plan;
   private cached!: Plan;
   private cachedLengthValue = 0;
@@ -192,12 +199,19 @@ export class Engine {
     return this.optionsValue;
   }
 
-  /** Switches kernels or strategy. Takes effect on the next pass and empties the KV cache. */
-  async setOptions(options: EngineOptions): Promise<void> {
+  /**
+   * Switches kernels or strategy. Takes effect on the next pass and empties the KV cache,
+   * unless keepCache is set. The cache holds keys and values: they are the same, up to
+   * rounding, whichever kernels computed them, but not across weight precisions, so a caller
+   * that keeps the cache answers for that.
+   */
+  async setOptions(options: EngineOptions, keepCache = false): Promise<void> {
     if (this.busy) throw new Error("setOptions called during a pass");
     this.validate(options);
     this.optionsValue = options;
+    const cached = this.cachedLengthValue;
     await this.build();
+    if (keepCache) this.cachedLengthValue = cached;
   }
 
   private validate(options: EngineOptions): void {
@@ -211,26 +225,42 @@ export class Engine {
     }
   }
 
-  /** Milliseconds the last switch to a quantized precision took: reading the fp32 weights back, quantizing them, uploading. */
+  /** Milliseconds the last quantization took: reading the fp32 weights back, quantizing them, uploading. */
   get quantizeMs(): number {
     return this.quantizeMsValue;
   }
 
-  /** Bytes of GPU memory held by the quantized copies; zero at fp32. The fp32 weights stay resident beside them. */
+  /** Bytes of GPU memory held by every quantized copy; zero when only fp32 has been used. The fp32 weights stay resident beside them. */
   get quantizedBytes(): number {
-    return [...this.quantizedCopies.values()].reduce((total, copy) => total + copy.data.size + (copy.scale?.size ?? 0), 0);
+    return [...this.quantizedCopies.values()].flatMap((copies) => [...copies.values()]).reduce((total, copy) => total + copy.data.size + (copy.scale?.size ?? 0), 0);
+  }
+
+  /** The matrices a matmul reads, each with how the selected precision stores it. */
+  private matrices(): { weight: GPUBuffer; rows: number; cols: number; outputsAre: "columns" | "rows"; storage: Storage }[] {
+    const { nEmbd: c, vocabSize } = this.weights.config;
+    const { blocks, table } = STORAGE[this.options.precision];
+    // Conv1D weights are (in, out), so one output's weights are a column; the table is (vocab, n_embd), one output per row.
+    const block = (weight: GPUBuffer, rows: number, cols: number) => ({ weight, rows, cols, outputsAre: "columns" as const, storage: blocks });
+    return [
+      { weight: this.weights.wte, rows: vocabSize, cols: c, outputsAre: "rows", storage: table },
+      ...this.weights.blocks.flatMap((b) => [block(b.attnWeight, c, 3 * c), block(b.attnProjWeight, c, c), block(b.fcWeight, c, 4 * c), block(b.mlpProjWeight, 4 * c, c)]),
+    ];
+  }
+
+  /** The selected precision's copy of a weight buffer, if it reads one. */
+  private copyOf(weight: GPUBuffer) {
+    const { blocks, table } = STORAGE[this.options.precision];
+    return this.quantizedCopies.get(weight === this.weights.wte ? table : blocks)?.get(weight);
   }
 
   /** Bytes of weights the kernels read at the selected precision: the model's size on the GPU if only this precision were kept. */
   get weightBytes(): number {
-    let bytes = this.weights.bytes;
-    for (const [weight, copy] of this.quantizedCopies) bytes += copy.data.size + (copy.scale?.size ?? 0) - weight.size;
-    return bytes;
+    return this.matrices().reduce((bytes, { weight }) => bytes + this.storedBytes(weight) - weight.size, this.weights.bytes);
   }
 
   /** Bytes the kernels read for one of the model's weight buffers at the selected precision, scales included. */
   storedBytes(weight: GPUBuffer): number {
-    const copy = this.quantizedCopies.get(weight);
+    const copy = this.copyOf(weight);
     return copy ? copy.data.size + (copy.scale?.size ?? 0) : weight.size;
   }
 
@@ -240,8 +270,9 @@ export class Engine {
    */
   async quantizedDigests(): Promise<Record<string, string>> {
     const digests: Record<string, string> = {};
-    for (const [weight, copy] of this.quantizedCopies) {
-      digests[weight.label] = await digest({ data: new Uint8Array(await this.read(copy.data)), scale: copy.scale && new Float32Array(await this.read(copy.scale)) });
+    for (const { weight } of this.matrices()) {
+      const copy = this.copyOf(weight);
+      if (copy) digests[weight.label] = await digest({ data: new Uint8Array(await this.read(copy.data)), scale: copy.scale && new Float32Array(await this.read(copy.scale)) });
     }
     return digests;
   }
@@ -258,29 +289,24 @@ export class Engine {
   }
 
   /**
-   * Makes the selected precision's copies of the matmul weights. The checkpoint file is not
-   * kept after loading, so the fp32 values are read back from the GPU, quantized here, and
-   * uploaded as new buffers.
+   * Makes the copies of the matmul weights the selected precision reads and does not have
+   * yet. The checkpoint file is not kept after loading, so the fp32 values are read back from
+   * the GPU, quantized here, and uploaded as new buffers.
    */
   private async quantizeWeights(): Promise<void> {
-    const { device, weights } = this;
-    const { nEmbd: c, vocabSize } = weights.config;
-    const { blocks, table } = STORAGE[this.options.precision];
+    const { device } = this;
+    const missing = this.matrices().filter(({ weight, storage }) => storage !== "fp32" && !this.quantizedCopies.get(storage)?.has(weight));
+    if (missing.length === 0) return;
     const began = performance.now();
-    // Conv1D weights are (in, out), so one output's weights are a column; the table is (vocab, n_embd), one output per row.
-    const matrices: [GPUBuffer, number, number, "columns" | "rows", Storage][] = [[weights.wte, vocabSize, c, "rows", table]];
-    for (const b of weights.blocks) {
-      matrices.push([b.attnWeight, c, 3 * c, "columns", blocks], [b.attnProjWeight, c, c, "columns", blocks], [b.fcWeight, c, 4 * c, "columns", blocks], [b.mlpProjWeight, 4 * c, c, "columns", blocks]);
-    }
     const upload = (label: string, bytes: Uint8Array<ArrayBuffer>) => {
       const buffer = device.createBuffer({ label, size: bytes.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
       device.queue.writeBuffer(buffer, 0, bytes);
       return buffer;
     };
-    for (const [weight, rows, cols, outputsAre, storage] of matrices) {
-      if (storage === "fp32") continue;
-      const { data, scale } = quantize(new Float32Array(await this.read(weight)), rows, cols, outputsAre, storage);
-      this.quantizedCopies.set(weight, { data: upload(weight.label + " " + storage, data), scale: scale && upload(weight.label + " scale", new Uint8Array(scale.buffer)) });
+    for (const { weight, rows, cols, outputsAre, storage } of missing) {
+      const { data, scale } = quantize(new Float32Array(await this.read(weight)), rows, cols, outputsAre, storage as Exclude<Storage, "fp32">);
+      if (!this.quantizedCopies.has(storage)) this.quantizedCopies.set(storage, new Map());
+      this.quantizedCopies.get(storage)!.set(weight, { data: upload(weight.label + " " + storage, data), scale: scale && upload(weight.label + " " + storage + " scale", new Uint8Array(scale.buffer)) });
     }
     await device.queue.onSubmittedWorkDone();
     this.quantizeMsValue = performance.now() - began;
@@ -325,22 +351,38 @@ export class Engine {
   }
 
   private async build(): Promise<void> {
-    if (![this.options.matmul, this.options.matvec].some((name) => MATMUL_KERNELS[name].weights === "transposed")) {
+    // Copies the new settings do not read are released, and with them every plan, since a plan's bind groups may hold them.
+    let released = false;
+    if (this.transposedCopies.size > 0 && ![this.options.matmul, this.options.matvec].some((name) => MATMUL_KERNELS[name].weights === "transposed")) {
       for (const buffer of this.transposedCopies.values()) buffer.destroy();
       this.transposedCopies.clear();
+      released = true;
     }
-    if (this.options.precision !== this.quantizedFor) {
-      for (const copy of this.quantizedCopies.values()) {
+    const reads = new Map(this.matrices().map(({ weight, storage }) => [weight, storage]));
+    for (const [storage, copies] of this.quantizedCopies) {
+      for (const [weight, copy] of copies) {
+        if (this.retainQuantized || reads.get(weight) === storage) continue;
         copy.data.destroy();
         copy.scale?.destroy();
+        copies.delete(weight);
+        released = true;
       }
-      this.quantizedCopies.clear();
-      this.quantizedFor = "fp32";
-      if (this.options.precision !== "fp32") await this.quantizeWeights();
-      this.quantizedFor = this.options.precision;
     }
-    this.full = await this.buildPlan(false);
-    this.cached = await this.buildPlan(true);
+    if (released) {
+      for (const plan of [...this.plans.values()].flatMap((both) => [both.full, both.cached])) {
+        for (const step of plan.steps) if (step.kind === "compute") step.paramsBuffer.destroy();
+      }
+      this.plans.clear();
+    }
+    await this.quantizeWeights();
+    const key = JSON.stringify(this.options);
+    let plans = this.plans.get(key);
+    if (!plans) {
+      plans = { full: await this.buildPlan(false), cached: await this.buildPlan(true) };
+      this.plans.set(key, plans);
+    }
+    this.full = plans.full;
+    this.cached = plans.cached;
     this.cachedLengthValue = 0;
   }
 
@@ -393,7 +435,7 @@ export class Engine {
     // A weight and what follows it in a kernel's bindings: at fp32 the buffer itself and the bias;
     // quantized, the copy, the bias, and for int8 the scales.
     const stored = (weight: GPUBuffer, next: GPUBuffer) => {
-      const copy = this.quantizedCopies.get(weight);
+      const copy = this.copyOf(weight);
       if (!copy) return [weight, next];
       return copy.scale ? [copy.data, next, copy.scale] : [copy.data, next];
     };

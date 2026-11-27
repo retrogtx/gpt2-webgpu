@@ -10,6 +10,7 @@ import { decode, encode } from "../tokenizer.ts";
 import { escapeHtml, gpuPanel } from "./gpu-panel.ts";
 
 export interface GreedyResult {
+  ids: number[];
   tokens: number;
   matched: number;
   /** The first step where the engine and PyTorch picked different tokens, if any. */
@@ -58,6 +59,18 @@ export interface CompareReport {
     passes: { label: string; result: PromptResult }[];
     greedy: GreedyResult;
   }[];
+  /**
+   * Settings switched in the middle of greedy generation, as the demo page does it. At fp32,
+   * with the cache, the logits option, and the kernels switched on and back off at fixed
+   * tokens, the output has to be the plain greedy run's and PyTorch's.
+   */
+  switching: { switches: { at: number; to: string }[]; tokens: number; matchedTorch: number; matchedPlain: number };
+  /**
+   * The weight precision switched mid-generation. There is no PyTorch run that changes
+   * weights halfway, so each stretch is compared with a fresh run at that precision started
+   * from the text before it: equal tokens mean the switch left nothing of the old precision behind.
+   */
+  precisionSwitching: { at: number; precision: Precision; tokens: number; matched: number }[];
   /** Sampling with a fixed seed, cache off against cache on. */
   sampled: { tokens: number; temperature: number; topK: number; seed: number; matched: number; text: string };
   uncapturedErrors: string[];
@@ -164,6 +177,7 @@ async function run(): Promise<CompareReport> {
     }
     const step = got.findIndex((id, i) => id !== g.new_token_ids[i]);
     return {
+      ids: got,
       tokens: g.new_token_ids.length,
       matched: step === -1 ? got.length : step,
       divergence: step === -1 ? null : { step, expected: g.new_token_ids[step], got: got[step], referenceMargin: g.top1_minus_top2[step] },
@@ -226,6 +240,59 @@ async function run(): Promise<CompareReport> {
     });
   }
 
+  say("Switching settings in the middle of greedy generation…");
+  const greedyOptions = { temperature: 0, topK: 0, seed: 0, stopAtEndOfText: false };
+  const everyKernel: EngineOptions = { ...BASELINE_OPTIONS, matmul: "blocked", matvec: "split", others: "fast", logits: "last", kvCache: true };
+  // Starts with one set of options and switches to each scheduled set once that many tokens exist.
+  const liveRun = async (start: EngineOptions, schedule: { at: number; options: EngineOptions }[], tokens: number) => {
+    await engine.setOptions(start);
+    const got: number[] = [];
+    for await (const token of generate(engine, promptIds, { ...greedyOptions, maxNewTokens: tokens })) {
+      got.push(token.id);
+      const next = schedule.find((entry) => entry.at === got.length);
+      if (next) await engine.setOptions(next.options, true);
+    }
+    return got;
+  };
+  const cachedNaive: EngineOptions = { ...BASELINE_OPTIONS, logits: "last", kvCache: true };
+  const kernelSchedule = [
+    { at: 6, to: "logits for the last position only", options: { ...BASELINE_OPTIONS, logits: "last" as const } },
+    { at: 12, to: "KV cache on", options: cachedNaive },
+    { at: 20, to: "blocked matmul for many rows", options: { ...cachedNaive, matmul: "blocked" as const } },
+    { at: 26, to: "split matmul for one row", options: { ...cachedNaive, matmul: "blocked" as const, matvec: "split" as const } },
+    { at: 32, to: "fast layernorm and attention", options: everyKernel },
+    { at: 40, to: "KV cache off", options: { ...everyKernel, kvCache: false } },
+    { at: 46, to: "KV cache on", options: everyKernel },
+    { at: 52, to: "naive kernels", options: cachedNaive },
+    { at: 58, to: "the naive baseline", options: BASELINE_OPTIONS },
+  ];
+  const expectedGreedy = manifest.greedy.new_token_ids;
+  const switched = await liveRun(BASELINE_OPTIONS, kernelSchedule, expectedGreedy.length);
+  const sameUntil = (a: number[], b: number[]) => {
+    const first = a.findIndex((id, i) => id !== b[i]);
+    return first === -1 ? a.length : first;
+  };
+  const switching: CompareReport["switching"] = { switches: kernelSchedule.map(({ at, to }) => ({ at, to })), tokens: expectedGreedy.length, matchedTorch: sameUntil(switched, expectedGreedy), matchedPlain: sameUntil(switched, greedy.ids) };
+
+  say("Switching the weight precision in the middle of greedy generation…");
+  engine.retainQuantized = true;
+  const stretch = 16;
+  const stretches: { at: number; precision: Precision }[] = [
+    { at: 0, precision: "fp32" },
+    { at: stretch, precision: "int8" },
+    { at: 2 * stretch, precision: "fp16" },
+    { at: 3 * stretch, precision: "int8-mixed" },
+  ];
+  const mixedPrecision = await liveRun(everyKernel, stretches.slice(1).map(({ at, precision }) => ({ at, options: { ...everyKernel, precision } })), stretches.length * stretch);
+  const precisionSwitching: CompareReport["precisionSwitching"] = [];
+  for (const { at, precision } of stretches) {
+    await engine.setOptions({ ...everyKernel, precision });
+    const fresh: number[] = [];
+    for await (const token of generate(engine, [...promptIds, ...mixedPrecision.slice(0, at)], { ...greedyOptions, maxNewTokens: stretch })) fresh.push(token.id);
+    precisionSwitching.push({ at, precision, tokens: stretch, matched: sameUntil(mixedPrecision.slice(at, at + stretch), fresh) });
+  }
+  engine.retainQuantized = false;
+
   say("Sampling with a fixed seed, cache off against cache on…");
   const sampling = { maxNewTokens: 64, temperature: 0.8, topK: 40, seed: 1, stopAtEndOfText: false };
   const sampledRun = async (kvCache: boolean) => {
@@ -252,6 +319,8 @@ async function run(): Promise<CompareReport> {
     greedyCached,
     kernels,
     quantized,
+    switching,
+    precisionSwitching,
     sampled,
     uncapturedErrors,
     pass:
@@ -264,6 +333,9 @@ async function run(): Promise<CompareReport> {
       greedyCached.divergence === null &&
       kernels.every((kernel) => kernel.passes.every((p) => p.result.pass) && kernel.greedy.divergence === null) &&
       quantized.every((q) => q.digests.total > 0 && q.digests.matched === q.digests.total && q.passes.every((p) => p.result.pass) && q.greedy.divergence === null) &&
+      switching.matchedTorch === switching.tokens &&
+      switching.matchedPlain === switching.tokens &&
+      precisionSwitching.every((s) => s.matched === s.tokens) &&
       sampled.matched === sampled.tokens &&
       uncapturedErrors.length === 0,
   };
@@ -280,6 +352,9 @@ function render(report: CompareReport) {
     <span class="muted">(smallest top-1/top-2 logit gap in the reference: ${report.greedy.smallestReferenceMargin.toFixed(4)})</span></p>`;
   html += `<p>KV cache, greedy: ${report.greedyCached.matched} of ${report.greedyCached.tokens} tokens match PyTorch ${mark(report.greedyCached.divergence === null)}.
     KV cache, sampling (temperature ${report.sampled.temperature}, top-k ${report.sampled.topK}, seed ${report.sampled.seed}): ${report.sampled.matched} of ${report.sampled.tokens} tokens identical with the cache off and on ${mark(report.sampled.matched === report.sampled.tokens)}.</p>`;
+  html += "<h2>Settings switched while generating: " + mark(report.switching.matchedTorch === report.switching.tokens && report.switching.matchedPlain === report.switching.tokens && report.precisionSwitching.every((s) => s.matched === s.tokens)) + "</h2>";
+  html += "<p>Greedy at fp32, starting from the naive baseline and switching at fixed tokens (" + report.switching.switches.map((s) => "at " + s.at + ": " + escapeHtml(s.to)).join("; ") + "): " + report.switching.matchedTorch + " of " + report.switching.tokens + " tokens match PyTorch and " + report.switching.matchedPlain + " match the plain greedy run " + mark(report.switching.matchedTorch === report.switching.tokens && report.switching.matchedPlain === report.switching.tokens) + ".</p>";
+  html += "<p>Weight precision switched every " + report.precisionSwitching[0].tokens + " tokens with everything else on; each stretch against a fresh run at that precision from the text before it: " + report.precisionSwitching.map((s) => s.precision + " from token " + s.at + ", " + s.matched + " of " + s.tokens + " " + mark(s.matched === s.tokens)).join("; ") + ".</p>";
   html += "<h2>Other kernels: " + mark(report.kernels.every((k) => k.passes.every((p) => p.result.pass) && k.greedy.divergence === null)) + "</h2>";
   html += "<p>Each matmul kernel is selected for both many rows and one row. <em>fast</em> is the fast layernorm and attention kernels with the naive matmul, and <em>blocked/split+fast</em> is everything on. All are compared with the same reference and the same tolerance.</p>";
   html += "<table><tr><th>kernel</th><th>pass</th><th>tensors within tolerance</th><th>worst tensor</th><th>% of its tolerance</th><th>top-1, top-5</th><th>argmax</th><th></th></tr>";

@@ -75,6 +75,11 @@ for (const q of report.quantized) {
   }
   console.log("  " + q.precision.padEnd(22) + " greedy with the KV cache: " + q.greedy.matched + "/" + q.greedy.tokens + " tokens match PyTorch" + (q.greedy.divergence ? "  DIVERGED at step " + q.greedy.divergence.step : ""));
 }
+const sw = report.switching;
+console.log("\nSettings switched during greedy generation at fp32 (" + sw.switches.map((x) => x.at + ": " + x.to).join("; ") + "):");
+console.log("  " + sw.matchedTorch + "/" + sw.tokens + " tokens match PyTorch, " + sw.matchedPlain + "/" + sw.tokens + " match the plain greedy run");
+console.log("Weight precision switched during greedy generation, each stretch against a fresh run at that precision from the text before it:");
+console.log("  " + report.precisionSwitching.map((x) => x.precision + " from token " + x.at + ": " + x.matched + "/" + x.tokens).join("; "));
 const s = report.sampled;
 console.log(`KV cache, sampling (temperature ${s.temperature}, top-k ${s.topK}, seed ${s.seed}): ${s.matched}/${s.tokens} tokens identical with the cache off and on`);
 console.log(`  ${JSON.stringify(s.text)}`);
