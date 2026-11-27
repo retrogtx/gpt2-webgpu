@@ -1,0 +1,55 @@
+// One command: run the engine in real Chrome on this machine's GPU and compare every
+// saved tensor with the PyTorch reference. Exits non-zero on any mismatch.
+//   pnpm compare            headless Chrome
+//   pnpm compare --headed   visible Chrome window
+//   pnpm compare --all      print every tensor instead of a per-block summary
+//   pnpm compare --json f   also write the full report to file f
+//   pnpm compare --inject eps   run with a wrong layernorm epsilon; succeeds only if the comparison catches it
+import { writeFileSync } from "node:fs";
+import type { CompareReport } from "../src/pages/compare.ts";
+import { assertRealGpu, describeGpu, pageResult, withPage } from "./chrome.ts";
+
+const showAll = process.argv.includes("--all");
+const injectAt = process.argv.indexOf("--inject");
+const inject = injectAt === -1 ? null : process.argv[injectAt + 1];
+const report = await withPage(`compare.html${inject ? `?inject=${inject}` : ""}`, (page) => pageResult<CompareReport>(page, "__compare", 300_000));
+const jsonAt = process.argv.indexOf("--json");
+if (jsonAt !== -1) writeFileSync(process.argv[jsonAt + 1], JSON.stringify(report, null, 1));
+const sci = (v: number) => (Number.isFinite(v) ? v.toExponential(2) : String(v)).padStart(9);
+
+console.log(`Adapter: ${describeGpu(report.gpu)}`);
+console.log(`Browser: ${report.gpu.userAgent}`);
+assertRealGpu(report.gpu);
+console.log(`Reference: PyTorch ${report.reference.torch}, transformers ${report.reference.transformers}, ${report.reference.device} ${report.reference.dtype}`);
+console.log(`Tolerance per tensor: ${report.toleranceRule}`);
+if (report.injected) console.log(`INJECTED BUG: ${report.injected} (this run must fail)`);
+console.log(`Tokenizer vs Python: ${report.tokenizer.map((t) => `${t.name} ${t.match ? "match" : "MISMATCH"}`).join(", ")}`);
+
+for (const p of report.prompts) {
+  console.log(`\nPrompt "${p.name}" (${p.tokens} tokens): ${p.pass ? "PASS" : "FAIL"}`);
+  console.log(`  ${"tensor".padEnd(18)} ${"max abs err".padStart(11)} ${"mean abs err".padStart(12)} ${"max |ref|".padStart(10)} ${"tolerance".padStart(10)} ${"fp32-fp64".padStart(10)}`);
+  let failuresShown = 0;
+  for (const r of p.rows) {
+    // Without --all: embeddings, each block's output, the final tensors, and the first few failures.
+    const isSummaryRow = !r.name.startsWith("h.") || /^h\.\d+$/.test(r.name) || (!r.pass && failuresShown++ < 5);
+    if (!showAll && !isSummaryRow) continue;
+    console.log(`  ${r.name.padEnd(18)} ${sci(r.maxAbsErr).padStart(11)} ${sci(r.meanAbsErr).padStart(12)} ${r.refMaxAbs.toPrecision(4).padStart(10)} ${sci(r.tolerance).padStart(10)} ${sci(r.fp64MaxAbsErr).padStart(10)}  ${r.pass ? "ok" : "FAIL"} ${r.note ?? ""}`);
+  }
+  console.log(`  ${p.rows.filter((r) => r.pass).length}/${p.rows.length} tensors within tolerance; worst is ${p.worst.name} at ${(p.worst.ratioToTolerance * 100).toFixed(1)}% of its tolerance`);
+  if (p.firstFailure) console.log(`  FIRST DIVERGING TENSOR: ${p.firstFailure}`);
+  console.log(`  final logits top-1: ${p.top1.match ? "match" : `MISMATCH (expected ${p.top1.expected}, got ${p.top1.got})`}; top-5: ${p.top5.match ? "match" : `MISMATCH (expected ${p.top5.expected}, got ${p.top5.got})`}; max logit err in top-5 ${sci(p.top5.maxLogitErr).trim()}`);
+  console.log(`  argmax matches PyTorch at ${p.argmaxMatches}/${p.tokens} positions`);
+}
+
+const g = report.greedy;
+console.log(`\nGreedy generation: ${g.matched}/${g.tokens} tokens match PyTorch (smallest reference top-1/top-2 gap ${g.smallestReferenceMargin.toFixed(4)})`);
+if (g.divergence) console.log(`  DIVERGED at step ${g.divergence.step}: expected ${g.divergence.expected}, got ${g.divergence.got}; reference gap there ${g.divergence.referenceMargin.toFixed(5)}`);
+console.log(`  ${JSON.stringify(g.text)}`);
+for (const error of report.uncapturedErrors) console.log(`GPU validation error: ${error}`);
+
+console.log(`\n${report.pass ? "PASS" : "FAIL"}`);
+if (report.injected) {
+  console.log(report.pass ? "The injected bug was NOT detected." : "The injected bug was detected, as it should be.");
+  process.exit(report.pass ? 1 : 0);
+}
+process.exit(report.pass ? 0 : 1);
