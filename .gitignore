@@ -9,3 +9,4 @@ __pycache__/
 bench-results/
 test-results/
 renders/
+audio/

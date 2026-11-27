@@ -15,7 +15,9 @@
     "bench": "node scripts/bench.ts",
     "tune": "node scripts/tune-drafter.ts",
     "chart": "node scripts/chart.ts && node scripts/chart-kernels.ts && node scripts/chart-others.ts && node scripts/chart-precision.ts && node scripts/chart-speculative.ts",
-    "record": "node scripts/record.ts"
+    "record": "node scripts/record.ts",
+    "pad": "node scripts/pad.ts",
+    "score": "node scripts/score.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
