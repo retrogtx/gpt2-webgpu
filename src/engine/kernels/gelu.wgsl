@@ -18,9 +18,10 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     return;
   }
   let v = x[i];
-  // tanh on this backend overflows to NaN once its argument passes about 44 (it is evaluated
-  // through exp), and real activations reach arguments in the hundreds. In fp32 tanh(10) is
-  // already exactly 1, so clamping the argument changes no result and removes the overflow.
+  // Measured in Chrome on Apple Metal: tanh(x) returns 0 at x = 44 and NaN from about 44.4
+  // upward (negative arguments are fine), and real activations push this argument into the
+  // hundreds. tanh(9.5) is already exactly 1 in fp32 there, so clamping the argument to
+  // [-10, 10] changes no result and avoids the broken range.
   let inner = clamp(SQRT_2_OVER_PI * (v + 0.044715 * v * v * v), -10.0, 10.0);
   out[i] = 0.5 * v * (1.0 + tanh(inner));
 }

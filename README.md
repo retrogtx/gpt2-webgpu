@@ -64,12 +64,12 @@ Greedy generation matches PyTorch for all 64 tokens. The smallest gap between th
 
 - **Conv1D weights are stored (in, out)**, the transpose of `nn.Linear`: `c_attn.weight` is 768x2304 and the layer computes `x @ W + b`. The engine uses them as stored.
 - **`lm_head` is tied to `wte`**: the file has no `lm_head` tensor, the module shares storage with the embedding table, and it has no bias. The engine multiplies by `wte` in its stored (vocab, n_embd) layout.
-- **The activation is `gelu_new`**, the tanh approximation. It differs from exact GELU by up to 4.7e-4, more than ten times the tolerance at the first activation.
+- **The activation is `gelu_new`**, the tanh approximation. It differs from exact GELU by up to 4.7e-4, which is 6 to 14 times the tolerance at the first activation (7.9e-5 on the long prompt, 3.3e-5 on the short one).
 - **Layernorm epsilon is 1e-5.**
 - **Attention is causal**: the reference probabilities are exactly zero above the diagonal.
 - **The file carries 12 `h.N.attn.bias` tensors that are not parameters**: 1024x1024 lower-triangular masks. 160 tensors in the file, 148 of them parameters (124,439,808 values). The engine skips the masks and masks by index.
 
-One thing the checkpoint does not tell you: **`tanh` on this backend returns NaN for arguments past about 44**, and GELU's inner term reaches the hundreds on real activations. The first comparison run caught it at `h.0.mlp.act`. The kernel clamps the argument to [-10, 10], which changes no fp32 result because tanh(10) already rounds to 1.
+One thing the checkpoint does not tell you: **WGSL `tanh` is wrong for large positive arguments on this backend.** Measured in Chrome 158 on Apple Metal, `tanh(43)` is 1, `tanh(44)` is 0, and from about 44.4 upward it is NaN; negative arguments are fine. GELU's inner term reaches the hundreds on real activations, and the first comparison run caught the NaN at `h.0.mlp.act`. The kernel clamps the argument to [-10, 10], which changes no fp32 result because `tanh(9.5)` is already exactly 1 there.
 
 The tokenizer is the `gpt-tokenizer` library (r50k_base) for now. `pnpm test` checks it against ids produced by Python's `GPT2TokenizerFast` for 21 strings (both reference prompts, whitespace runs, newlines, accents, CJK, emoji, `<|endoftext|>`); the fixture is committed at `tests/fixtures/tokenizer.json`.
 
@@ -105,7 +105,7 @@ The kernels, each its own shader:
 | `gelu` | tanh-approximation GELU | one per element |
 | `add` | residual add | one per element |
 
-A block is: `layernorm -> matmul (QKV) -> attention_scores -> softmax -> attention_mix -> matmul (output projection) -> add -> layernorm -> matmul -> gelu -> matmul -> add`. A forward pass is 148 dispatches encoded into one command buffer and submitted once; it resolves when the last position's logits have been read back.
+A block is: `layernorm -> matmul (QKV) -> attention_scores -> softmax -> attention_mix -> matmul (output projection) -> add -> layernorm -> matmul -> gelu -> matmul -> add`. A forward pass is 147 dispatches encoded into one command buffer and submitted once; it resolves when the last position's logits have been read back.
 
 Scratch buffers are allocated once at the model's 1024-token capacity and reused by every block and every pass. Only the sequence length inside each kernel's uniform params changes from token to token, so the per-token JavaScript cost is small and the baseline measures the kernels.
 
@@ -121,7 +121,7 @@ Scratch buffers are allocated once at the model's 1024-token capacity and reused
 Conditions for every number below:
 
 - **Hardware:** MacBook Pro, Apple M4 Pro, 16-core GPU, 24 GB unified memory, macOS 27.2.1.
-- **Power:** on battery with macOS Low Power Mode **on**. That is this Mac's battery setting, and it lowers GPU speed, so expect higher numbers on AC power. `pnpm bench` prints the power state with every run.
+- **Power:** on battery with macOS Low Power Mode **on**. That is this Mac's battery setting. Low Power Mode caps performance, so numbers on AC power are probably higher; that has not been measured. `pnpm bench` prints the power state with every run.
 - **Browser:** Chrome 158.0.8127.37, WebGPU adapter `apple / metal-3`, headless unless stated.
 - **Workload:** prompt `Hello, I'm a language model,` (8 tokens), greedy decoding, fp32, naive matmul, no KV cache. The generated ids are checked against PyTorch's greedy output in the same run.
 - **Timing:** wall-clock `performance.now()` around each token, from starting the forward pass to holding the sampled id after the logits were read back with `mapAsync`. A token is counted only when its GPU work has finished. Shader compilation is excluded by an untimed 2-token warm-up. `timestamp-query` is not used because Chrome quantizes it to 100 microseconds without developer flags.
