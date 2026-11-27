@@ -28,6 +28,10 @@ export interface Manifest {
   device: string;
   dtype: string;
   checks: Record<string, boolean | number>;
+  /** Present in the dumps made with quantized weights (reference/<precision>/). */
+  precision?: string;
+  /** SHA-256 of each quantized weight tensor as stored, followed by its scales. */
+  quantized_sha256?: Record<string, string>;
   prompts: ReferencePrompt[];
   greedy: {
     prompt: string;
@@ -46,12 +50,15 @@ async function get(path: string): Promise<Response> {
   return res;
 }
 
-export async function loadManifest(): Promise<Manifest> {
-  return (await get("manifest.json")).json();
+/** Where a precision's dump is: fp32 at the top, the quantized ones in a folder each. */
+const folder = (precision: string) => (precision === "fp32" ? "" : precision + "/");
+
+export async function loadManifest(precision = "fp32"): Promise<Manifest> {
+  return (await get(folder(precision) + "manifest.json")).json();
 }
 
-export async function loadReferenceTensors(prompt: ReferencePrompt): Promise<SafetensorsFile> {
-  return parseSafetensors(await (await get(prompt.file)).arrayBuffer());
+export async function loadReferenceTensors(prompt: ReferencePrompt, precision = "fp32"): Promise<SafetensorsFile> {
+  return parseSafetensors(await (await get(folder(precision) + prompt.file)).arrayBuffer());
 }
 
 export { tensorF32 };

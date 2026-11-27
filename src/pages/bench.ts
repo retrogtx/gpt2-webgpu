@@ -5,6 +5,7 @@ import { MATMUL_KERNELS, type MatmulName } from "../engine/matmul.ts";
 import { argmax } from "../engine/sample.ts";
 import { requestGpu, type GpuReport } from "../gpu/device.ts";
 import { loadModel } from "../model/gpt2.ts";
+import { PRECISIONS, type Precision } from "../model/quantize.ts";
 import { encode } from "../tokenizer.ts";
 import chartUrl from "../../docs/stage2/kv-cache.svg";
 import kernelsChartUrl from "../../docs/stage3/kernels.svg";
@@ -88,7 +89,19 @@ const kernelName = (value: string | null): MatmulName => {
   if (!(value in MATMUL_KERNELS)) throw new Error("Unknown matmul kernel " + value);
   return value as MatmulName;
 };
-const options: EngineOptions = { matmul: kernelName(query.get("matmul")), matvec: kernelName(query.get("matvec")), others: query.get("others") === "fast" ? "fast" : "naive", logits: query.get("logits") === "last" ? "last" : "all", kvCache: query.get("kv") === "1" };
+const precisionName = (value: string | null): Precision => {
+  if (value === null) return "fp32";
+  if (!PRECISIONS.includes(value as Precision)) throw new Error("Unknown precision " + value);
+  return value as Precision;
+};
+const options: EngineOptions = {
+  matmul: kernelName(query.get("matmul")),
+  matvec: kernelName(query.get("matvec")),
+  others: query.get("others") === "fast" ? "fast" : "naive",
+  logits: query.get("logits") === "last" ? "last" : "all",
+  kvCache: query.get("kv") === "1",
+  precision: precisionName(query.get("precision")),
+};
 const greedy = { temperature: 0, topK: 0, seed: 0, stopAtEndOfText: false };
 
 async function warmUp(engine: Engine, prompt: number[]) {

@@ -15,7 +15,9 @@ import layernormParallelWgsl from "./kernels/layernorm_parallel.wgsl?raw";
 import softmaxWgsl from "./kernels/softmax.wgsl?raw";
 import softmaxParallelWgsl from "./kernels/softmax_parallel.wgsl?raw";
 import transposeWgsl from "./kernels/transpose.wgsl?raw";
+import { digest, quantize, STORAGE, type Precision, type Storage } from "../model/quantize.ts";
 import { MATMUL_KERNELS, type MatmulKernel, type MatmulName } from "./matmul.ts";
+import { embeddingForPrecision, matmulForPrecision } from "./precision.ts";
 
 /**
  * Runtime switches. The defaults are the naive baseline, and every optimization a later
@@ -44,9 +46,20 @@ export interface EngineOptions {
    * layer's keys and values and runs only the new token's row (`extend`).
    */
   kvCache: boolean;
+  /**
+   * How the matmul weights are stored on the GPU and read by the kernels: the 48 block
+   * matrices and the token table, which is both the embedding and the output head. "fp32"
+   * is the checkpoint as it is. The others are quantized copies, made from the fp32 weights
+   * when the precision is selected, and need the blocked or split kernels. Activations and
+   * arithmetic are fp32 at every setting.
+   */
+  precision: Precision;
 }
 
-export const BASELINE_OPTIONS: EngineOptions = { matmul: "naive", matvec: "naive", others: "naive", logits: "all", kvCache: false };
+export const BASELINE_OPTIONS: EngineOptions = { matmul: "naive", matvec: "naive", others: "naive", logits: "all", kvCache: false, precision: "fp32" };
+
+/** The matmul kernels that can read quantized weights: the ones that load them as vec4s in the stored layout. */
+export const QUANTIZED_KERNELS: MatmulName[] = ["blocked", "split"];
 
 export interface TracedTensor {
   shape: number[];
@@ -139,6 +152,10 @@ export class Engine {
   private scratch = new Map<string, GPUBuffer>();
   /** (n, k) copies of block weight matrices, by the stored matrix they were made from. */
   private transposedCopies = new Map<GPUBuffer, GPUBuffer>();
+  /** The selected precision's copies of the matmul weights, by the fp32 buffer each was made from. */
+  private quantizedCopies = new Map<GPUBuffer, { data: GPUBuffer; scale: GPUBuffer | null }>();
+  private quantizedFor: Precision = "fp32";
+  private quantizeMsValue = 0;
   private full!: Plan;
   private cached!: Plan;
   private cachedLengthValue = 0;
@@ -166,6 +183,7 @@ export class Engine {
   static async create(device: GPUDevice, weights: Gpt2Weights, options: EngineOptions = BASELINE_OPTIONS, maxTokens = weights.config.nPositions): Promise<Engine> {
     if (maxTokens > weights.config.nPositions) throw new Error(`maxTokens ${maxTokens} exceeds the model's ${weights.config.nPositions} positions`);
     const engine = new Engine(device, weights, options, maxTokens);
+    engine.validate(options);
     await engine.build();
     return engine;
   }
@@ -177,8 +195,88 @@ export class Engine {
   /** Switches kernels or strategy. Takes effect on the next pass and empties the KV cache. */
   async setOptions(options: EngineOptions): Promise<void> {
     if (this.busy) throw new Error("setOptions called during a pass");
+    this.validate(options);
     this.optionsValue = options;
     await this.build();
+  }
+
+  private validate(options: EngineOptions): void {
+    if (options.precision === "fp32") return;
+    const unsupported = [options.matmul, options.matvec].find((name) => !QUANTIZED_KERNELS.includes(name));
+    if (unsupported) throw new Error("Precision " + options.precision + " needs the blocked or split matmul kernels; " + unsupported + " reads fp32 weights only");
+    const storages = Object.values(STORAGE[options.precision]);
+    if (storages.includes("fp16") && !this.device.features.has("shader-f16")) throw new Error("fp16 weights need the WebGPU shader-f16 feature, which this device does not have");
+    if (storages.some((storage) => storage.startsWith("int8")) && !navigator.gpu.wgslLanguageFeatures.has("packed_4x8_integer_dot_product")) {
+      throw new Error("int8 weights need WGSL's packed 4x8 integer builtins (unpack4xI8), which this browser does not have");
+    }
+  }
+
+  /** Milliseconds the last switch to a quantized precision took: reading the fp32 weights back, quantizing them, uploading. */
+  get quantizeMs(): number {
+    return this.quantizeMsValue;
+  }
+
+  /** Bytes of GPU memory held by the quantized copies; zero at fp32. The fp32 weights stay resident beside them. */
+  get quantizedBytes(): number {
+    return [...this.quantizedCopies.values()].reduce((total, copy) => total + copy.data.size + (copy.scale?.size ?? 0), 0);
+  }
+
+  /** Bytes the kernels read for one of the model's weight buffers at the selected precision, scales included. */
+  storedBytes(weight: GPUBuffer): number {
+    const copy = this.quantizedCopies.get(weight);
+    return copy ? copy.data.size + (copy.scale?.size ?? 0) : weight.size;
+  }
+
+  /**
+   * SHA-256 of every quantized matrix as it sits on the GPU, by tensor name: the digest
+   * python/quantize.py records, so the comparison can tell that both sides run the same weights.
+   */
+  async quantizedDigests(): Promise<Record<string, string>> {
+    const digests: Record<string, string> = {};
+    for (const [weight, copy] of this.quantizedCopies) {
+      digests[weight.label] = await digest({ data: new Uint8Array(await this.read(copy.data)), scale: copy.scale && new Float32Array(await this.read(copy.scale)) });
+    }
+    return digests;
+  }
+
+  private async read(buffer: GPUBuffer): Promise<ArrayBuffer> {
+    const staging = this.device.createBuffer({ size: buffer.size, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    const encoder = this.device.createCommandEncoder();
+    encoder.copyBufferToBuffer(buffer, 0, staging, 0, buffer.size);
+    this.device.queue.submit([encoder.finish()]);
+    await staging.mapAsync(GPUMapMode.READ);
+    const bytes = staging.getMappedRange().slice(0);
+    staging.destroy();
+    return bytes;
+  }
+
+  /**
+   * Makes the selected precision's copies of the matmul weights. The checkpoint file is not
+   * kept after loading, so the fp32 values are read back from the GPU, quantized here, and
+   * uploaded as new buffers.
+   */
+  private async quantizeWeights(): Promise<void> {
+    const { device, weights } = this;
+    const { nEmbd: c, vocabSize } = weights.config;
+    const { blocks, table } = STORAGE[this.options.precision];
+    const began = performance.now();
+    // Conv1D weights are (in, out), so one output's weights are a column; the table is (vocab, n_embd), one output per row.
+    const matrices: [GPUBuffer, number, number, "columns" | "rows", Storage][] = [[weights.wte, vocabSize, c, "rows", table]];
+    for (const b of weights.blocks) {
+      matrices.push([b.attnWeight, c, 3 * c, "columns", blocks], [b.attnProjWeight, c, c, "columns", blocks], [b.fcWeight, c, 4 * c, "columns", blocks], [b.mlpProjWeight, 4 * c, c, "columns", blocks]);
+    }
+    const upload = (label: string, bytes: Uint8Array<ArrayBuffer>) => {
+      const buffer = device.createBuffer({ label, size: bytes.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
+      device.queue.writeBuffer(buffer, 0, bytes);
+      return buffer;
+    };
+    for (const [weight, rows, cols, outputsAre, storage] of matrices) {
+      if (storage === "fp32") continue;
+      const { data, scale } = quantize(new Float32Array(await this.read(weight)), rows, cols, outputsAre, storage);
+      this.quantizedCopies.set(weight, { data: upload(weight.label + " " + storage, data), scale: scale && upload(weight.label + " scale", new Uint8Array(scale.buffer)) });
+    }
+    await device.queue.onSubmittedWorkDone();
+    this.quantizeMsValue = performance.now() - began;
   }
 
   /** Bytes of GPU memory held by transposed copies of the weights; zero unless a selected kernel needs them. */
@@ -224,6 +322,16 @@ export class Engine {
       for (const buffer of this.transposedCopies.values()) buffer.destroy();
       this.transposedCopies.clear();
     }
+    if (this.options.precision !== this.quantizedFor) {
+      for (const copy of this.quantizedCopies.values()) {
+        copy.data.destroy();
+        copy.scale?.destroy();
+      }
+      this.quantizedCopies.clear();
+      this.quantizedFor = "fp32";
+      if (this.options.precision !== "fp32") await this.quantizeWeights();
+      this.quantizedFor = this.options.precision;
+    }
     this.full = await this.buildPlan(false);
     this.cached = await this.buildPlan(true);
     this.cachedLengthValue = 0;
@@ -260,14 +368,28 @@ export class Engine {
     const headDim = c / nHead;
     const max = this.maxTokens;
 
-    const embedding = await this.pipeline("embedding", embeddingWgsl);
+    const storage = STORAGE[this.options.precision];
+    const embedding = await this.pipeline("embedding:" + storage.table, embeddingForPrecision(embeddingWgsl, storage.table));
     const fast = this.options.others === "fast";
     const layernorm = fast ? await this.pipeline("layernorm_parallel", layernormParallelWgsl) : await this.pipeline("layernorm", layernormWgsl);
     // The naive layernorm and softmax take one invocation per row, the parallel ones a workgroup per row.
     const perRow = (rows: number): [number, number, number] => (fast ? [1, rows, 1] : [groups(rows, ROWS), 1, 1]);
-    const matmulFor = async (name: MatmulName) => ({ kernel: MATMUL_KERNELS[name] as MatmulKernel, pipeline: await this.pipeline("matmul:" + name, MATMUL_KERNELS[name].code) });
-    const manyRows = await matmulFor(this.options.matmul);
-    const oneRow = await matmulFor(this.options.matvec);
+    const matmulFor = async (name: MatmulName, stored: Storage) => ({
+      kernel: MATMUL_KERNELS[name] as MatmulKernel,
+      pipeline: await this.pipeline("matmul:" + name + ":" + stored, matmulForPrecision(MATMUL_KERNELS[name].code, stored)),
+    });
+    const manyRows = await matmulFor(this.options.matmul, storage.blocks);
+    const oneRow = await matmulFor(this.options.matvec, storage.blocks);
+    // The output head reads the token table, which can be stored differently from the block matrices.
+    const headManyRows = await matmulFor(this.options.matmul, storage.table);
+    const headOneRow = await matmulFor(this.options.matvec, storage.table);
+    // A weight and what follows it in a kernel's bindings: at fp32 the buffer itself and the bias;
+    // quantized, the copy, the bias, and for int8 the scales.
+    const stored = (weight: GPUBuffer, next: GPUBuffer) => {
+      const copy = this.quantizedCopies.get(weight);
+      if (!copy) return [weight, next];
+      return copy.scale ? [copy.data, next, copy.scale] : [copy.data, next];
+    };
     const transpose = await this.pipeline("transpose", transposeWgsl);
     const gelu = await this.pipeline("gelu", geluWgsl);
     const add = await this.pipeline("add", addWgsl);
@@ -336,20 +458,20 @@ export class Engine {
         const layout = nByK || useCopy;
         return {
           pipeline,
-          inputs: [input, useCopy ? this.transposed(weight, k, n, transpose) : weight, bias],
+          inputs: [input, ...(useCopy ? [this.transposed(weight, k, n, transpose), bias] : stored(weight, bias))],
           params: (t: number) => [t, k, n, layout ? 1 : 0],
           workgroups: (t: number): [number, number, number] => kernel.workgroups(t, k, n, layout),
         };
       };
-      const many = variant(manyRows);
-      compute(name, many.pipeline, many.inputs, output, many.params, many.workgroups, (t) => [t, n], variant(oneRow));
+      const many = variant(weight === weights.wte ? headManyRows : manyRows);
+      compute(name, many.pipeline, many.inputs, output, many.params, many.workgroups, (t) => [t, n], variant(weight === weights.wte ? headOneRow : oneRow));
     };
     const norm = (name: string, input: GPUBuffer, weight: GPUBuffer, bias: GPUBuffer, output: GPUBuffer) =>
       compute(name, layernorm, [input, weight, bias], output, (t) => [t, c, f32Bits(layerNormEps)], perRow, (t) => [t, c]);
     const residual = (name: string, a: GPUBuffer, b: GPUBuffer, output: GPUBuffer) =>
       compute(name, add, [a, b], output, (t) => [t * c], (t) => [groups(t * c, FLAT), 1, 1], (t) => [t, c]);
 
-    compute("emb", embedding, [this.tokens, weights.wte, weights.wpe], x, (t, start) => [t, c, start], (t) => [groups(c, GRID), groups(t, GRID), 1], (t) => [t, c]);
+    compute("emb", embedding, [this.tokens, ...stored(weights.wte, weights.wpe)], x, (t, start) => [t, c, start], (t) => [groups(c, GRID), groups(t, GRID), 1], (t) => [t, c]);
 
     for (let i = 0; i < nLayer; i++) {
       const b = weights.blocks[i];
@@ -403,7 +525,7 @@ export class Engine {
       const lastRow = this.buffer("last_row", c, 1);
       logits = this.buffer("logits_last", vocabSize, 1);
       steps.push({ kind: "copyLastRow", source: normed, target: lastRow, width: c });
-      compute("logits", oneRow.pipeline, [lastRow, weights.wte, this.zeroBias], logits, () => [1, c, vocabSize, 1], () => oneRow.kernel.workgroups(1, c, vocabSize, true), () => [1, vocabSize]);
+      compute("logits", headOneRow.pipeline, [lastRow, ...stored(weights.wte, this.zeroBias)], logits, () => [1, c, vocabSize, 1], () => headOneRow.kernel.workgroups(1, c, vocabSize, true), () => [1, vocabSize]);
     }
     return { steps, logits, paramsWrittenFor: "" };
   }

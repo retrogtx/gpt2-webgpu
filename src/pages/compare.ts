@@ -1,10 +1,11 @@
-import { assembleRows, comparePrompt, tolerance, TOLERANCE_RULE, type PromptResult } from "../compare/compare.ts";
-import { loadManifest, loadReferenceTensors, tensorF32 } from "../compare/reference.ts";
+import { assembleRows, comparePrompt, tolerance, TOLERANCE_RULE, withFp32RoundingScale, type PromptResult } from "../compare/compare.ts";
+import { loadManifest, loadReferenceTensors, tensorF32, type Manifest } from "../compare/reference.ts";
 import { BASELINE_OPTIONS, Engine, type EngineOptions, type TracedTensor } from "../engine/engine.ts";
 import { generate } from "../engine/generate.ts";
 import { MATMUL_KERNELS, type MatmulName } from "../engine/matmul.ts";
 import { requestGpu, type GpuReport } from "../gpu/device.ts";
 import { loadModel } from "../model/gpt2.ts";
+import { PRECISIONS, type Precision } from "../model/quantize.ts";
 import { decode, encode } from "../tokenizer.ts";
 import { escapeHtml, gpuPanel } from "./gpu-panel.ts";
 
@@ -42,6 +43,21 @@ export interface CompareReport {
    * the cache.
    */
   kernels: { name: string; passes: { label: string; result: PromptResult }[]; greedy: GreedyResult }[];
+  /**
+   * Every quantized precision, with the blocked and split matmuls and the fast kernels,
+   * against PyTorch running the same quantized weights (reference/<precision>/): first that
+   * the weights on the GPU are byte for byte the ones PyTorch used, then the same passes
+   * and tolerance as above. Quantization error is in neither side, so a kernel bug is not
+   * hidden inside it.
+   */
+  quantized: {
+    precision: Precision;
+    /** Milliseconds to read the fp32 weights back, quantize them, and upload the copies. */
+    quantizeMs: number;
+    digests: { total: number; matched: number; firstMismatch: string | null };
+    passes: { label: string; result: PromptResult }[];
+    greedy: GreedyResult;
+  }[];
   /** Sampling with a fixed seed, cache off against cache on. */
   sampled: { tokens: number; temperature: number; topK: number; seed: number; matched: number; text: string };
   uncapturedErrors: string[];
@@ -111,7 +127,7 @@ async function run(): Promise<CompareReport> {
 
   // An odd, short prefill, then every remaining token as its own decode step, with each
   // step's row stitched into place.
-  const cachedSteps = async (prompt: (typeof manifest.prompts)[number]) => {
+  const cachedSteps = async (prompt: (typeof manifest.prompts)[number], precision: Precision = "fp32") => {
     const ids = prompt.token_ids;
     const prefillLength = prompt.name === "short" ? 3 : 5;
     say("KV cache (matmul " + engine.options.matmul + " / " + engine.options.matvec + ", others " + engine.options.others + '), "' + prompt.name + '": prefill of ' + prefillLength + ", then " + (ids.length - prefillLength) + " decode steps…");
@@ -120,7 +136,7 @@ async function run(): Promise<CompareReport> {
     for (let t = prefillLength; t < ids.length; t++) steps.push({ start: t, trace: (await engine.extend([ids[t]], { trace: true })).trace! });
     return {
       label: prompt.name + ": prefill of " + prefillLength + ", then " + (ids.length - prefillLength) + " one-token decode steps",
-      result: comparePrompt(prompt, await loadReferenceTensors(prompt), assembleRows(prompt.tensors, steps)),
+      result: comparePrompt(prompt, await loadReferenceTensors(prompt, precision), assembleRows(prompt.tensors, steps)),
     };
   };
 
@@ -139,9 +155,8 @@ async function run(): Promise<CompareReport> {
   }
 
   say("Greedy generation against PyTorch…");
-  const g = manifest.greedy;
-  const promptIds = manifest.prompts.find((p) => p.name === g.prompt)!.token_ids;
-  const greedyRun = async (options: EngineOptions): Promise<GreedyResult> => {
+  const promptIds = manifest.prompts.find((p) => p.name === manifest.greedy.prompt)!.token_ids;
+  const greedyRun = async (options: EngineOptions, g: Manifest["greedy"] = manifest.greedy): Promise<GreedyResult> => {
     await engine.setOptions(options);
     const got: number[] = [];
     for await (const token of generate(engine, promptIds, { maxNewTokens: g.new_token_ids.length, temperature: 0, topK: 0, seed: 0, stopAtEndOfText: false })) {
@@ -164,12 +179,12 @@ async function run(): Promise<CompareReport> {
     { name: "fast", options: { ...BASELINE_OPTIONS, others: "fast" } },
     { name: "blocked/split+fast", options: { ...BASELINE_OPTIONS, matmul: "blocked", matvec: "split", others: "fast" } },
   ];
-  const kernels: CompareReport["kernels"] = [];
-  for (const { name, options } of variants) {
-    await engine.setOptions(options);
-    const passes: CompareReport["kernels"][number]["passes"] = [];
-    for (const prompt of manifest.prompts) {
-      const reference = await loadReferenceTensors(prompt);
+  // The engine as it is set, against one precision's reference: on both prompts the full pass,
+  // a cached prefill of the whole prompt, and a short prefill followed by one-token decode steps.
+  const allPasses = async (name: string, from: Manifest, precision: Precision = "fp32") => {
+    const passes: { label: string; result: PromptResult }[] = [];
+    for (const prompt of from.prompts) {
+      const reference = await loadReferenceTensors(prompt, precision);
       say("Kernels " + name + ', "' + prompt.name + '": full forward pass…');
       const { trace } = await engine.forward(prompt.token_ids, { trace: true });
       passes.push({ label: prompt.name + ": full forward pass", result: comparePrompt(prompt, reference, trace!) });
@@ -177,10 +192,38 @@ async function run(): Promise<CompareReport> {
       engine.reset();
       const prefill = await engine.extend(prompt.token_ids, { trace: true });
       passes.push({ label: prompt.name + ": prefill of all " + prompt.token_ids.length + " tokens with the cache", result: comparePrompt(prompt, reference, prefill.trace!) });
-      passes.push(await cachedSteps(prompt));
+      passes.push(await cachedSteps(prompt, precision));
     }
+    return passes;
+  };
+  const kernels: CompareReport["kernels"] = [];
+  for (const { name, options } of variants) {
+    await engine.setOptions(options);
+    const passes = await allPasses(name, manifest);
     say("Kernels " + name + ": greedy generation with the KV cache…");
     kernels.push({ name, passes, greedy: await greedyRun({ ...options, logits: "last", kvCache: true }) });
+  }
+
+  const quantized: CompareReport["quantized"] = [];
+  for (const precision of PRECISIONS.filter((p) => p !== "fp32")) {
+    const options: EngineOptions = { ...BASELINE_OPTIONS, matmul: "blocked", matvec: "split", others: "fast", precision };
+    say("Quantizing the weights to " + precision + "…");
+    await engine.setOptions(options);
+    const own = await loadManifest(precision);
+    own.prompts = withFp32RoundingScale(own.prompts, manifest.prompts);
+    const expected = own.quantized_sha256 ?? {};
+    const got = await engine.quantizedDigests();
+    const names = [...new Set([...Object.keys(expected), ...Object.keys(got)])];
+    const mismatched = names.filter((name) => got[name] !== expected[name]);
+    const passes = await allPasses(precision, own, precision);
+    say("Weights " + precision + ": greedy generation with the KV cache…");
+    quantized.push({
+      precision,
+      quantizeMs: engine.quantizeMs,
+      digests: { total: names.length, matched: names.length - mismatched.length, firstMismatch: mismatched[0] ?? null },
+      passes,
+      greedy: await greedyRun({ ...options, logits: "last", kvCache: true }, own.greedy),
+    });
   }
 
   say("Sampling with a fixed seed, cache off against cache on…");
@@ -208,6 +251,7 @@ async function run(): Promise<CompareReport> {
     cached,
     greedyCached,
     kernels,
+    quantized,
     sampled,
     uncapturedErrors,
     pass:
@@ -219,6 +263,7 @@ async function run(): Promise<CompareReport> {
       cached.every((c) => c.result.pass) &&
       greedyCached.divergence === null &&
       kernels.every((kernel) => kernel.passes.every((p) => p.result.pass) && kernel.greedy.divergence === null) &&
+      quantized.every((q) => q.digests.total > 0 && q.digests.matched === q.digests.total && q.passes.every((p) => p.result.pass) && q.greedy.divergence === null) &&
       sampled.matched === sampled.tokens &&
       uncapturedErrors.length === 0,
   };
@@ -243,6 +288,17 @@ function render(report: CompareReport) {
       html += "<tr><td>" + kernel.name + "</td><td>" + escapeHtml(label) + "</td><td>" + p.rows.filter((r) => r.pass).length + "/" + p.rows.length + "</td><td>" + p.worst.name + "</td><td>" + (p.worst.ratioToTolerance * 100).toFixed(1) + "</td><td>" + mark(p.top1.match && p.top5.match) + "</td><td>" + p.argmaxMatches + "/" + p.tokens + "</td><td>" + mark(p.pass) + "</td></tr>";
     }
     html += "<tr><td>" + kernel.name + "</td><td>greedy with the KV cache</td><td colspan=5>" + kernel.greedy.matched + " of " + kernel.greedy.tokens + " tokens match PyTorch</td><td>" + mark(kernel.greedy.divergence === null) + "</td></tr>";
+  }
+  html += "</table>";
+  html += "<h2>Quantized weights: " + mark(report.quantized.every((q) => q.digests.matched === q.digests.total && q.passes.every((p) => p.result.pass) && q.greedy.divergence === null)) + "</h2>";
+  html += "<p>Each precision runs with the blocked and split matmuls and the fast kernels, and is compared with PyTorch running the same quantized weights, by the same rule, with each tensor's rounding scale taken as the larger of the fp32-to-fp64 gaps measured with the quantized weights and with the fp32 weights. The first row checks that the weights on the GPU are byte for byte the ones PyTorch used (SHA-256 of every quantized tensor), so what is left to differ is the kernels.</p>";
+  html += "<table><tr><th>weights</th><th>pass</th><th>tensors within tolerance</th><th>worst tensor</th><th>% of its tolerance</th><th>top-1, top-5</th><th>argmax</th><th></th></tr>";
+  for (const q of report.quantized) {
+    html += "<tr><td>" + q.precision + "</td><td>quantized weights identical to PyTorch's</td><td colspan=5>" + q.digests.matched + " of " + q.digests.total + " tensors" + (q.digests.firstMismatch ? ", first mismatch " + escapeHtml(q.digests.firstMismatch) : "") + " (quantized in " + (q.quantizeMs / 1000).toFixed(1) + " s)</td><td>" + mark(q.digests.total > 0 && q.digests.matched === q.digests.total) + "</td></tr>";
+    for (const { label, result: p } of q.passes) {
+      html += "<tr><td>" + q.precision + "</td><td>" + escapeHtml(label) + "</td><td>" + p.rows.filter((r) => r.pass).length + "/" + p.rows.length + "</td><td>" + p.worst.name + "</td><td>" + (p.worst.ratioToTolerance * 100).toFixed(1) + "</td><td>" + mark(p.top1.match && p.top5.match) + "</td><td>" + p.argmaxMatches + "/" + p.tokens + "</td><td>" + mark(p.pass) + "</td></tr>";
+    }
+    html += "<tr><td>" + q.precision + "</td><td>greedy with the KV cache</td><td colspan=5>" + q.greedy.matched + " of " + q.greedy.tokens + " tokens match PyTorch with the same weights</td><td>" + mark(q.greedy.divergence === null) + "</td></tr>";
   }
   html += "</table>";
   if (report.uncapturedErrors.length) html += `<p class="error">${escapeHtml(report.uncapturedErrors.join("\n"))}</p>`;

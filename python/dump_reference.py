@@ -6,8 +6,14 @@ tensor by tensor. Each prompt becomes one safetensors file; reference/manifest.j
 lists the tensors in forward order and carries everything that is not a tensor.
 
 Run from the repo root with: pnpm reference
+
+With --precision fp16, int8, int8-tensor, or int8-mixed the weights of both models are quantized first
+(python/quantize.py) and the dump goes to reference/<precision>/. The engine in that
+precision is then checked against PyTorch running the same quantized weights, with the
+same tolerance, so a kernel bug cannot hide inside quantization error.
 """
 
+import argparse
 import copy
 import json
 import math
@@ -19,6 +25,8 @@ import transformers
 from safetensors import safe_open
 from safetensors.numpy import save_file
 from transformers import GPT2LMHeadModel, GPT2TokenizerFast
+
+import quantize
 
 ROOT = Path(__file__).resolve().parent.parent
 WEIGHTS = ROOT / "weights" / "gpt2"
@@ -171,6 +179,10 @@ def verify_traps(model, tok):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--precision", choices=("fp32",) + quantize.PRECISIONS, default="fp32")
+    precision = parser.parse_args().precision
+    out_dir = OUT if precision == "fp32" else OUT / precision
     torch.manual_seed(0)
     torch.set_num_threads(1)  # one thread fixes the summation order, so reruns are bit-identical
     tok = GPT2TokenizerFast.from_pretrained(WEIGHTS, local_files_only=True)
@@ -180,8 +192,12 @@ def main():
     model64 = copy.deepcopy(model).double()
 
     checks = verify_traps(model, tok)
-    OUT.mkdir(exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    digests = {} if precision == "fp32" else quantize.apply(model, model64, precision)
     manifest = {
+        "precision": precision,
+        # SHA-256 of each quantized weight tensor as stored (and its scales), for the engine to match.
+        "quantized_sha256": digests,
         "model": "openai-community/gpt2",
         "torch": torch.__version__,
         "transformers": transformers.__version__,
@@ -212,7 +228,7 @@ def main():
                     "fp64_mean_abs_err": float(diff.mean()),
                 }
             )
-        save_file({k: np.ascontiguousarray(v.numpy()) for k, v in acts.items()}, OUT / f"{name}.safetensors")
+        save_file({k: np.ascontiguousarray(v.numpy()) for k, v in acts.items()}, out_dir / f"{name}.safetensors")
         logits = acts["logits"]
         top5 = torch.topk(logits[-1], 5)
         manifest["prompts"].append(
@@ -247,7 +263,10 @@ def main():
     print(f"greedy: {GREEDY_NEW_TOKENS} tokens, smallest top1-top2 gap {min(margins):.4f}, fp64 agrees: {new == new64}")
     print("  " + repr(PROMPTS["short"] + tok.decode(new)))
 
-    (OUT / "manifest.json").write_text(json.dumps(manifest))
+    (out_dir / "manifest.json").write_text(json.dumps(manifest))
+    if precision != "fp32":
+        print(f"wrote {out_dir}/ ({precision} weights)")
+        return
 
     cases = list(PROMPTS.values()) + TOKENIZER_CASES
     TOKENIZER_FIXTURE.parent.mkdir(parents=True, exist_ok=True)

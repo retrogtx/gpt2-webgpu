@@ -3,6 +3,7 @@ import { generate } from "../engine/generate.ts";
 import { MATMUL_KERNELS, MATMUL_LABELS, type MatmulName } from "../engine/matmul.ts";
 import { requestGpu, WebGpuUnavailable } from "../gpu/device.ts";
 import { loadModel } from "../model/gpt2.ts";
+import { PRECISION_LABELS, PRECISIONS, type Precision } from "../model/quantize.ts";
 import { decode, encode, END_OF_TEXT } from "../tokenizer.ts";
 import { escapeHtml, gpuPanel } from "./gpu-panel.ts";
 
@@ -20,6 +21,13 @@ function fail(error: unknown) {
   console.error(error);
 }
 
+/** Bytes of weights the engine reads at its precision: the model's size on the GPU if only that precision were kept. */
+function weightBytes(engine: Engine): number {
+  const { weights } = engine;
+  const matrices = [weights.wte, ...weights.blocks.flatMap((b) => [b.attnWeight, b.attnProjWeight, b.fcWeight, b.mlpProjWeight])];
+  return matrices.reduce((total, matrix) => total + engine.storedBytes(matrix) - matrix.size, weights.bytes);
+}
+
 async function main() {
   const { device, report } = await requestGpu();
   $("gpu").innerHTML = gpuPanel(report);
@@ -32,12 +40,14 @@ async function main() {
   for (const id of ["matmul", "matvec"]) {
     for (const name of Object.keys(MATMUL_KERNELS) as MatmulName[]) $<HTMLSelectElement>(id).add(new Option(MATMUL_LABELS[name], name));
   }
+  for (const precision of PRECISIONS) $<HTMLSelectElement>("precision").add(new Option(PRECISION_LABELS[precision], precision));
   const options = (): EngineOptions => ({
     matmul: $<HTMLSelectElement>("matmul").value as MatmulName,
     matvec: $<HTMLSelectElement>("matvec").value as MatmulName,
     others: $<HTMLInputElement>("others").checked ? "fast" : "naive",
     logits: $<HTMLSelectElement>("logits").value as EngineOptions["logits"],
     kvCache: $<HTMLInputElement>("kv-cache").checked,
+    precision: $<HTMLSelectElement>("precision").value as Precision,
   });
   const engine = await Engine.create(device, weights, options());
   status.textContent = `Ready. ${(weights.bytes / 1e6).toFixed(0)} MB of fp32 weights on the GPU.`;
@@ -55,7 +65,9 @@ async function main() {
     stopButton.disabled = false;
     status.className = "";
     try {
-      await engine.setOptions(options());
+      const wanted = options();
+      if (wanted.precision !== engine.options.precision && wanted.precision !== "fp32") status.textContent = "Quantizing the weights to " + wanted.precision + "…";
+      await engine.setOptions(wanted);
       // Untimed: the first dispatch of a pipeline pays one-off costs, and these two passes take them
       // for both the many-row and the one-row kernels before the clock starts.
       status.textContent = "Warming up the kernels…";
@@ -101,7 +113,7 @@ async function main() {
       const used = engine.options;
       const item = document.createElement("li");
       const copies = engine.transposedBytes ? " (+" + (engine.transposedBytes / 1e6).toFixed(0) + " MB transposed weights)" : "";
-      item.textContent = "prefill " + prefillMs.toFixed(0) + " ms (" + prompt.length + " tokens, matmul " + used.matmul + ") | decode " + decodeRate.toFixed(2) + " tokens/sec (" + (ids.length - 1) + " tokens, matmul " + (used.kvCache ? used.matvec : used.matmul) + copies + ") | KV cache " + (used.kvCache ? "ON" : "off") + ", logits " + used.logits + ", layernorm and attention " + used.others;
+      item.textContent = "prefill " + prefillMs.toFixed(0) + " ms (" + prompt.length + " tokens, matmul " + used.matmul + ") | decode " + decodeRate.toFixed(2) + " tokens/sec (" + (ids.length - 1) + " tokens, matmul " + (used.kvCache ? used.matvec : used.matmul) + copies + ") | KV cache " + (used.kvCache ? "ON" : "off") + ", logits " + used.logits + ", layernorm and attention " + used.others + " | weights " + used.precision + " (" + (weightBytes(engine) / 1e6).toFixed(0) + " MB)";
       $("history").append(item);
     } catch (error) {
       fail(error);

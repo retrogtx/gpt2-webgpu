@@ -65,6 +65,16 @@ for (const kernel of report.kernels) {
   }
   console.log("  " + kernel.name.padEnd(22) + " greedy with the KV cache: " + kernel.greedy.matched + "/" + kernel.greedy.tokens + " tokens match PyTorch" + (kernel.greedy.divergence ? "  DIVERGED at step " + kernel.greedy.divergence.step : ""));
 }
+console.log("\nQuantized weights, blocked/split+fast, each against PyTorch running the same quantized weights,");
+console.log("same rule, with each tensor's rounding scale the larger of the gaps measured with the quantized and with the fp32 weights:");
+for (const q of report.quantized) {
+  const identical = q.digests.total > 0 && q.digests.matched === q.digests.total;
+  console.log("  " + q.precision.padEnd(22) + " " + "weights on the GPU identical to PyTorch's (SHA-256)".padEnd(52) + " " + (q.digests.matched + "/" + q.digests.total).padStart(8) + " tensors, quantized in " + (q.quantizeMs / 1000).toFixed(1) + " s  " + (identical ? "PASS" : "FAIL" + (q.digests.firstMismatch ? " first at " + q.digests.firstMismatch : "")));
+  for (const { label, result: p } of q.passes) {
+    console.log("  " + q.precision.padEnd(22) + " " + label.padEnd(52) + " " + (p.rows.filter((r) => r.pass).length + "/" + p.rows.length).padStart(8) + " " + p.worst.name.padEnd(16) + " " + (p.worst.ratioToTolerance * 100).toFixed(1).padStart(8) + "  " + (p.top1.match && p.top5.match ? "match" : "MISMATCH").padEnd(8) + " " + p.argmaxMatches + "/" + p.tokens + "  " + (p.pass ? "PASS" : "FAIL" + (p.firstFailure ? " first at " + p.firstFailure : "")));
+  }
+  console.log("  " + q.precision.padEnd(22) + " greedy with the KV cache: " + q.greedy.matched + "/" + q.greedy.tokens + " tokens match PyTorch" + (q.greedy.divergence ? "  DIVERGED at step " + q.greedy.divergence.step : ""));
+}
 const s = report.sampled;
 console.log(`KV cache, sampling (temperature ${s.temperature}, top-k ${s.topK}, seed ${s.seed}): ${s.matched}/${s.tokens} tokens identical with the cache off and on`);
 console.log(`  ${JSON.stringify(s.text)}`);

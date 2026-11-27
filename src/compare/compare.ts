@@ -32,6 +32,25 @@ export function tolerance(ref: ReferenceTensor): number {
   return Math.max(NOISE_FACTOR * ref.fp64_max_abs_err, FLOOR_REL * Math.max(1, ref.max_abs));
 }
 
+/**
+ * The prompts of a quantized dump, with each tensor's rounding scale taken as the larger of
+ * the gap measured in that dump and the gap measured at the same tensor in the fp32 dump.
+ *
+ * One fp32-to-fp64 gap is a single sample of the rounding scale, and where one huge element
+ * decides a tensor's largest error the sample can land near zero. With int8 weights on the
+ * short prompt it did: the residual stream's largest element (2,480, in block 2) came out
+ * 0.4 fp32 ulps from fp64, where the same element with fp32 weights is 22 ulps away. The
+ * computation rounds no less because its weights were quantized, so the quantized
+ * comparisons are held to the scale measured either way. Without this the int8 engine
+ * fails 4 tensors by at most 8%, each on that element, 11 ulps from PyTorch.
+ */
+export function withFp32RoundingScale(own: ReferencePrompt[], fp32: ReferencePrompt[]): ReferencePrompt[] {
+  return own.map((prompt) => {
+    const base = new Map(fp32.find((p) => p.name === prompt.name)?.tensors.map((t) => [t.name, t.fp64_max_abs_err]));
+    return { ...prompt, tensors: prompt.tensors.map((t) => ({ ...t, fp64_max_abs_err: Math.max(t.fp64_max_abs_err, base.get(t.name) ?? 0) })) };
+  });
+}
+
 export interface TensorRow {
   name: string;
   shape: number[];
