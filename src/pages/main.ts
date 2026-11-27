@@ -1,5 +1,6 @@
 import { Engine, type EngineOptions } from "../engine/engine.ts";
 import { generate } from "../engine/generate.ts";
+import { MATMUL_KERNELS, MATMUL_LABELS, type MatmulName } from "../engine/matmul.ts";
 import { requestGpu, WebGpuUnavailable } from "../gpu/device.ts";
 import { loadModel } from "../model/gpt2.ts";
 import { decode, encode, END_OF_TEXT } from "../tokenizer.ts";
@@ -28,7 +29,15 @@ async function main() {
   const weights = await loadModel(device, undefined, (received, total) => {
     status.textContent = `Loading weights: ${(received / 1e6).toFixed(0)} of ${(total / 1e6).toFixed(0)} MB`;
   });
-  const options = (): EngineOptions => ({ matmul: "naive", logits: $<HTMLSelectElement>("logits").value as EngineOptions["logits"], kvCache: $<HTMLInputElement>("kv-cache").checked });
+  for (const id of ["matmul", "matvec"]) {
+    for (const name of Object.keys(MATMUL_KERNELS) as MatmulName[]) $<HTMLSelectElement>(id).add(new Option(MATMUL_LABELS[name], name));
+  }
+  const options = (): EngineOptions => ({
+    matmul: $<HTMLSelectElement>("matmul").value as MatmulName,
+    matvec: $<HTMLSelectElement>("matvec").value as MatmulName,
+    logits: $<HTMLSelectElement>("logits").value as EngineOptions["logits"],
+    kvCache: $<HTMLInputElement>("kv-cache").checked,
+  });
   const engine = await Engine.create(device, weights, options());
   status.textContent = `Ready. ${(weights.bytes / 1e6).toFixed(0)} MB of fp32 weights on the GPU.`;
   generateButton.disabled = false;
@@ -46,6 +55,12 @@ async function main() {
     status.className = "";
     try {
       await engine.setOptions(options());
+      // Untimed: the first dispatch of a pipeline pays one-off costs, and these two passes take them
+      // for both the many-row and the one-row kernels before the clock starts.
+      status.textContent = "Warming up the kernels…";
+      await engine.forward([0, 0]);
+      await engine.forward([0]);
+      engine.reset();
       status.textContent = `Generating from a ${prompt.length}-token prompt…`;
       output.innerHTML = `<span class="muted">${escapeHtml(promptText)}</span><span id="generated"></span>`;
       const generated = $<HTMLSpanElement>("generated");
@@ -84,7 +99,8 @@ async function main() {
       status.textContent = `${abort.signal.aborted ? "Stopped" : "Done"}: ${ids.length} tokens in ${seconds.toFixed(2)} s (${(ids.length / seconds).toFixed(2)} tokens/sec).`;
       const used = engine.options;
       const item = document.createElement("li");
-      item.textContent = `KV cache ${used.kvCache ? "ON " : "off"} | logits ${used.logits} | ${prompt.length}-token prompt, ${ids.length} new tokens in ${seconds.toFixed(2)} s = ${(ids.length / seconds).toFixed(2)} tokens/sec | prefill ${prefillMs.toFixed(0)} ms, decode ${decodeRate.toFixed(2)} tokens/sec`;
+      const copies = engine.transposedBytes ? " (+" + (engine.transposedBytes / 1e6).toFixed(0) + " MB transposed weights)" : "";
+      item.textContent = "prefill " + prefillMs.toFixed(0) + " ms (" + prompt.length + " tokens, matmul " + used.matmul + ") | decode " + decodeRate.toFixed(2) + " tokens/sec (" + (ids.length - 1) + " tokens, matmul " + (used.kvCache ? used.matvec : used.matmul) + copies + ") | KV cache " + (used.kvCache ? "ON" : "off") + ", logits " + used.logits;
       $("history").append(item);
     } catch (error) {
       fail(error);

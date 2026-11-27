@@ -58,6 +58,10 @@ export async function requestGpu(): Promise<Gpu> {
     requiredLimits: {
       maxBufferSize: adapter.limits.maxBufferSize,
       maxStorageBufferBindingSize: adapter.limits.maxStorageBufferBindingSize,
+      // The tiled matmul wants bigger workgroups and more workgroup storage than the defaults
+      // (256 invocations, 16,384 bytes).
+      maxComputeInvocationsPerWorkgroup: Math.min(adapter.limits.maxComputeInvocationsPerWorkgroup, 1024),
+      maxComputeWorkgroupStorageSize: Math.min(adapter.limits.maxComputeWorkgroupStorageSize, 32768),
     },
   });
   const info = adapter.info;

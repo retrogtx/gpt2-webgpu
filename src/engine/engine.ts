@@ -8,20 +8,19 @@ import embeddingWgsl from "./kernels/embedding.wgsl?raw";
 import geluWgsl from "./kernels/gelu.wgsl?raw";
 import kvAppendWgsl from "./kernels/kv_append.wgsl?raw";
 import layernormWgsl from "./kernels/layernorm.wgsl?raw";
-import matmulNaiveWgsl from "./kernels/matmul_naive.wgsl?raw";
 import softmaxWgsl from "./kernels/softmax.wgsl?raw";
-
-/** Matmul kernels selectable at runtime. Every variant shares the bindings and Params of matmul_naive.wgsl. */
-export const MATMUL_KERNELS = {
-  naive: matmulNaiveWgsl,
-} as const;
+import transposeWgsl from "./kernels/transpose.wgsl?raw";
+import { MATMUL_KERNELS, type MatmulKernel, type MatmulName } from "./matmul.ts";
 
 /**
  * Runtime switches. The defaults are the naive baseline, and every optimization a later
  * stage adds is another value here, so before and after are measurable in one build.
  */
 export interface EngineOptions {
-  matmul: keyof typeof MATMUL_KERNELS;
+  /** The matmul kernel for passes over more than one row: a prefill, and every pass without the KV cache. */
+  matmul: MatmulName;
+  /** The matmul kernel for passes over exactly one row: a decode step with the KV cache. */
+  matvec: MatmulName;
   /**
    * "all" computes logits for every row a pass processes, as a plain forward pass does.
    * "last" computes them only for the final row, the only one generation reads.
@@ -34,7 +33,7 @@ export interface EngineOptions {
   kvCache: boolean;
 }
 
-export const BASELINE_OPTIONS: EngineOptions = { matmul: "naive", logits: "all", kvCache: false };
+export const BASELINE_OPTIONS: EngineOptions = { matmul: "naive", matvec: "naive", logits: "all", kvCache: false };
 
 export interface TracedTensor {
   shape: number[];
@@ -82,6 +81,8 @@ interface ComputeStep {
   paramsBuffer: GPUBuffer;
   params: (count: number, start: number) => Uint32Array<ArrayBuffer>;
   workgroups: (count: number, start: number) => [number, number, number];
+  /** Used in place of the four fields above when the pass has exactly one row. */
+  oneRow?: Pick<ComputeStep, "pipeline" | "bindGroup" | "params" | "workgroups">;
   output: GPUBuffer;
   /** Shape of the output for tracing, or null when the output is not a tensor of its own (cache appends). */
   shape: ((count: number, start: number) => number[]) | null;
@@ -114,6 +115,8 @@ export class Engine {
   private optionsValue: EngineOptions;
   private pipelines = new Map<string, GPUComputePipeline>();
   private scratch = new Map<string, GPUBuffer>();
+  /** (n, k) copies of block weight matrices, by the stored matrix they were made from. */
+  private transposedCopies = new Map<GPUBuffer, GPUBuffer>();
   private full!: Plan;
   private cached!: Plan;
   private cachedLengthValue = 0;
@@ -156,6 +159,11 @@ export class Engine {
     await this.build();
   }
 
+  /** Bytes of GPU memory held by transposed copies of the weights; zero unless a selected kernel needs them. */
+  get transposedBytes(): number {
+    return [...this.transposedCopies.values()].reduce((total, buffer) => total + buffer.size, 0);
+  }
+
   /** How many positions the KV cache holds. */
   get cachedLength(): number {
     return this.cachedLengthValue;
@@ -190,9 +198,33 @@ export class Engine {
   }
 
   private async build(): Promise<void> {
+    if (![this.options.matmul, this.options.matvec].some((name) => MATMUL_KERNELS[name].weights === "transposed")) {
+      for (const buffer of this.transposedCopies.values()) buffer.destroy();
+      this.transposedCopies.clear();
+    }
     this.full = await this.buildPlan(false);
     this.cached = await this.buildPlan(true);
     this.cachedLengthValue = 0;
+  }
+
+  /** The (n, k) copy of a weight matrix stored (k, n), made on the GPU the first time it is asked for. */
+  private transposed(weight: GPUBuffer, k: number, n: number, pipeline: GPUComputePipeline): GPUBuffer {
+    let copy = this.transposedCopies.get(weight);
+    if (!copy) {
+      const { device } = this;
+      copy = device.createBuffer({ label: weight.label + " transposed", size: weight.size, usage: GPUBufferUsage.STORAGE });
+      const params = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+      device.queue.writeBuffer(params, 0, new Uint32Array([k, n]));
+      const encoder = device.createCommandEncoder();
+      const pass = encoder.beginComputePass({ label: "transpose" });
+      pass.setPipeline(pipeline);
+      pass.setBindGroup(0, device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [params, weight, copy].map((buffer, binding) => ({ binding, resource: { buffer } })) }));
+      pass.dispatchWorkgroups(groups(n, GRID), groups(k, GRID));
+      pass.end();
+      device.queue.submit([encoder.finish()]);
+      this.transposedCopies.set(weight, copy);
+    }
+    return copy;
   }
 
   /**
@@ -208,7 +240,10 @@ export class Engine {
 
     const embedding = await this.pipeline("embedding", embeddingWgsl);
     const layernorm = await this.pipeline("layernorm", layernormWgsl);
-    const matmul = await this.pipeline(`matmul:${this.options.matmul}`, MATMUL_KERNELS[this.options.matmul]);
+    const matmulFor = async (name: MatmulName) => ({ kernel: MATMUL_KERNELS[name] as MatmulKernel, pipeline: await this.pipeline("matmul:" + name, MATMUL_KERNELS[name].code) });
+    const manyRows = await matmulFor(this.options.matmul);
+    const oneRow = await matmulFor(this.options.matvec);
+    const transpose = await this.pipeline("transpose", transposeWgsl);
     const gelu = await this.pipeline("gelu", geluWgsl);
     const add = await this.pipeline("add", addWgsl);
     const softmax = await this.pipeline("softmax", softmaxWgsl);
@@ -239,22 +274,48 @@ export class Engine {
       params: (count: number, start: number) => number[],
       workgroups: ComputeStep["workgroups"],
       shape: ComputeStep["shape"],
+      oneRowVariant?: { pipeline: GPUComputePipeline; inputs: GPUBuffer[]; params: (count: number, start: number) => number[]; workgroups: ComputeStep["workgroups"] },
     ) => {
       const paramsBuffer = device.createBuffer({ label: `${name} params`, size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-      const bindGroup = device.createBindGroup({
-        label: name,
-        layout: pipeline.getBindGroupLayout(0),
-        entries: [paramsBuffer, ...inputs, output].map((buffer, binding) => ({ binding, resource: { buffer } })),
-      });
-      const packed = (count: number, start: number) => {
+      const bind = (stepPipeline: GPUComputePipeline, stepInputs: GPUBuffer[]) =>
+        device.createBindGroup({
+          label: name,
+          layout: stepPipeline.getBindGroupLayout(0),
+          entries: [paramsBuffer, ...stepInputs, output].map((buffer, binding) => ({ binding, resource: { buffer } })),
+        });
+      const pack = (values: (count: number, start: number) => number[]) => (count: number, start: number) => {
         const words = new Uint32Array(4);
-        words.set(params(count, start));
+        words.set(values(count, start));
         return words;
       };
-      steps.push({ kind: "compute", name, pipeline, bindGroup, paramsBuffer, params: packed, workgroups, output, shape });
+      steps.push({
+        kind: "compute",
+        name,
+        pipeline,
+        bindGroup: bind(pipeline, inputs),
+        paramsBuffer,
+        params: pack(params),
+        workgroups,
+        oneRow: oneRowVariant && { pipeline: oneRowVariant.pipeline, bindGroup: bind(oneRowVariant.pipeline, oneRowVariant.inputs), params: pack(oneRowVariant.params), workgroups: oneRowVariant.workgroups },
+        output,
+        shape,
+      });
     };
-    const linear = (name: string, input: GPUBuffer, weight: GPUBuffer, bias: GPUBuffer, output: GPUBuffer, k: number, n: number) =>
-      compute(name, matmul, [input, weight, bias], output, (t) => [t, k, n, 0], (t) => [groups(n, GRID), groups(t, GRID), 1], (t) => [t, n]);
+    // A matmul with one kernel for many rows and another for one row. nByK says how `weight` is laid out.
+    const linear = (name: string, input: GPUBuffer, weight: GPUBuffer, bias: GPUBuffer, output: GPUBuffer, k: number, n: number, nByK = false) => {
+      const variant = ({ kernel, pipeline }: typeof manyRows) => {
+        const useCopy = !nByK && kernel.weights === "transposed";
+        const layout = nByK || useCopy;
+        return {
+          pipeline,
+          inputs: [input, useCopy ? this.transposed(weight, k, n, transpose) : weight, bias],
+          params: (t: number) => [t, k, n, layout ? 1 : 0],
+          workgroups: (t: number): [number, number, number] => kernel.workgroups(t, k, n, layout),
+        };
+      };
+      const many = variant(manyRows);
+      compute(name, many.pipeline, many.inputs, output, many.params, many.workgroups, (t) => [t, n], variant(oneRow));
+    };
     const norm = (name: string, input: GPUBuffer, weight: GPUBuffer, bias: GPUBuffer, output: GPUBuffer) =>
       compute(name, layernorm, [input, weight, bias], output, (t) => [t, c, f32Bits(layerNormEps)], (t) => [groups(t, ROWS), 1, 1], (t) => [t, c]);
     const residual = (name: string, a: GPUBuffer, b: GPUBuffer, output: GPUBuffer) =>
@@ -293,12 +354,12 @@ export class Engine {
     let logits: GPUBuffer;
     if (this.options.logits === "all") {
       logits = this.buffer("logits_all", vocabSize);
-      compute("logits", matmul, [normed, weights.wte, this.zeroBias], logits, (t) => [t, c, vocabSize, 1], (t) => [groups(vocabSize, GRID), groups(t, GRID), 1], (t) => [t, vocabSize]);
+      linear("logits", normed, weights.wte, this.zeroBias, logits, c, vocabSize, true);
     } else {
       const lastRow = this.buffer("last_row", c, 1);
       logits = this.buffer("logits_last", vocabSize, 1);
       steps.push({ kind: "copyLastRow", source: normed, target: lastRow, width: c });
-      compute("logits", matmul, [lastRow, weights.wte, this.zeroBias], logits, () => [1, c, vocabSize, 1], () => [groups(vocabSize, GRID), 1, 1], () => [1, vocabSize]);
+      compute("logits", oneRow.pipeline, [lastRow, weights.wte, this.zeroBias], logits, () => [1, c, vocabSize, 1], () => oneRow.kernel.workgroups(1, c, vocabSize, true), () => [1, vocabSize]);
     }
     return { steps, logits, paramsWrittenFor: "" };
   }
@@ -341,7 +402,7 @@ export class Engine {
       const key = `${count}:${start}`;
       // A skipCompute step stands in for a real one, which always has a new position to write.
       if (plan.paramsWrittenFor !== key || options.skipCompute) {
-        for (const step of plan.steps) if (step.kind === "compute") device.queue.writeBuffer(step.paramsBuffer, 0, step.params(count, start));
+        for (const step of plan.steps) if (step.kind === "compute") device.queue.writeBuffer(step.paramsBuffer, 0, (count === 1 && step.oneRow ? step.oneRow : step).params(count, start));
         plan.paramsWrittenFor = key;
       }
 
@@ -359,10 +420,11 @@ export class Engine {
           label: step.name,
           timestampWrites: querySet ? { querySet, beginningOfPassWriteIndex: query++, endOfPassWriteIndex: query++ } : undefined,
         });
-        pass.setPipeline(step.pipeline);
-        pass.setBindGroup(0, step.bindGroup);
+        const use = count === 1 && step.oneRow ? step.oneRow : step;
+        pass.setPipeline(use.pipeline);
+        pass.setBindGroup(0, use.bindGroup);
         if (options.skipCompute) pass.dispatchWorkgroups(0);
-        else pass.dispatchWorkgroups(...step.workgroups(count, start));
+        else pass.dispatchWorkgroups(...use.workgroups(count, start));
         pass.end();
         if (options.trace && step.shape) {
           // Scratch buffers are reused by later steps, so each output is copied out right after it is written.

@@ -10,7 +10,7 @@
   <body>
     <nav><a href="/">Generate</a><a href="/compare.html">Compare with PyTorch</a><a href="/bench.html">Benchmark</a></nav>
     <h1>GPT-2 small on WebGPU</h1>
-    <p class="muted">124M parameters, 12 layers, running on this machine's GPU through hand-written WGSL compute shaders: one invocation per matmul output element, fp32. With the KV cache off, every new token reruns the whole sequence. With it on, the prompt runs once and each new token runs only its own row.</p>
+    <p class="muted">124M parameters, 12 layers, running on this machine's GPU through hand-written WGSL compute shaders, fp32. With the KV cache off, every new token reruns the whole sequence. With it on, the prompt runs once (prefill) and each new token runs only its own row (decode). Prefill multiplies a matrix by a matrix and decode multiplies a matrix by one vector, so each has its own choice of matmul kernel; the naive one, one invocation per output element, is the baseline for both.</p>
     <div id="gpu"></div>
     <p id="status">Checking for WebGPU…</p>
 
@@ -27,6 +27,8 @@
         </select>
       </label>
       <label class="toggle"><input id="kv-cache" type="checkbox" /> KV cache</label>
+      <label>Matmul for many rows (prefill) <select id="matmul"></select></label>
+      <label>Matmul for one row (decode with the cache) <select id="matvec"></select></label>
       <button id="generate" disabled>Generate</button>
       <button id="stop" disabled>Stop</button>
     </div>
@@ -41,7 +43,7 @@
     </div>
     <ol id="history" class="mono"></ol>
     <div id="output"><span class="muted">Generated text appears here.</span></div>
-    <p class="muted">Tokens/sec is tokens generated divided by wall-clock time since Generate was pressed. A token counts once its logits have been read back from the GPU and it has been sampled, so the time covers finished work only. Prefill is the first token, whose pass processes the whole prompt; decode is every token after it.</p>
+    <p class="muted">Tokens/sec is tokens generated divided by wall-clock time since Generate was pressed. A token counts once its logits have been read back from the GPU and it has been sampled, so the time covers finished work only. Prefill is the first token, whose pass processes the whole prompt; decode is every token after it. Two tiny untimed passes run first, so the one-off cost of a pipeline's first dispatch is not counted.</p>
     <script type="module" src="/src/pages/main.ts"></script>
   </body>
 </html>
