@@ -3,11 +3,15 @@
 //   pnpm record --end 7      seconds the end card is held (default 7)
 //   pnpm record --out dir    where the files go (default renders/)
 //
+// It then checks its own take: frames that differ from the one before, per second, in each beat of
+// the tour. A beat in which the model is running and that falls far below the others is a page that
+// stalled, and the take fails.
+//
 // The video is a straight recording: the script presses "Play the tour" and does nothing else.
 // The title card, the narration, the camera moves, the pointer, and the end card with the
 // run's own numbers are all the page's. Frames come from Chrome's own screencast of the page,
 // so only the page is captured and nothing else on the screen. The system ffmpeg encodes them.
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -58,6 +62,11 @@ const conditions = [
 ].filter(Boolean).join(" · ");
 console.log("Conditions: " + conditions);
 
+// A beat with the model running that shows fewer than this share of the typical beat's distinct frames is a stalled page.
+const STALLED_BELOW = 0.5;
+// The two cards are still by design.
+const STILL_BEATS = ["title", "end"];
+
 interface TourState {
   state: string;
   beat: string;
@@ -67,6 +76,10 @@ interface TourState {
 mkdirSync(outDir, { recursive: true });
 const frameDir = mkdtempSync(join(tmpdir(), "gpt2-webgpu-frames-"));
 const frames: { file: string; at: number }[] = [];
+// Filled in by the take: when the tour began, its beats, and what the run file says.
+let started = 0;
+const beats: { beat: string; at: number }[] = [];
+let run: Record<string, unknown> = {};
 
 try {
   await withPage(
@@ -85,8 +98,7 @@ try {
       await cdp.send("Page.startScreencast", { format: "jpeg", quality: 85, maxWidth: WIDTH, maxHeight: HEIGHT, everyNthFrame: 1 });
       await page.waitForTimeout(400);
       await page.locator("#tour").click();
-      const started = Date.now();
-      const beats: { beat: string; at: number }[] = [];
+      started = Date.now();
       let state: TourState = { state: "playing", beat: "", results: {} };
       const taken = new Set<string>();
       while (state.state === "playing" || state.state === "idle") {
@@ -109,7 +121,7 @@ try {
       await page.screenshot({ path: join(outDir, "demo-end.png") });
       await page.waitForTimeout(Math.max(0, endHold - 2500));
       await cdp.send("Page.stopScreencast");
-      writeFileSync(join(outDir, "demo-run.json"), JSON.stringify({ userAgent, recordedAt: new Date().toISOString(), conditions, viewport, tokensPerSecond: state.results, beats }, null, 1));
+      run = { userAgent, recordedAt: new Date().toISOString(), conditions, viewport, tokensPerSecond: state.results, beats };
       for (const [name, value] of Object.entries(state.results)) console.log(name.padEnd(14) + (value === null ? "–" : value.toFixed(value < 10 ? 2 : 1)));
     },
     { viewport, deviceScaleFactor: WIDTH / viewport.width, headed: true },
@@ -125,7 +137,29 @@ try {
     ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", join(frameDir, "list.txt"), "-vf", "fps=30,scale=" + WIDTH + ":" + HEIGHT + ":flags=lanczos:in_range=pc:out_range=tv,format=yuv420p", "-c:v", "libx264", "-crf", "18", "-movflags", "+faststart", out],
     { stdio: "inherit" },
   );
+
+  // How smooth the take is. ffmpeg's mpdecimate drops every frame that repeats the one before; what is left is counted by beat.
+  const shown = spawnSync("ffmpeg", ["-hide_banner", "-i", out, "-vf", "mpdecimate,showinfo", "-f", "null", "-"], { encoding: "utf8", maxBuffer: 256 * 2 ** 20 });
+  const distinct = [...shown.stderr.matchAll(/pts_time:([\d.]+)/g)].map((match) => Number(match[1]));
+  const length = Number(/Duration: (\d+):(\d+):([\d.]+)/.exec(shown.stderr)?.slice(1).reduce((total, part) => total * 60 + Number(part), 0) ?? 0);
+  // The video starts at the first captured frame, a moment before the tour does.
+  const lead = started / 1000 - frames[0].at;
+  const smoothness = beats.map(({ beat, at }, i) => {
+    const from = lead + at;
+    const to = i + 1 < beats.length ? lead + beats[i + 1].at : length;
+    return { beat, seconds: to - from, distinctPerSecond: distinct.filter((time) => time >= from && time < to).length / (to - from) };
+  });
+  const moving = smoothness.filter((s) => !STILL_BEATS.includes(s.beat)).map((s) => s.distinctPerSecond).sort((a, b) => a - b);
+  const typical = moving[Math.floor(moving.length / 2)] ?? 0;
+  const stalled = smoothness.filter((s) => !STILL_BEATS.includes(s.beat) && s.distinctPerSecond < STALLED_BELOW * typical);
+  console.log("\nDistinct frames per second by beat (the video has 30; the two cards are still):");
+  for (const s of smoothness) console.log("  " + s.beat.padEnd(18) + s.distinctPerSecond.toFixed(1).padStart(5) + "   over " + s.seconds.toFixed(1) + " s" + (stalled.includes(s) ? "   STALLED" : ""));
+  writeFileSync(join(outDir, "demo-run.json"), JSON.stringify({ ...run, smoothness: smoothness.map((s) => ({ beat: s.beat, seconds: Number(s.seconds.toFixed(2)), distinctPerSecond: Number(s.distinctPerSecond.toFixed(1)) })) }, null, 1));
   console.log("Wrote " + out + " (" + frames.length + " frames captured) and its stills and run file in " + outDir);
+  if (stalled.length > 0) {
+    console.error("FAILED TAKE: " + stalled.map((s) => s.beat).join(", ") + " showed fewer than " + STALLED_BELOW * 100 + "% of the typical beat's " + typical.toFixed(1) + " distinct frames per second. The page stalled; do not use this video.");
+    process.exitCode = 1;
+  }
 } finally {
   rmSync(frameDir, { recursive: true, force: true });
 }
