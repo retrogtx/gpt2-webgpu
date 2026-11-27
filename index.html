@@ -1,127 +1,209 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="fit">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/pages/style.css" />
-    <link rel="stylesheet" href="/src/pages/demo.css" />
     <title>GPT-2 on WebGPU</title>
   </head>
   <body class="demo">
-    <nav><a href="/">Demo</a><a href="/compare.html">Compare with PyTorch</a><a href="/bench.html">Benchmark</a></nav>
-    <header>
-      <h1>GPT-2 small, from scratch, on this machine's GPU</h1>
-      <p class="muted">124 million parameters on hand-written WebGPU compute shaders. Every optimization is a switch: flip one while text streams and watch the speed change.</p>
-    </header>
-    <p id="status">Checking for WebGPU…</p>
+    <div id="app">
+      <header class="top">
+        <a class="brand" href="/"><i></i>GPT-2 small <span>on WebGPU</span></a>
+        <nav><a href="/" aria-current="page">Demo</a><a href="/compare.html">Compare with PyTorch</a><a href="/bench.html">Benchmark</a></nav>
+        <span class="spacer"></span>
+        <span id="status" class="status">Checking for WebGPU…</span>
+        <button id="tour" class="button accent" disabled>Play the tour</button>
+        <button id="details-open" class="button" aria-controls="details" aria-expanded="false">Details</button>
+      </header>
 
-    <main>
-      <section class="panel" aria-label="Controls">
-        <textarea id="prompt" rows="3" spellcheck="false">Hello, I'm a language model,</textarea>
-        <div class="row">
-          <button id="generate" class="primary" disabled>Generate</button>
-          <button id="stop" disabled>Stop</button>
-          <span class="presets">
-            <button id="preset-baseline" title="Stage 1: every switch off">Naive baseline</button>
-            <button id="preset-all" title="Every switch on, int8-mixed weights, speculative decoding">Everything on</button>
-          </span>
-        </div>
-
-        <fieldset>
-          <legend>Stage 2 · KV cache</legend>
-          <label class="switch"><input id="kv-cache" type="checkbox" /><span>KV cache</span></label>
-          <p class="hint">Keep every position's keys and values, so a new token runs one row and not the whole text again.</p>
-          <label class="switch"><input id="logits-last" type="checkbox" /><span>Logits for the last position only</span></label>
-          <p class="hint">Skip the 50,257-way output for positions nobody reads.</p>
-        </fieldset>
-
-        <fieldset>
-          <legend>Stage 3 · Matmul kernels</legend>
-          <div class="choice"><span>The prompt (many rows)</span><div class="segmented" id="matmul" role="radiogroup" aria-label="Matmul kernel for many rows"></div></div>
-          <p class="hint">Blocked: each GPU thread computes a 4 × 4 block of outputs, so every value it loads is used 8 times.</p>
-          <div class="choice"><span>Each new token (one row)</span><div class="segmented" id="matvec" role="radiogroup" aria-label="Matmul kernel for one row"></div></div>
-          <p class="hint">Split: 64 GPU threads share each output, so one row keeps the whole GPU busy.</p>
-        </fieldset>
-
-        <fieldset>
-          <legend>Stage 3b · Layernorm and attention</legend>
-          <label class="switch"><input id="others" type="checkbox" /><span>Fast layernorm and attention kernels</span></label>
-          <p class="hint">A workgroup shares each row where one thread used to walk it alone.</p>
-        </fieldset>
-
-        <fieldset>
-          <legend>Stage 4 · Weight precision</legend>
-          <div class="segmented" id="precision" role="radiogroup" aria-label="How the weights are stored"></div>
-          <p class="hint" id="precision-hint"></p>
-        </fieldset>
-
-        <fieldset>
-          <legend>Stage 5 · Speculative decoding</legend>
-          <label class="switch"><input id="speculate" type="checkbox" /><span>Draft ahead by copying, check in one pass</span></label>
-          <p class="hint" id="speculate-hint"></p>
-        </fieldset>
-
-        <details>
-          <summary>Sampling and length</summary>
-          <div class="fields">
-            <label>New tokens <input id="max-tokens" type="number" min="1" max="100000" value="400" /></label>
-            <label>Temperature (0 = greedy) <input id="temperature" type="number" min="0" max="5" step="0.1" value="0.8" /></label>
-            <label>Top-k (0 = off) <input id="top-k" type="number" min="0" max="50257" value="40" /></label>
-            <label>Seed <input id="seed" type="number" min="0" value="1" /></label>
-          </div>
-          <p class="hint">The model holds 1,024 tokens. When they are full, generation keeps the most recent 256, runs them as a new prompt, and goes on.</p>
-        </details>
+      <section class="narration" id="narration-box" aria-live="polite">
+        <p class="eyebrow"><span id="narration-step">GPT-2 small · 124 million parameters · hand-written WebGPU shaders</span><span id="narration-delta"></span></p>
+        <p id="narration">Getting the model onto this machine's GPU.</p>
       </section>
 
-      <section class="live" aria-label="Live measurements">
-        <div class="tiles">
-          <div class="tile meter"><strong id="rate">–</strong><span>tokens/sec right now</span></div>
-          <div class="tile"><strong id="prefill">–</strong><span id="prefill-label">prefill: the prompt in one pass</span></div>
-          <div class="tile"><strong id="decode-rate">–</strong><span>decode tokens/sec, whole run</span></div>
-          <div class="tile"><strong id="count">–</strong><span id="count-label">tokens generated</span></div>
+      <div id="viewport">
+        <div id="camera">
+          <main class="stage">
+            <section class="text-card focusable" id="text-card" aria-label="Prompt and generated text">
+              <div class="prompt-row">
+                <label><span class="eyebrow">Prompt</span><textarea id="prompt" spellcheck="false">Hello, I'm a language model,</textarea></label>
+                <div class="actions">
+                  <button id="generate" class="button primary" disabled>Generate</button>
+                  <button id="stop" class="button" disabled>Stop</button>
+                </div>
+              </div>
+              <div class="output-box"><div id="output" class="output"><span class="placeholder">The model's text streams here.</span></div></div>
+              <div class="legend" id="legend" hidden>
+                <span class="eyebrow">Drafts</span>
+                <span><span class="tok drafted">copied ahead and accepted</span></span>
+                <span><span class="rejected">rejected</span> then <span class="tok replacement">the model's own token</span></span>
+              </div>
+            </section>
+
+            <section class="meter-card" aria-label="Live measurements">
+              <div class="rate focusable" id="meter">
+                <div class="rate-row">
+                  <strong id="rate" class="idle">–</strong>
+                  <div class="rate-side">
+                    <span class="delta" id="delta" hidden></span>
+                    <span class="rate-label">tokens per second</span>
+                  </div>
+                </div>
+                <div class="stats" id="stats">
+                  <div><strong id="s-prefill">–</strong><span>prefill, the prompt in one pass</span></div>
+                  <div><strong id="s-average">–</strong><span>tokens/sec, whole run</span></div>
+                  <div><strong id="s-context">–</strong><span>tokens in context</span></div>
+                </div>
+                <div class="stats" id="stats-spec" hidden>
+                  <div><strong id="s-accept">–</strong><span>of drafts accepted</span></div>
+                  <div><strong id="s-per-pass">–</strong><span>tokens per pass</span></div>
+                  <div><strong id="s-speedup">–</strong><span>against one token per pass</span></div>
+                </div>
+              </div>
+
+              <div class="gauge focusable" id="gauge">
+                <div class="gauge-head">
+                  <span class="eyebrow" id="gauge-title">Memory bandwidth the matmuls use</span>
+                  <strong id="gauge-value">–</strong>
+                  <span id="gauge-share"></span>
+                </div>
+                <div class="bar" id="gauge-bar">
+                  <div class="clip"><div class="fill" id="gauge-fill"></div></div>
+                  <div class="mark" id="mark-measured"><span>this GPU's peak, 252 GB/s</span></div>
+                </div>
+              </div>
+
+              <div class="chart focusable" id="chart-box">
+                <span class="eyebrow">Tokens per second over this run</span>
+                <canvas id="chart"></canvas>
+              </div>
+            </section>
+          </main>
+
+          <section class="journey focusable" id="journey" aria-label="The optimizations, in the order they were built">
+            <div class="journey-head">
+              <span class="eyebrow">The journey</span><span>Five steps, in the order they were built. Each is a switch you can flip while the text streams.</span>
+              <span class="presets">
+                <button id="preset-baseline" class="link" title="Every switch off">Naive baseline</button>
+                <button id="preset-all" class="link" title="Every switch on, int8-mixed weights, speculative decoding">Everything on</button>
+              </span>
+            </div>
+            <ol class="steps">
+              <li class="step" id="step-kv">
+                <span class="step-name"><i>1</i>KV cache</span>
+                <label class="switch-row"><input class="switch" id="kv-cache" type="checkbox" /><span>Cache keys and values</span></label>
+                <label class="switch-row"><input class="switch" id="logits-last" type="checkbox" /><span>Last-position logits only</span></label>
+              </li>
+              <li class="step" id="step-matmul">
+                <span class="step-name"><i>2</i>Matmul kernels</span>
+                <div class="choice"><span>The prompt</span><div class="segmented" id="matmul" role="radiogroup" aria-label="Matmul kernel for many rows"></div></div>
+                <div class="choice"><span>Each new token</span><div class="segmented" id="matvec" role="radiogroup" aria-label="Matmul kernel for one row"></div></div>
+              </li>
+              <li class="step" id="step-others">
+                <span class="step-name"><i>3</i>Layernorm and attention</span>
+                <label class="switch-row"><input class="switch" id="others" type="checkbox" /><span>Fast kernels</span></label>
+                <span class="note">A workgroup shares each row</span>
+              </li>
+              <li class="step" id="step-precision">
+                <span class="step-name"><i>4</i>Weight precision</span>
+                <div class="segmented" id="precision" role="radiogroup" aria-label="How the weights are stored"></div>
+                <span class="note" id="precision-note">498 MB on the GPU</span>
+              </li>
+              <li class="step" id="step-speculate">
+                <span class="step-name"><i>5</i>Speculative decoding</span>
+                <label class="switch-row"><input class="switch" id="speculate" type="checkbox" /><span>Draft by copying</span></label>
+                <span class="note" id="speculate-note">Check a whole guess in one pass</span>
+              </li>
+            </ol>
+          </section>
+          <div id="pointer" aria-hidden="true"></div>
         </div>
+      </div>
+    </div>
 
-        <div class="tiles spec" aria-label="Speculative decoding">
-          <div class="tile"><strong id="spec-accept">–</strong><span id="spec-accept-label">draft tokens accepted (speculative decoding is off)</span></div>
-          <div class="tile"><strong id="spec-per-pass">–</strong><span>tokens per pass; 1.00 without drafts</span></div>
-          <div class="tile"><strong id="spec-speedup">–</strong><span id="spec-speedup-label">against one token per pass</span></div>
+    <div class="card-layer" id="card" aria-hidden="true"><div class="inner" id="card-inner"></div></div>
+
+    <div class="scrim" id="scrim"></div>
+    <aside class="drawer" id="details" aria-label="Details" inert>
+      <div class="drawer-head"><h2>Details</h2><button id="details-close" class="button">Close</button></div>
+      <p id="status-full" class="muted"></p>
+
+      <section>
+        <h3>Sampling and length</h3>
+        <div class="fields">
+          <label>New tokens <input id="max-tokens" type="number" min="1" max="1000000" value="400" /></label>
+          <label>Temperature (0 = greedy) <input id="temperature" type="number" min="0" max="5" step="0.1" value="0.8" /></label>
+          <label>Top-k (0 = off) <input id="top-k" type="number" min="0" max="50257" value="40" /></label>
+          <label>Seed <input id="seed" type="number" min="0" value="1" /></label>
+          <label class="wide">Start a fresh continuation of the prompt every this many tokens (0 = never) <input id="fresh-every" type="number" min="0" max="100000" value="0" /></label>
         </div>
-
-        <div class="gauge">
-          <div class="gauge-head">
-            <div><h2>Memory bandwidth used</h2><p class="hint" id="gauge-definition"></p></div>
-            <div class="gauge-number"><strong id="gauge-value">–</strong><span id="gauge-share">GB/s of weights read</span></div>
-          </div>
-          <div class="bar" id="gauge-bar">
-            <div class="fill" id="gauge-fill"></div>
-            <div class="whole" id="gauge-whole" title="Over the whole token"></div>
-            <div class="mark measured" id="mark-measured"><span>252 GB/s: the fastest this GPU was measured to read</span></div>
-            <div class="mark quoted" id="mark-quoted"><span>273: Apple's figure, quoted, not verified</span></div>
-          </div>
-          <p class="caption" id="gauge-caption">Press Generate. The bar shows how fast the matmuls read the weights, against the fastest this GPU can read memory.</p>
-        </div>
-
-        <div class="chart">
-          <h2>Tokens/sec over this run <span class="hint">log scale; a line marks each switch</span></h2>
-          <canvas id="chart" width="800" height="210"></canvas>
-        </div>
-
-        <div class="legend" id="legend"><span class="muted">Generated text. A blue tag marks a switch.</span><span class="muted">Drafts: <span class="tok drafted">accepted</span> <span class="rejected">rejected</span> <span class="tok replacement">the model's token instead</span></span></div>
-        <div id="output"><span class="muted">Generated text appears here.</span></div>
-
-        <details id="runs">
-          <summary>Finished runs</summary>
-          <p class="hint">When an earlier run had the same prompt, seed, and sampling settings, a run's text is marked from the first token that differs from it.</p>
-          <ol id="history" class="mono"></ol>
-        </details>
+        <p>The model holds 1,024 tokens. When they are full, generation keeps the most recent 256, runs them as a new prompt, and goes on.</p>
+        <p>GPT-2 small drifts into repeating itself over a few thousand tokens. With a fresh continuation every N tokens, the page starts again from the prompt with the next seed whenever N tokens have been written or the model ends the text, so what is on screen stays readable. The run, its chart, and its numbers carry on; the pass over the prompt counts in tokens per second like any other token. The tour uses 600. With temperature 0 every continuation is the same text.</p>
       </section>
-    </main>
 
-    <footer>
-      <p class="muted">Tokens/sec counts a token once its logits have been read back from the GPU and it has been sampled, so only finished work is timed. With speculative decoding a pass can finish several tokens at once; the three numbers under the meter cover the last 256 passes since the last switch, and the comparison is with the mean of the last 64 one-token passes of this run. "Right now" is the tokens finished in the last second (at least the last four), restarted at every switch; a pass that refills the cache counts as prefill, not decode. Nothing on this page leaves the machine.</p>
-      <div id="gpu"></div>
-    </footer>
+      <section>
+        <h3>What each switch does</h3>
+        <dl>
+          <dt>1 · KV cache</dt>
+          <dd>Keep every position's keys and values, so a new token runs one row and not the whole text again.</dd>
+          <dt>1 · Last-position logits</dt>
+          <dd>Skip the 50,257-way output for positions nobody reads.</dd>
+          <dt>2 · Matmul, the prompt (many rows)</dt>
+          <dd>Tiled: a workgroup copies its inputs tile by tile into storage its threads share. Blocked: each GPU thread computes a 4 × 4 block of outputs, so every value it loads is used 8 times.</dd>
+          <dt>2 · Matmul, each new token (one row)</dt>
+          <dd>Split: 64 GPU threads share each output, so one row keeps the whole GPU busy.</dd>
+          <dt>3 · Layernorm and attention</dt>
+          <dd>A workgroup shares each row where one thread used to walk it alone.</dd>
+          <dt>4 · Weight precision</dt>
+          <dd id="precision-hint"></dd>
+          <dt>5 · Speculative decoding</dt>
+          <dd id="speculate-hint"></dd>
+        </dl>
+      </section>
+
+      <section>
+        <h3>Live numbers</h3>
+        <dl class="live">
+          <dt id="prefill">–</dt><dd id="prefill-label">prefill: the prompt in one pass</dd>
+          <dt id="decode-rate">–</dt><dd>decode tokens/sec, whole run</dd>
+          <dt id="count">–</dt><dd id="count-label">tokens generated</dd>
+          <dt id="spec-accept">–</dt><dd id="spec-accept-label">draft tokens accepted (speculative decoding is off)</dd>
+          <dt id="spec-per-pass">–</dt><dd>tokens per pass; 1.00 without drafts</dd>
+          <dt id="spec-speedup">–</dt><dd id="spec-speedup-label">against one token per pass</dd>
+        </dl>
+      </section>
+
+      <section>
+        <h3>The gauge</h3>
+        <p id="gauge-definition"></p>
+        <dl class="live">
+          <dt id="gauge-value-full">–</dt><dd id="gauge-share-full">of weights read by the matmuls</dd>
+        </dl>
+        <p id="gauge-caption" style="margin-top: 0.5rem">Press Generate. The bar shows how fast the matmuls read the weights, against the fastest this GPU can read memory.</p>
+        <p id="gauge-marks"></p>
+      </section>
+
+      <section>
+        <h3>How this page measures</h3>
+        <p>Tokens/sec counts a token once its logits have been read back from the GPU and it has been sampled, so only finished work is timed. The large number is the tokens finished in the last second (at least the last four), restarted at every switch; it is refreshed ten times a second and eased toward each new value over about half a second, so it lags the measurement slightly. A pass that refills the cache after the context slides counts as prefill, not decode.</p>
+        <p>The tag beside the number, and the figures beside the narration, compare the median of the last three seconds before a switch with the median since it.</p>
+        <p>With speculative decoding a pass can finish several tokens at once; the three speculative numbers cover the last 256 passes since the last switch, and the comparison is with the mean of the last 64 one-token passes of this run.</p>
+        <p>The tour presses the same switches you can. It runs one sampled generation of a 413-token prompt for the kernel steps, then a short code prompt decoded greedily, and the first prompt again, for speculative decoding. The camera, the dimming, the pointer, and the title and end cards are part of this page. Every number it shows, the end card included, is measured while it plays. Nothing on this page leaves the machine.</p>
+      </section>
+
+      <section>
+        <h3>Finished runs</h3>
+        <p>When an earlier run had the same prompt, seed, and sampling settings, a run's text is marked from the first token that differs from it.</p>
+        <ol id="history"></ol>
+      </section>
+
+      <section>
+        <h3>This GPU</h3>
+        <div id="gpu"></div>
+      </section>
+    </aside>
     <script type="module" src="/src/pages/main.ts"></script>
   </body>
 </html>

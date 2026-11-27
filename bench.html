@@ -7,25 +7,30 @@
     <link rel="stylesheet" href="/src/pages/style.css" />
     <title>GPT-2 WebGPU: benchmark</title>
   </head>
-  <body>
-    <nav><a href="/">Generate</a><a href="/compare.html">Compare with PyTorch</a><a href="/bench.html">Benchmark</a></nav>
-    <h1>Benchmark</h1>
-    <h2>Weights stored as fp16 and int8</h2>
-    <p>A decode step reads every weight once, so storing the weights in fewer bytes should make it faster. It does, by less than the bytes shrink: fp16 halves the bytes and decode is 1.31 times as fast, int8 quarters them and decode is 1.42 times as fast. The matmuls are 63% of an fp32 step, and once the weights are small the kernels are held back by turning each stored weight into an fp32 number, not by reading it. int8 with a scale per row changes one next-token prediction in seven; nearly all of that comes from the token table, and keeping the table in fp16 (int8-mixed) brings it back to one in fifty.</p>
-    <img id="precision-chart" alt="Where a cached decode step's time goes with fp32, fp16, and int8 weights, decode speed across the context, and memory, speed, and quality side by side" style="width: 100%; height: auto; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 6px" />
-    <h2>Layernorm and attention kernels that share each row</h2>
-    <p>With the matmuls fast, layernorm and attention's softmax and mix were most of a cached decode step: each walked a whole row in one invocation. The fast kernels share every row across a workgroup, and for many rows the attention scores and mix are blocked like the blocked matmul. The bars show where one decode step goes before and after; the bottom row is prefill and decode end to end.</p>
-    <img id="others-chart" alt="Where a cached decode step's time goes with the naive and the fast layernorm and attention kernels, and prefill and decode speed end to end with each" style="width: 100%; height: auto; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 6px" />
-    <h2>Matmul kernels for prefill and for decode</h2>
-    <p>Every matmul kernel is a runtime choice, one for passes over many rows (prefill) and one for passes over one row (a decode step with the KV cache). The top row of the chart times each kernel alone; the bottom row shows what each does end to end. The kernel that wins for many rows does little for one row, and the other way round.</p>
-    <img id="kernels-chart" alt="Each matmul kernel alone for many rows and for one row, and prefill and decode speed end to end with each kernel" style="width: 100%; height: auto; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 6px" />
-    <h2>What the KV cache changes</h2>
-    <p>Without the cache every new token reruns the whole sequence, so each token costs more than the last. With it, a new token runs only its own row and attends over stored keys and values, so the cost stays nearly flat. The chart below was measured on this project's reference machine; its conditions are printed under it.</p>
-    <img id="chart" alt="Tokens per second and milliseconds per token against sequence length, for the baseline, last-position logits, and the KV cache" style="width: 100%; height: auto; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 6px" />
-    <h2>Run it here</h2>
-    <p class="muted">Greedy generation from the fixed 8-token prompt. Query parameters: <code>run=1</code>, <code>tokens</code> (default 256), <code>runs</code> (default 3), <code>logits</code> (<code>all</code> or <code>last</code>), <code>kv</code> (<code>1</code> for the KV cache), <code>matmul</code> and <code>matvec</code> (the kernels for many rows and for one row), <code>others</code> (<code>fast</code> for the fast layernorm and attention kernels), <code>precision</code> (<code>fp16</code>, <code>int8</code>, <code>int8-mixed</code>, or <code>int8-tensor</code>, with the blocked and split matmuls). <code>mode=quality</code> measures memory and output quality at every precision and needs <code>pnpm reference</code>. <code>mode=kernels</code> times every kernel alone and <code>mode=roofline</code> measures read bandwidth; neither needs the model. <code>pnpm bench</code> drives this page and prints the full tables.</p>
-    <p id="status">Starting…</p>
-    <div id="out"></div>
+  <body class="doc">
+    <header class="top">
+      <a class="brand" href="/"><i></i>GPT-2 small <span>on WebGPU</span></a>
+      <nav><a href="/">Demo</a><a href="/compare.html">Compare with PyTorch</a><a href="/bench.html" aria-current="page">Benchmark</a></nav>
+    </header>
+    <main>
+      <h1>Benchmark</h1>
+      <h2>Weights stored as fp16 and int8</h2>
+      <p>A decode step reads every weight once, so storing the weights in fewer bytes should make it faster. It does, by less than the bytes shrink: fp16 halves the bytes and decode is 1.31 times as fast, int8 quarters them and decode is 1.42 times as fast. The matmuls are 63% of an fp32 step, and once the weights are small the kernels are held back by turning each stored weight into an fp32 number, not by reading it. int8 with a scale per row changes one next-token prediction in seven; nearly all of that comes from the token table, and keeping the table in fp16 (int8-mixed) brings it back to one in fifty.</p>
+      <figure><img id="precision-chart" alt="Where a cached decode step's time goes with fp32, fp16, and int8 weights, decode speed across the context, and memory, speed, and quality side by side" /></figure>
+      <h2>Layernorm and attention kernels that share each row</h2>
+      <p>With the matmuls fast, layernorm and attention's softmax and mix were most of a cached decode step: each walked a whole row in one invocation. The fast kernels share every row across a workgroup, and for many rows the attention scores and mix are blocked like the blocked matmul. The bars show where one decode step goes before and after; the bottom row is prefill and decode end to end.</p>
+      <figure><img id="others-chart" alt="Where a cached decode step's time goes with the naive and the fast layernorm and attention kernels, and prefill and decode speed end to end with each" /></figure>
+      <h2>Matmul kernels for prefill and for decode</h2>
+      <p>Every matmul kernel is a runtime choice, one for passes over many rows (prefill) and one for passes over one row (a decode step with the KV cache). The top row of the chart times each kernel alone; the bottom row shows what each does end to end. The kernel that wins for many rows does little for one row, and the other way round.</p>
+      <figure><img id="kernels-chart" alt="Each matmul kernel alone for many rows and for one row, and prefill and decode speed end to end with each kernel" /></figure>
+      <h2>What the KV cache changes</h2>
+      <p>Without the cache every new token reruns the whole sequence, so each token costs more than the last. With it, a new token runs only its own row and attends over stored keys and values, so the cost stays nearly flat. The chart below was measured on this project's reference machine; its conditions are printed under it.</p>
+      <figure><img id="chart" alt="Tokens per second and milliseconds per token against sequence length, for the baseline, last-position logits, and the KV cache" /></figure>
+      <h2>Run it here</h2>
+      <p class="muted">Greedy generation from the fixed 8-token prompt. Query parameters: <code>run=1</code>, <code>tokens</code> (default 256), <code>runs</code> (default 3), <code>logits</code> (<code>all</code> or <code>last</code>), <code>kv</code> (<code>1</code> for the KV cache), <code>matmul</code> and <code>matvec</code> (the kernels for many rows and for one row), <code>others</code> (<code>fast</code> for the fast layernorm and attention kernels), <code>precision</code> (<code>fp16</code>, <code>int8</code>, <code>int8-mixed</code>, or <code>int8-tensor</code>, with the blocked and split matmuls). <code>mode=quality</code> measures memory and output quality at every precision and needs <code>pnpm reference</code>. <code>mode=kernels</code> times every kernel alone and <code>mode=roofline</code> measures read bandwidth; neither needs the model. <code>pnpm bench</code> drives this page and prints the full tables.</p>
+      <p id="status">Starting…</p>
+      <div id="out"></div>
+    </main>
     <script type="module" src="/src/pages/bench.ts"></script>
   </body>
 </html>

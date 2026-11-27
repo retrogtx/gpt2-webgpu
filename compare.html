@@ -7,11 +7,16 @@
     <title>GPT-2 WebGPU: compare with PyTorch</title>
     <link rel="stylesheet" href="/src/pages/style.css" />
   </head>
-  <body>
-    <nav><a href="/">Generate</a><a href="/compare.html">Compare with PyTorch</a><a href="/bench.html">Benchmark</a></nav>
-    <h1>Layer-by-layer comparison with the PyTorch reference</h1>
-    <p id="status">Starting…</p>
-    <div id="out"></div>
+  <body class="doc">
+    <header class="top">
+      <a class="brand" href="/"><i></i>GPT-2 small <span>on WebGPU</span></a>
+      <nav><a href="/">Demo</a><a href="/compare.html" aria-current="page">Compare with PyTorch</a><a href="/bench.html">Benchmark</a></nav>
+    </header>
+    <main>
+      <h1>Layer-by-layer comparison with the PyTorch reference</h1>
+      <p id="status">Starting…</p>
+      <div id="out"></div>
+    </main>
     <script type="module" src="/src/pages/compare.ts"></script>
   </body>
 </html>
