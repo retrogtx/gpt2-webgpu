@@ -6,7 +6,7 @@ Part of [gpt2-webgpu](../README.md). File paths in this document are relative to
 
 `pnpm dev` serves the page at http://localhost:5173. It runs one generation and lets every optimization be switched while the text streams, so the effect of each is something you watch, not something you compare across two runs. **Play the tour** plays the whole story unattended, and `pnpm record` records the page playing it.
 
-The screenshots in this document are from a preview recording made on battery in Low Power Mode with other jobs using the CPU, so the rates in them are about a third of the quiet-machine rates in the tables below. [What the recordings measured](#what-the-recordings-measured) has both.
+The screenshots in this document are from the recording of the tour, made on AC power with other jobs using the CPU, so the rates in them are about half of the quiet-machine rates in the tables below. [What the recordings measured](#what-the-recordings-measured) has both.
 
 ## What is on the page
 
