@@ -8,6 +8,7 @@ import { loadModel } from "../model/gpt2.ts";
 import { encode } from "../tokenizer.ts";
 import chartUrl from "../../docs/stage2/kv-cache.svg";
 import kernelsChartUrl from "../../docs/stage3/kernels.svg";
+import othersChartUrl from "../../docs/stage3b/others.svg";
 import { escapeHtml, gpuPanel } from "./gpu-panel.ts";
 
 export const BENCH_PROMPT = "Hello, I'm a language model,";
@@ -87,7 +88,7 @@ const kernelName = (value: string | null): MatmulName => {
   if (!(value in MATMUL_KERNELS)) throw new Error("Unknown matmul kernel " + value);
   return value as MatmulName;
 };
-const options: EngineOptions = { matmul: kernelName(query.get("matmul")), matvec: kernelName(query.get("matvec")), logits: query.get("logits") === "last" ? "last" : "all", kvCache: query.get("kv") === "1" };
+const options: EngineOptions = { matmul: kernelName(query.get("matmul")), matvec: kernelName(query.get("matvec")), others: query.get("others") === "fast" ? "fast" : "naive", logits: query.get("logits") === "last" ? "last" : "all", kvCache: query.get("kv") === "1" };
 const greedy = { temperature: 0, topK: 0, seed: 0, stopAtEndOfText: false };
 
 async function warmUp(engine: Engine, prompt: number[]) {
@@ -131,12 +132,12 @@ async function prefillBench(engine: Engine, gpu: GpuReport): Promise<PrefillBenc
   // Timing does not depend on what the tokens say, so the prompt is the benchmark sentence repeated.
   const text = encode(` ${BENCH_PROMPT}`.repeat(Math.ceil(Math.max(...lengths) / 8) + 1));
   // A config is baseline, last, or kv-cache, optionally followed by + and the matmul kernel
-  // for many rows. The one-row kernel stays naive, so a difference is the prefill kernel's.
+  // for many rows, and then by +fast for the fast layernorm and attention kernels. The one-row kernel stays naive, so a difference is the many-row kernels'.
   const bases: Record<string, EngineOptions> = { baseline: BASELINE_OPTIONS, last: { ...BASELINE_OPTIONS, logits: "last" }, "kv-cache": { ...BASELINE_OPTIONS, logits: "last", kvCache: true } };
   const configs: PrefillBench["configs"] = (query.get("configs") ?? "kv-cache,kv-cache+tiled,kv-cache+blocked").split(",").map((name) => {
-    const [base, kernel] = name.split("+");
-    if (!(base in bases)) throw new Error("Unknown prefill config " + name);
-    return { name, options: { ...bases[base], matmul: kernelName(kernel ?? null) }, ms: [], profiles: [] };
+    const [base, kernel, others] = name.split("+");
+    if (!(base in bases) || (others !== undefined && others !== "fast")) throw new Error("Unknown prefill config " + name);
+    return { name, options: { ...bases[base], matmul: kernelName(kernel ?? null), others: others ? "fast" : "naive" }, ms: [], profiles: [] };
   });
   for (const config of configs) {
     await engine.setOptions(config.options);
@@ -254,6 +255,7 @@ async function run(): Promise<BenchReport> {
 
 document.querySelector<HTMLImageElement>("#chart")!.src = chartUrl;
 document.querySelector<HTMLImageElement>("#kernels-chart")!.src = kernelsChartUrl;
+document.querySelector<HTMLImageElement>("#others-chart")!.src = othersChartUrl;
 
 const median = (values: number[]) => [...values].sort((x, y) => x - y)[Math.floor(values.length / 2)];
 
@@ -285,7 +287,7 @@ if (query.has("run") || query.has("mode")) {
       status.textContent = "Done.";
       if (report.mode === "generate") {
         const lines = report.runs.map((ms, i) => `run ${i + 1}: prefill ${ms[0].toFixed(1)} ms, decode ${((ms.length - 1) / (ms.slice(1).reduce((a, b) => a + b, 0) / 1000)).toFixed(2)} tokens/sec over ${ms.length - 1} tokens`);
-        status.textContent = `Done (KV cache ${report.options.kvCache ? "on" : "off"}, logits ${report.options.logits}, matmul ${report.options.matmul} / ${report.options.matvec}). ${lines.join("; ")}`;
+        status.textContent = `Done (KV cache ${report.options.kvCache ? "on" : "off"}, logits ${report.options.logits}, matmul ${report.options.matmul} / ${report.options.matvec}, layernorm and attention ${report.options.others}). ${lines.join("; ")}`;
       }
       renderTable(report);
       window.__bench = report;
@@ -297,5 +299,5 @@ if (query.has("run") || query.has("mode")) {
     },
   );
 } else {
-  status.innerHTML = 'Not running. Run 256 tokens with the KV cache: <a href="?run=1&kv=1&logits=last&tokens=256&runs=1">naive matmul</a>, or <a href="?run=1&kv=1&logits=last&matmul=blocked&matvec=split&tokens=256&runs=1">blocked for prefill and split for decode</a>. <a href="?mode=kernels">Time every kernel alone</a>. Or use <code>pnpm bench</code> for the full set.';
+  status.innerHTML = 'Not running. Run 256 tokens with the KV cache: <a href="?run=1&kv=1&logits=last&tokens=256&runs=1">naive matmul</a>, or <a href="?run=1&kv=1&logits=last&matmul=blocked&matvec=split&tokens=256&runs=1">blocked for prefill and split for decode</a>, or <a href="?run=1&kv=1&logits=last&matmul=blocked&matvec=split&others=fast&tokens=256&runs=1">those with the fast layernorm and attention kernels</a>. <a href="?mode=kernels">Time every kernel alone</a>. Or use <code>pnpm bench</code> for the full set.';
 }

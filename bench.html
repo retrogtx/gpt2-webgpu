@@ -10,6 +10,9 @@
   <body>
     <nav><a href="/">Generate</a><a href="/compare.html">Compare with PyTorch</a><a href="/bench.html">Benchmark</a></nav>
     <h1>Benchmark</h1>
+    <h2>Layernorm and attention kernels that share each row</h2>
+    <p>With the matmuls fast, layernorm and attention's softmax and mix were most of a cached decode step: each walked a whole row in one invocation. The fast kernels share every row across a workgroup, and for many rows the attention scores and mix are blocked like the blocked matmul. The bars show where one decode step goes before and after; the bottom row is prefill and decode end to end.</p>
+    <img id="others-chart" alt="Where a cached decode step's time goes with the naive and the fast layernorm and attention kernels, and prefill and decode speed end to end with each" style="width: 100%; height: auto; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 6px" />
     <h2>Matmul kernels for prefill and for decode</h2>
     <p>Every matmul kernel is a runtime choice, one for passes over many rows (prefill) and one for passes over one row (a decode step with the KV cache). The top row of the chart times each kernel alone; the bottom row shows what each does end to end. The kernel that wins for many rows does little for one row, and the other way round.</p>
     <img id="kernels-chart" alt="Each matmul kernel alone for many rows and for one row, and prefill and decode speed end to end with each kernel" style="width: 100%; height: auto; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 6px" />
@@ -17,7 +20,7 @@
     <p>Without the cache every new token reruns the whole sequence, so each token costs more than the last. With it, a new token runs only its own row and attends over stored keys and values, so the cost stays nearly flat. The chart below was measured on this project's reference machine; its conditions are printed under it.</p>
     <img id="chart" alt="Tokens per second and milliseconds per token against sequence length, for the baseline, last-position logits, and the KV cache" style="width: 100%; height: auto; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 6px" />
     <h2>Run it here</h2>
-    <p class="muted">Greedy generation from the fixed 8-token prompt. Query parameters: <code>run=1</code>, <code>tokens</code> (default 256), <code>runs</code> (default 3), <code>logits</code> (<code>all</code> or <code>last</code>), <code>kv</code> (<code>1</code> for the KV cache), <code>matmul</code> and <code>matvec</code> (the kernels for many rows and for one row). <code>mode=kernels</code> times every kernel alone and <code>mode=roofline</code> measures read bandwidth; neither needs the model. <code>pnpm bench</code> drives this page and prints the full tables.</p>
+    <p class="muted">Greedy generation from the fixed 8-token prompt. Query parameters: <code>run=1</code>, <code>tokens</code> (default 256), <code>runs</code> (default 3), <code>logits</code> (<code>all</code> or <code>last</code>), <code>kv</code> (<code>1</code> for the KV cache), <code>matmul</code> and <code>matvec</code> (the kernels for many rows and for one row), <code>others</code> (<code>fast</code> for the fast layernorm and attention kernels). <code>mode=kernels</code> times every kernel alone and <code>mode=roofline</code> measures read bandwidth; neither needs the model. <code>pnpm bench</code> drives this page and prints the full tables.</p>
     <p id="status">Starting…</p>
     <div id="out"></div>
     <script type="module" src="/src/pages/bench.ts"></script>
