@@ -80,6 +80,15 @@ console.log("\nSettings switched during greedy generation at fp32 (" + sw.switch
 console.log("  " + sw.matchedTorch + "/" + sw.tokens + " tokens match PyTorch, " + sw.matchedPlain + "/" + sw.tokens + " match the plain greedy run");
 console.log("Weight precision switched during greedy generation, each stretch against a fresh run at that precision from the text before it:");
 console.log("  " + report.precisionSwitching.map((x) => x.precision + " from token " + x.at + ": " + x.matched + "/" + x.tokens).join("; "));
+const sp = report.speculative;
+console.log("\nSpeculative decoding: " + (sp.pass ? "PASS" : "FAIL"));
+console.log("  Rows of one pass against the same rows in passes of their own, bit for bit:");
+for (const r of sp.rows) console.log("    " + r.settings.padEnd(58) + " " + String(r.rows).padStart(2) + " rows after " + String(r.cached).padStart(3) + " cached: " + (r.different === 0 ? "identical (" + r.values + " logits)" : r.different + " of " + r.values + " logits DIFFER, by at most " + r.maxAbsDiff.toExponential(2)));
+console.log("  Greedy, drafting off and on, against PyTorch:");
+for (const g of sp.greedy) console.log("    " + (g.prompt + ", " + g.settings).padEnd(68) + " off " + g.matchedTorchOff + "/" + g.tokens + ", on " + g.matchedTorchOn + "/" + g.tokens + ", on = off " + g.matchedOnOff + "/" + g.tokens + "; " + g.accepted + " of " + g.drafted + " drafts accepted in " + g.passes + " passes, " + g.rejections + " rejections, " + g.tokensAfterFirstRejection + " tokens after the first");
+console.log("  Sampling (temperature " + sp.sampling.temperature + ", top-k " + sp.sampling.topK + ", seed " + sp.sampling.seed + "), drafting off against on:");
+for (const x of sp.sampled) console.log("    " + (x.prompt + ", " + x.settings).padEnd(68) + " " + x.matched + "/" + x.tokens + " tokens identical; " + x.accepted + " of " + x.drafted + " drafts accepted, " + x.rejections + " rejections");
+console.log("  Past the end of the context (" + sp.sliding.prompt + ", " + sp.sliding.tokens + " tokens, the context slid to " + sp.sliding.slideTo + " tokens " + sp.sliding.slides + " times): " + sp.sliding.matched + "/" + sp.sliding.tokens + " tokens identical with drafting off and on; " + sp.sliding.accepted + " of " + sp.sliding.drafted + " drafts accepted");
 const s = report.sampled;
 console.log(`KV cache, sampling (temperature ${s.temperature}, top-k ${s.topK}, seed ${s.seed}): ${s.matched}/${s.tokens} tokens identical with the cache off and on`);
 console.log(`  ${JSON.stringify(s.text)}`);

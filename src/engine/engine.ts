@@ -77,11 +77,24 @@ export interface RunOptions {
    * submission, and the readback, with no kernel work.
    */
   skipCompute?: boolean;
+  /**
+   * Cached passes only. Run every row through the kernels a one-row pass uses, whatever the
+   * number of rows, and return the logits of every row. Each row's arithmetic is then the
+   * same as if it had been computed alone in its own pass, bit for bit, which is what lets
+   * speculative decoding check several draft tokens in one pass and still emit exactly the
+   * tokens that one-token steps would. At most MAX_ROWS_WITH_LOGITS rows.
+   */
+  everyRow?: boolean;
 }
+
+/** The most rows a pass can return logits for with everyRow: 32 rows of logits are 6.4 MB. */
+export const MAX_ROWS_WITH_LOGITS = 32;
 
 export interface ForwardResult {
   /** Logits for the last position, one per vocabulary entry. */
   logits: Float32Array;
+  /** Logits for every row of the pass in order, when everyRow was requested. */
+  rowLogits?: Float32Array[];
   /** Every intermediate tensor by name, when tracing was requested. */
   trace?: Map<string, TracedTensor>;
   /** GPU nanoseconds per kernel in execution order, when profiling was requested. */
@@ -136,6 +149,8 @@ interface Variant {
 interface Plan {
   steps: Step[];
   logits: GPUBuffer;
+  /** In the cached plan: the output head over every row with the one-row kernel, for everyRow passes. */
+  rowLogits?: ComputeStep;
   /** The count and start the params buffers currently hold. */
   paramsWrittenFor: string;
 }
@@ -168,6 +183,7 @@ export class Engine {
   private cachedLengthValue = 0;
   private tokens: GPUBuffer;
   private readback: GPUBuffer;
+  private rowsReadback: GPUBuffer;
   private zeroBias: GPUBuffer;
   private busy = false;
 
@@ -179,6 +195,7 @@ export class Engine {
     const { vocabSize } = weights.config;
     this.tokens = device.createBuffer({ label: "tokens", size: maxTokens * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
     this.readback = device.createBuffer({ label: "logits readback", size: vocabSize * 4, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    this.rowsReadback = device.createBuffer({ label: "logits readback, every row", size: MAX_ROWS_WITH_LOGITS * vocabSize * 4, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
     // The output head has no bias, so it runs through the same matmul kernel with a bias of zeros.
     this.zeroBias = device.createBuffer({ label: "zero bias", size: vocabSize * 4, usage: GPUBufferUsage.STORAGE });
   }
@@ -325,6 +342,16 @@ export class Engine {
   /** Empties the KV cache, so the next `extend` starts a new sequence. */
   reset(): void {
     this.cachedLengthValue = 0;
+  }
+
+  /**
+   * Forgets every cached position from `length` on. The rows stay in the buffers and are
+   * overwritten by the next `extend`; nothing reads past the cached length. Speculative
+   * decoding uses it to drop the draft tokens the model did not agree with.
+   */
+  rollback(length: number): void {
+    if (!Number.isInteger(length) || length < 0 || length > this.cachedLengthValue) throw new Error("Cannot roll the cache back to " + length + "; it holds " + this.cachedLengthValue);
+    this.cachedLengthValue = length;
   }
 
   private async pipeline(name: string, code: string): Promise<GPUComputePipeline> {
@@ -552,7 +579,7 @@ export class Engine {
       const step = (name: string, output: GPUBuffer, shape: ComputeStep["shape"], many: Variant, one?: Variant) => compute(name, many.pipeline, many.inputs, output, many.params, many.workgroups, shape, one);
       if (fast) step(`${p}.attn.scores`, attnScores, probsShape, scoresMany, naiveScores);
       else step(`${p}.attn.scores`, attnScores, probsShape, naiveScores);
-      compute(`${p}.attn.probs`, softmax, [attnScores], attnProbs, (t, start) => [nHead * t, start + t], (t) => perRow(nHead * t), probsShape);
+      compute(`${p}.attn.probs`, softmax, [attnScores], attnProbs, (t, start) => [nHead * t, start + t, t], (t) => perRow(nHead * t), probsShape);
       if (fast) step(`${p}.attn.mix`, mixed, (t) => [t, c], mixMany, mixOne);
       else step(`${p}.attn.mix`, mixed, (t) => [t, c], naiveMix);
       linear(`${p}.attn`, mixed, b.attnProjWeight, b.attnProjBias, attnOut, c, c);
@@ -576,7 +603,11 @@ export class Engine {
       steps.push({ kind: "copyLastRow", source: normed, target: lastRow, width: c });
       compute("logits", headOneRow.pipeline, [lastRow, ...stored(weights.wte, this.zeroBias)], logits, () => [1, c, vocabSize, 1], () => headOneRow.kernel.workgroups(1, c, vocabSize, true), () => [1, vocabSize]);
     }
-    return { steps, logits, paramsWrittenFor: "" };
+    if (!useCache) return { steps, logits, paramsWrittenFor: "" };
+    // For everyRow passes: the head over every new row, through the kernel a one-row pass uses for it.
+    const rowsOut = this.buffer("logits_rows", vocabSize, MAX_ROWS_WITH_LOGITS);
+    compute("logits", headOneRow.pipeline, [normed, ...stored(weights.wte, this.zeroBias)], rowsOut, (t) => [t, c, vocabSize, 1], (t) => headOneRow.kernel.workgroups(t, c, vocabSize, true), (t) => [t, vocabSize]);
+    return { steps, logits, rowLogits: steps.pop() as ComputeStep, paramsWrittenFor: "" };
   }
 
   /**
@@ -599,6 +630,7 @@ export class Engine {
     if (newTokens.length < 1 || start + newTokens.length > this.maxTokens) {
       throw new Error(`Cannot add ${newTokens.length} tokens to a cache of ${start}; the limit is ${this.maxTokens}`);
     }
+    if (options.everyRow && newTokens.length > MAX_ROWS_WITH_LOGITS) throw new Error("everyRow returns logits for at most " + MAX_ROWS_WITH_LOGITS + " rows; got " + newTokens.length);
     const result = await this.run(this.cached, newTokens, start, options);
     if (!options.skipCompute) this.cachedLengthValue = start + newTokens.length;
     return result;
@@ -614,19 +646,23 @@ export class Engine {
       const count = tokens.length;
       const vocabBytes = this.weights.config.vocabSize * 4;
       device.queue.writeBuffer(this.tokens, 0, Uint32Array.from(tokens));
-      const key = `${count}:${start}`;
+      // An everyRow pass takes the one-row form of every step, and ends in the head over every row.
+      const everyRow = options.everyRow === true && plan.rowLogits !== undefined;
+      const steps = everyRow ? [...plan.steps.filter((step) => step.kind === "compute" && step.name !== "logits"), plan.rowLogits!] : plan.steps;
+      const form = (step: ComputeStep) => ((count === 1 || everyRow) && step.oneRow ? step.oneRow : step);
+      const key = `${count}:${start}:${everyRow}`;
       // A skipCompute step stands in for a real one, which always has a new position to write.
       if (plan.paramsWrittenFor !== key || options.skipCompute) {
-        for (const step of plan.steps) if (step.kind === "compute") device.queue.writeBuffer(step.paramsBuffer, 0, (count === 1 && step.oneRow ? step.oneRow : step).params(count, start));
+        for (const step of steps) if (step.kind === "compute") device.queue.writeBuffer(step.paramsBuffer, 0, form(step).params(count, start));
         plan.paramsWrittenFor = key;
       }
 
-      const computeSteps = plan.steps.filter((step) => step.kind === "compute");
+      const computeSteps = steps.filter((step) => step.kind === "compute");
       const querySet = options.profile ? device.createQuerySet({ type: "timestamp", count: computeSteps.length * 2 }) : null;
       const traced: { name: string; shape: number[]; staging: GPUBuffer }[] = [];
       const encoder = device.createCommandEncoder();
       let query = 0;
-      for (const step of plan.steps) {
+      for (const step of steps) {
         if (step.kind === "copyLastRow") {
           encoder.copyBufferToBuffer(step.source, (count - 1) * step.width * 4, step.target, 0, step.width * 4);
           continue;
@@ -635,7 +671,7 @@ export class Engine {
           label: step.name,
           timestampWrites: querySet ? { querySet, beginningOfPassWriteIndex: query++, endOfPassWriteIndex: query++ } : undefined,
         });
-        const use = count === 1 && step.oneRow ? step.oneRow : step;
+        const use = form(step);
         pass.setPipeline(use.pipeline);
         pass.setBindGroup(0, use.bindGroup);
         if (options.skipCompute) pass.dispatchWorkgroups(0);
@@ -657,15 +693,30 @@ export class Engine {
         encoder.resolveQuerySet(querySet, 0, querySet.count, resolved, 0);
         encoder.copyBufferToBuffer(resolved, 0, timestamps, 0, querySet.count * 8);
       }
-      const lastRowOffset = this.options.logits === "all" ? (count - 1) * vocabBytes : 0;
-      encoder.copyBufferToBuffer(plan.logits, lastRowOffset, this.readback, 0, vocabBytes);
-      device.queue.submit([encoder.finish()]);
+      let rowLogits: Float32Array[] | undefined;
+      let logits: Float32Array;
+      if (everyRow) {
+        encoder.copyBufferToBuffer(plan.rowLogits!.output, 0, this.rowsReadback, 0, count * vocabBytes);
+        device.queue.submit([encoder.finish()]);
+      } else {
+        const lastRowOffset = this.options.logits === "all" ? (count - 1) * vocabBytes : 0;
+        encoder.copyBufferToBuffer(plan.logits, lastRowOffset, this.readback, 0, vocabBytes);
+        device.queue.submit([encoder.finish()]);
+      }
       const submitted = performance.now();
 
-      await this.readback.mapAsync(GPUMapMode.READ);
-      const logits = new Float32Array(this.readback.getMappedRange().slice(0));
-      this.readback.unmap();
-      const result: ForwardResult = { logits, cpu: { encodeMs: submitted - began, waitMs: performance.now() - submitted } };
+      if (everyRow) {
+        await this.rowsReadback.mapAsync(GPUMapMode.READ, 0, count * vocabBytes);
+        const all = new Float32Array(this.rowsReadback.getMappedRange(0, count * vocabBytes).slice(0));
+        this.rowsReadback.unmap();
+        rowLogits = Array.from({ length: count }, (_, row) => all.subarray(row * this.weights.config.vocabSize, (row + 1) * this.weights.config.vocabSize));
+        logits = rowLogits[count - 1];
+      } else {
+        await this.readback.mapAsync(GPUMapMode.READ);
+        logits = new Float32Array(this.readback.getMappedRange().slice(0));
+        this.readback.unmap();
+      }
+      const result: ForwardResult = { logits, rowLogits, cpu: { encodeMs: submitted - began, waitMs: performance.now() - submitted } };
 
       if (timestamps && querySet) {
         await timestamps.mapAsync(GPUMapMode.READ);

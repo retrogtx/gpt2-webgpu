@@ -1,5 +1,6 @@
 import { assembleRows, comparePrompt, tolerance, TOLERANCE_RULE, withFp32RoundingScale, type PromptResult } from "../compare/compare.ts";
 import { loadManifest, loadReferenceTensors, tensorF32, type Manifest } from "../compare/reference.ts";
+import { speculativeChecks, type SpeculativeReport } from "../compare/speculative.ts";
 import { BASELINE_OPTIONS, Engine, type EngineOptions, type TracedTensor } from "../engine/engine.ts";
 import { generate } from "../engine/generate.ts";
 import { MATMUL_KERNELS, type MatmulName } from "../engine/matmul.ts";
@@ -71,6 +72,8 @@ export interface CompareReport {
    * from the text before it: equal tokens mean the switch left nothing of the old precision behind.
    */
   precisionSwitching: { at: number; precision: Precision; tokens: number; matched: number }[];
+  /** Speculative decoding: the same tokens with drafting on and off, and the row-by-row guarantee under it. */
+  speculative: SpeculativeReport;
   /** Sampling with a fixed seed, cache off against cache on. */
   sampled: { tokens: number; temperature: number; topK: number; seed: number; matched: number; text: string };
   uncapturedErrors: string[];
@@ -293,6 +296,8 @@ async function run(): Promise<CompareReport> {
   }
   engine.retainQuantized = false;
 
+  const speculative = await speculativeChecks(engine, manifest.prompts.find((p) => p.name === "long")!.token_ids, { name: manifest.greedy.prompt, token_ids: promptIds, new_token_ids: expectedGreedy }, say);
+
   say("Sampling with a fixed seed, cache off against cache on…");
   const sampling = { maxNewTokens: 64, temperature: 0.8, topK: 40, seed: 1, stopAtEndOfText: false };
   const sampledRun = async (kvCache: boolean) => {
@@ -321,6 +326,7 @@ async function run(): Promise<CompareReport> {
     quantized,
     switching,
     precisionSwitching,
+    speculative,
     sampled,
     uncapturedErrors,
     pass:
@@ -336,6 +342,7 @@ async function run(): Promise<CompareReport> {
       switching.matchedTorch === switching.tokens &&
       switching.matchedPlain === switching.tokens &&
       precisionSwitching.every((s) => s.matched === s.tokens) &&
+      speculative.pass &&
       sampled.matched === sampled.tokens &&
       uncapturedErrors.length === 0,
   };
@@ -355,6 +362,14 @@ function render(report: CompareReport) {
   html += "<h2>Settings switched while generating: " + mark(report.switching.matchedTorch === report.switching.tokens && report.switching.matchedPlain === report.switching.tokens && report.precisionSwitching.every((s) => s.matched === s.tokens)) + "</h2>";
   html += "<p>Greedy at fp32, starting from the naive baseline and switching at fixed tokens (" + report.switching.switches.map((s) => "at " + s.at + ": " + escapeHtml(s.to)).join("; ") + "): " + report.switching.matchedTorch + " of " + report.switching.tokens + " tokens match PyTorch and " + report.switching.matchedPlain + " match the plain greedy run " + mark(report.switching.matchedTorch === report.switching.tokens && report.switching.matchedPlain === report.switching.tokens) + ".</p>";
   html += "<p>Weight precision switched every " + report.precisionSwitching[0].tokens + " tokens with everything else on; each stretch against a fresh run at that precision from the text before it: " + report.precisionSwitching.map((s) => s.precision + " from token " + s.at + ", " + s.matched + " of " + s.tokens + " " + mark(s.matched === s.tokens)).join("; ") + ".</p>";
+  const sp = report.speculative;
+  html += "<h2>Speculative decoding: " + mark(sp.pass) + "</h2>";
+  html += "<p>Every row of a pass over several rows against the same row in a pass of its own, bit for bit: " + sp.rows.filter((r) => r.different === 0).length + " of " + sp.rows.length + " cases identical (" + sp.rows.reduce((total, r) => total + r.values, 0).toLocaleString("en-US") + " logits compared, " + sp.rows.reduce((total, r) => total + r.different, 0).toLocaleString("en-US") + " different).</p>";
+  html += "<table><tr><th>generation</th><th>prompt</th><th>settings</th><th>tokens</th><th>off = PyTorch</th><th>on = PyTorch</th><th>on = off</th><th>drafts accepted</th><th>rejections</th></tr>";
+  for (const g of sp.greedy) html += "<tr><td>greedy</td><td>" + escapeHtml(g.prompt) + "</td><td>" + g.settings + "</td><td>" + g.tokens + "</td><td>" + g.matchedTorchOff + "</td><td>" + g.matchedTorchOn + "</td><td>" + g.matchedOnOff + "</td><td>" + g.accepted + " of " + g.drafted + "</td><td>" + g.rejections + "</td></tr>";
+  for (const s of sp.sampled) html += "<tr><td>seeded sampling</td><td>" + escapeHtml(s.prompt) + "</td><td>" + s.settings + "</td><td>" + s.tokens + "</td><td></td><td></td><td>" + s.matched + "</td><td>" + s.accepted + " of " + s.drafted + "</td><td>" + s.rejections + "</td></tr>";
+  html += "<tr><td>seeded sampling, context slides " + sp.sliding.slides + " times</td><td>" + escapeHtml(sp.sliding.prompt) + "</td><td>" + sp.sliding.settings + "</td><td>" + sp.sliding.tokens + "</td><td></td><td></td><td>" + sp.sliding.matched + "</td><td>" + sp.sliding.accepted + " of " + sp.sliding.drafted + "</td><td></td></tr>";
+  html += "</table>";
   html += "<h2>Other kernels: " + mark(report.kernels.every((k) => k.passes.every((p) => p.result.pass) && k.greedy.divergence === null)) + "</h2>";
   html += "<p>Each matmul kernel is selected for both many rows and one row. <em>fast</em> is the fast layernorm and attention kernels with the naive matmul, and <em>blocked/split+fast</em> is everything on. All are compared with the same reference and the same tolerance.</p>";
   html += "<table><tr><th>kernel</th><th>pass</th><th>tensors within tolerance</th><th>worst tensor</th><th>% of its tolerance</th><th>top-1, top-5</th><th>argmax</th><th></th></tr>";
