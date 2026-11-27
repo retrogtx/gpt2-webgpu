@@ -129,6 +129,8 @@ Conditions for every number below:
 - **Timing:** wall-clock `performance.now()` around each token, from starting the forward pass to holding the sampled id after the logits were read back with `mapAsync`. A token is counted only when its GPU work has finished. Shader compilation is excluded by an untimed 2-token warm-up. `timestamp-query` is not used because Chrome quantizes it to 100 microseconds without developer flags.
 - **Runs:** 3 per configuration; the table shows the median run and the range. The machine was not otherwise idle, and single runs were up to 2x slower than the median.
 
+The raw per-token timings behind these tables are committed in `docs/baseline/`. They were recorded before `pnpm bench` started writing the power state into its output, so those files lack the `power` field; the state was read with `pmset` during the runs.
+
 Tokens/sec over the first N generated tokens (`pnpm bench`):
 
 | New tokens | Final sequence length | Baseline (`logits: all`) | Range | `logits: last` | Range |
