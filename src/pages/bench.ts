@@ -1,10 +1,13 @@
+import { kernelBench, rooflineBench, type KernelBench, type RooflineBench } from "../bench/kernel-lab.ts";
 import { BASELINE_OPTIONS, Engine, type EngineOptions } from "../engine/engine.ts";
 import { generate } from "../engine/generate.ts";
+import { MATMUL_KERNELS, type MatmulName } from "../engine/matmul.ts";
 import { argmax } from "../engine/sample.ts";
 import { requestGpu, type GpuReport } from "../gpu/device.ts";
 import { loadModel } from "../model/gpt2.ts";
 import { encode } from "../tokenizer.ts";
 import chartUrl from "../../docs/stage2/kv-cache.svg";
+import kernelsChartUrl from "../../docs/stage3/kernels.svg";
 import { escapeHtml, gpuPanel } from "./gpu-panel.ts";
 
 export const BENCH_PROMPT = "Hello, I'm a language model,";
@@ -31,8 +34,11 @@ export interface PrefillBench {
   gpu: GpuReport;
   lengths: number[];
   reps: number;
-  /** ms[lengthIndex][rep]: wall-clock milliseconds from starting the pass to holding the last position's logits. */
-  configs: { name: string; options: EngineOptions; ms: number[][] }[];
+  /**
+   * ms[lengthIndex][rep]: wall-clock milliseconds from starting the pass to holding the last position's logits.
+   * profiles[lengthIndex]: GPU nanoseconds per kernel for one more, untimed-by-the-clock pass; empty without timestamp queries.
+   */
+  configs: { name: string; options: EngineOptions; ms: number[][]; profiles: { name: string; ns: number }[][] }[];
 }
 
 /** ?mode=breakdown: where the time of one cached decode step goes, at several cache lengths. */
@@ -64,7 +70,7 @@ export interface BreakdownBench {
   cacheBytesPerPosition: number;
 }
 
-export type BenchReport = GenerateBench | PrefillBench | BreakdownBench;
+export type BenchReport = GenerateBench | PrefillBench | BreakdownBench | KernelBench | RooflineBench;
 
 declare global {
   interface Window {
@@ -76,7 +82,12 @@ declare global {
 const status = document.querySelector<HTMLParagraphElement>("#status")!;
 const out = document.querySelector<HTMLDivElement>("#out")!;
 const query = new URLSearchParams(location.search);
-const options: EngineOptions = { ...BASELINE_OPTIONS, logits: query.get("logits") === "last" ? "last" : "all", kvCache: query.get("kv") === "1" };
+const kernelName = (value: string | null): MatmulName => {
+  if (value === null) return "naive";
+  if (!(value in MATMUL_KERNELS)) throw new Error("Unknown matmul kernel " + value);
+  return value as MatmulName;
+};
+const options: EngineOptions = { matmul: kernelName(query.get("matmul")), matvec: kernelName(query.get("matvec")), logits: query.get("logits") === "last" ? "last" : "all", kvCache: query.get("kv") === "1" };
 const greedy = { temperature: 0, topK: 0, seed: 0, stopAtEndOfText: false };
 
 async function warmUp(engine: Engine, prompt: number[]) {
@@ -119,11 +130,14 @@ async function prefillBench(engine: Engine, gpu: GpuReport): Promise<PrefillBenc
   const reps = Number(query.get("reps") ?? 5);
   // Timing does not depend on what the tokens say, so the prompt is the benchmark sentence repeated.
   const text = encode(` ${BENCH_PROMPT}`.repeat(Math.ceil(Math.max(...lengths) / 8) + 1));
-  const configs: PrefillBench["configs"] = [
-    { name: "baseline", options: { ...BASELINE_OPTIONS }, ms: [] },
-    { name: "last", options: { ...BASELINE_OPTIONS, logits: "last" }, ms: [] },
-    { name: "kv-cache", options: { ...BASELINE_OPTIONS, logits: "last", kvCache: true }, ms: [] },
-  ];
+  // A config is baseline, last, or kv-cache, optionally followed by + and the matmul kernel
+  // for many rows. The one-row kernel stays naive, so a difference is the prefill kernel's.
+  const bases: Record<string, EngineOptions> = { baseline: BASELINE_OPTIONS, last: { ...BASELINE_OPTIONS, logits: "last" }, "kv-cache": { ...BASELINE_OPTIONS, logits: "last", kvCache: true } };
+  const configs: PrefillBench["configs"] = (query.get("configs") ?? "kv-cache,kv-cache+tiled,kv-cache+blocked").split(",").map((name) => {
+    const [base, kernel] = name.split("+");
+    if (!(base in bases)) throw new Error("Unknown prefill config " + name);
+    return { name, options: { ...bases[base], matmul: kernelName(kernel ?? null) }, ms: [], profiles: [] };
+  });
   for (const config of configs) {
     await engine.setOptions(config.options);
     await warmUp(engine, text.slice(0, 8));
@@ -138,6 +152,8 @@ async function prefillBench(engine: Engine, gpu: GpuReport): Promise<PrefillBenc
         ms.push(performance.now() - start);
       }
       config.ms.push(ms);
+      engine.reset();
+      config.profiles.push(engine.device.features.has("timestamp-query") ? (await (config.options.kvCache ? engine.extend(prompt, { profile: true }) : engine.forward(prompt, { profile: true }))).profile! : []);
     }
   }
   return { mode: "prefill", gpu, lengths, reps, configs };
@@ -145,7 +161,7 @@ async function prefillBench(engine: Engine, gpu: GpuReport): Promise<PrefillBenc
 
 async function breakdownBench(engine: Engine, gpu: GpuReport, device: GPUDevice): Promise<BreakdownBench> {
   const cacheLengths = (query.get("lengths") ?? "16,100,250,500,980").split(",").map(Number);
-  await engine.setOptions({ ...BASELINE_OPTIONS, logits: "last", kvCache: true });
+  await engine.setOptions({ ...options, logits: "last", kvCache: true });
   const prompt = encode(BENCH_PROMPT);
   await warmUp(engine, prompt);
 
@@ -222,15 +238,45 @@ async function run(): Promise<BenchReport> {
   device.addEventListener("uncapturederror", (event) => {
     window.__error = event.error.message;
   });
+  const mode = query.get("mode") ?? "generate";
+  const say = (text: string) => {
+    status.textContent = text;
+  };
+  // These two use random data, not the model.
+  if (mode === "kernels") return kernelBench(device, gpu, query, say);
+  if (mode === "roofline") return rooflineBench(device, gpu, query, say);
   status.textContent = "Loading weights…";
   const engine = await Engine.create(device, await loadModel(device), options);
-  const mode = query.get("mode") ?? "generate";
   if (mode === "prefill") return prefillBench(engine, gpu);
   if (mode === "breakdown") return breakdownBench(engine, gpu, device);
   return generateBench(engine, gpu);
 }
 
 document.querySelector<HTMLImageElement>("#chart")!.src = chartUrl;
+document.querySelector<HTMLImageElement>("#kernels-chart")!.src = kernelsChartUrl;
+
+const median = (values: number[]) => [...values].sort((x, y) => x - y)[Math.floor(values.length / 2)];
+
+/** Shows a kernel-level result in the page; pnpm bench prints the same numbers. */
+function renderTable(report: BenchReport) {
+  let html = "";
+  if (report.mode === "kernels") {
+    html += "<table><tr><th>shape</th><th>rows</th><th>kernel</th><th>GPU ms</th><th>multiply-adds, G/s</th><th>weights, GB/s</th><th>GPU ms, cold weights</th><th>max error</th></tr>";
+    for (const c of report.cases) {
+      const ms = c.gpuMs.length ? median(c.gpuMs) : c.wallMs;
+      html += "<tr><td>" + c.shape + "</td><td>" + c.rows + "</td><td>" + c.kernel + "</td><td>" + ms.toFixed(3) + "</td><td>" + ((c.rows * c.k * c.n) / ms / 1e6).toFixed(1) + "</td><td>" + ((c.k * c.n * 4) / ms / 1e6).toFixed(1) + "</td><td>" + (c.coldGpuMs.length ? median(c.coldGpuMs).toFixed(3) : "") + "</td><td>" + c.maxError.toExponential(1) + "</td></tr>";
+    }
+    html += "</table>";
+  } else if (report.mode === "roofline") {
+    html += "<table><tr><th>buffer MB</th><th>bytes per invocation</th><th>workgroup size</th><th>invocations</th><th>GPU ms</th><th>GB/s</th></tr>";
+    for (const p of report.points) {
+      const ms = p.gpuMs.length ? median(p.gpuMs) : p.wallMs;
+      html += "<tr><td>" + p.bytes / 1048576 + "</td><td>" + p.run * 16 + "</td><td>" + p.group + "</td><td>" + p.invocations + "</td><td>" + ms.toFixed(3) + "</td><td>" + (p.bytes / ms / 1e6).toFixed(1) + "</td></tr>";
+    }
+    html += "</table>";
+  }
+  out.insertAdjacentHTML("beforeend", html);
+}
 
 // The page only measures when asked to, so opening it to look at the chart costs nothing.
 if (query.has("run") || query.has("mode")) {
@@ -239,8 +285,9 @@ if (query.has("run") || query.has("mode")) {
       status.textContent = "Done.";
       if (report.mode === "generate") {
         const lines = report.runs.map((ms, i) => `run ${i + 1}: prefill ${ms[0].toFixed(1)} ms, decode ${((ms.length - 1) / (ms.slice(1).reduce((a, b) => a + b, 0) / 1000)).toFixed(2)} tokens/sec over ${ms.length - 1} tokens`);
-        status.textContent = `Done (KV cache ${report.options.kvCache ? "on" : "off"}, logits ${report.options.logits}). ${lines.join("; ")}`;
+        status.textContent = `Done (KV cache ${report.options.kvCache ? "on" : "off"}, logits ${report.options.logits}, matmul ${report.options.matmul} / ${report.options.matvec}). ${lines.join("; ")}`;
       }
+      renderTable(report);
       window.__bench = report;
     },
     (error: unknown) => {
@@ -250,5 +297,5 @@ if (query.has("run") || query.has("mode")) {
     },
   );
 } else {
-  status.innerHTML = 'Not running. <a href="?run=1&kv=1&logits=last&tokens=256&runs=1">Run 256 tokens with the KV cache</a>, or use <code>pnpm bench</code> for the full set.';
+  status.innerHTML = 'Not running. Run 256 tokens with the KV cache: <a href="?run=1&kv=1&logits=last&tokens=256&runs=1">naive matmul</a>, or <a href="?run=1&kv=1&logits=last&matmul=blocked&matvec=split&tokens=256&runs=1">blocked for prefill and split for decode</a>. <a href="?mode=kernels">Time every kernel alone</a>. Or use <code>pnpm bench</code> for the full set.';
 }

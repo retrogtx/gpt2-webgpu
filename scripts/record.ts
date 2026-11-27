@@ -1,13 +1,13 @@
-// Records the generate page in real Chrome: the prompt being typed, then the same prompt
-// generated twice, first with the KV cache off and then with it on, with the tokens/sec
-// readout visible. Writes renders/demo.mp4 (H.264) and renders/demo.png.
+// Records the generate page in real Chrome: a long prompt generated four times with the KV
+// cache on, switching the matmul kernels between runs, with the prefill time and the decode
+// tokens/sec visible for each run. Writes renders/demo.mp4 (H.264) and renders/demo.png.
 //   pnpm record            visible Chrome window (the default here, unlike the other scripts)
 //   pnpm record --prompt "Once upon a time" --tokens 120 --seed 3
 //
 // Frames come from Chrome's own screencast of the page, so only the page is captured and
 // nothing else on the screen. The system ffmpeg encodes them.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { root, withPage } from "./chrome.ts";
@@ -16,8 +16,16 @@ const arg = (name: string, fallback: string) => {
   const at = process.argv.indexOf(`--${name}`);
   return at === -1 ? fallback : process.argv[at + 1];
 };
-const prompt = arg("prompt", "Scientists were surprised to discover a herd of unicorns living in a remote valley. Even more surprising,");
-const tokens = arg("tokens", "150");
+// The default prompt is about 450 tokens, long enough for the prefill time to be visible.
+const prompt = arg("prompt", readFileSync(join(root, "scripts", "record-prompt.txt"), "utf8").trim());
+const tokens = arg("tokens", "100");
+// The kernel for many rows and the kernel for one row, for each run in turn.
+const runs = [
+  ["naive", "naive"],
+  ["tiled", "naive"],
+  ["blocked", "naive"],
+  ["blocked", "split"],
+];
 const seed = arg("seed", "1");
 const outDir = arg("out", join(root, "renders"));
 const viewport = { width: 1280, height: 1000 };
@@ -41,19 +49,24 @@ try {
 
       await page.getByText("Ready.", { exact: false }).waitFor({ timeout: 120_000 });
       await page.waitForTimeout(1200);
+      // A short prompt is typed; a long one is pasted, so the video is not mostly typing.
       await page.locator("#prompt").fill("");
-      await page.locator("#prompt").pressSequentially(prompt, { delay: 45 });
+      if (prompt.length < 200) await page.locator("#prompt").pressSequentially(prompt, { delay: 45 });
+      else await page.locator("#prompt").fill(prompt);
       await page.locator("#max-tokens").fill(tokens);
       await page.locator("#seed").fill(seed);
-      await page.waitForTimeout(600);
-      await page.locator("#generate").click();
-      await page.locator("#history li").nth(0).waitFor({ timeout: 600_000 });
-      await page.waitForTimeout(2000);
+      await page.locator("#logits").selectOption("last");
       await page.locator("#kv-cache").check();
-      await page.waitForTimeout(1000);
-      await page.locator("#generate").click();
-      await page.locator("#history li").nth(1).waitFor({ timeout: 600_000 });
-      await page.waitForTimeout(3000);
+      for (const [index, [matmul, matvec]] of runs.entries()) {
+        await page.locator("#matmul").selectOption(matmul);
+        await page.waitForTimeout(700);
+        await page.locator("#matvec").selectOption(matvec);
+        await page.waitForTimeout(1300);
+        await page.locator("#generate").click();
+        await page.locator("#history li").nth(index).waitFor({ timeout: 600_000 });
+        await page.waitForTimeout(2500);
+      }
+      await page.waitForTimeout(2000);
       await page.screenshot({ path: join(outDir, "demo.png") });
       for (const line of await page.locator("#history li").allTextContents()) console.log(line);
       console.log(`Generated: ${JSON.stringify(await page.locator("#generated").textContent())}`);

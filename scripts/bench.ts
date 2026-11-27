@@ -14,6 +14,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { KernelBench, RooflineBench } from "../src/bench/kernel-lab.ts";
 import type { BenchReport, BreakdownBench, GenerateBench, PrefillBench } from "../src/pages/bench.ts";
 import { assertRealGpu, describeGpu, headed, pageResult, root, withPage } from "./chrome.ts";
 
@@ -41,8 +42,10 @@ function powerState(): string {
 }
 const power = powerState();
 
-const url = mode === "generate" ? `bench.html?run=1&${CONFIGS[config]}&tokens=${tokens}&runs=${runs}` : `bench.html?mode=${mode}${process.argv.includes("--lengths") ? `&lengths=${arg("lengths", "")}` : ""}`;
-const report = await withPage(url, (page) => pageResult<BenchReport>(page, "__bench", 3_600_000), { args: mode === "breakdown" ? ["--enable-webgpu-developer-features"] : [] });
+// Options that are passed straight to the page when given.
+const passed = ["lengths", "kernels", "rows", "shapes", "mb", "configs", "matmul", "matvec", "reps"].filter((name) => process.argv.includes(`--${name}`)).map((name) => `&${name}=${encodeURIComponent(arg(name, ""))}`).join("");
+const url = mode === "generate" ? `bench.html?run=1&${CONFIGS[config]}&tokens=${tokens}&runs=${runs}${passed}` : `bench.html?mode=${mode}${passed}`;
+const report = await withPage(url, (page) => pageResult<BenchReport>(page, "__bench", 3_600_000), { args: mode === "generate" ? [] : ["--enable-webgpu-developer-features"] });
 assertRealGpu(report.gpu);
 const powerAfter = powerState();
 
@@ -55,7 +58,7 @@ console.log(`Browser: ${report.gpu.userAgent} (${headed ? "headed" : "headless"}
 console.log(`Power: ${power}${powerAfter === power ? "" : ` at the start, ${powerAfter} at the end`}`);
 
 function printGenerate(r: GenerateBench) {
-  console.log(`Engine: matmul=${r.options.matmul}, logits=${r.options.logits}, KV cache ${r.options.kvCache ? "on" : "off"}, fp32`);
+  console.log(`Engine: matmul=${r.options.matmul} for many rows and ${r.options.matvec} for one row, logits=${r.options.logits}, KV cache ${r.options.kvCache ? "on" : "off"}, fp32`);
   console.log(`Prompt: ${JSON.stringify(r.prompt)} (${r.promptTokens} tokens), greedy, ${tokens} new tokens, ${runs} run(s), median across runs`);
   console.log(r.matchesReference === null ? "Reference check: no reference found" : `Reference check: first ${r.referenceTokensChecked} tokens ${r.matchesReference ? "match" : "DO NOT MATCH"} PyTorch greedy`);
   const prefill = r.runs.map((ms) => ms[0]);
@@ -71,7 +74,8 @@ function printGenerate(r: GenerateBench) {
     console.log(`${pad(n, 10)} ${pad(r.promptTokens + n, 13)} ${pad(median(decodePerRun).toFixed(2), 12)} ${pad(`${Math.min(...decodePerRun).toFixed(2)}-${Math.max(...decodePerRun).toFixed(2)}`, 18)} ${pad(median(overallPerRun).toFixed(2), 13)} ${pad(msAtLength.toFixed(2), 24)}`);
     return { newTokens: n, finalSeqLen: r.promptTokens + n, decodeTokensPerSec: median(decodePerRun), decodeTokensPerSecPerRun: decodePerRun, overallTokensPerSec: median(overallPerRun), msPerTokenAtLength: msAtLength };
   });
-  return { file: `${config}-${tokens}`, summary: { prefillMs: median(prefill), prefillMsPerRun: prefill, decode: rows } };
+  const kernels = r.options.matmul === "naive" && r.options.matvec === "naive" ? "" : `-${r.options.matmul}-${r.options.matvec}`;
+  return { file: `${config}${kernels}-${tokens}`, summary: { prefillMs: median(prefill), prefillMsPerRun: prefill, decode: rows } };
 }
 
 function printPrefill(r: PrefillBench) {
@@ -82,7 +86,20 @@ function printPrefill(r: PrefillBench) {
     console.log(`${pad(length, 13)} ${cells.map((c) => pad(`${c.ms.toFixed(1)} ms (${(length / (c.ms / 1000)).toFixed(0)}/s)`, 24)).join(" ")}`);
     return { promptTokens: length, cells };
   });
-  return { file: "prefill", summary: rows };
+  // Where the GPU time of the longest prompt goes, from one profiled pass per configuration.
+  const last = r.lengths.length - 1;
+  const profiles = r.configs.filter((c) => c.profiles[last]?.length).map((c) => {
+    const total = sum(c.profiles[last].map((p) => p.ns)) / 1e6;
+    const names = [...new Set(c.profiles[last].map((p) => kernelGroup(p.name)))];
+    return { name: c.name, totalMs: total, groups: names.map((name) => ({ name, ms: sum(c.profiles[last].filter((p) => kernelGroup(p.name) === name).map((p) => p.ns)) / 1e6 })) };
+  });
+  if (profiles.length) {
+    console.log("\nGPU time by kernel for the " + r.lengths[last] + "-token prompt, ms (one profiled pass):");
+    console.log("kernel".padEnd(40) + " " + profiles.map((p) => pad(p.name, 20)).join(" "));
+    for (const name of profiles[0].groups.map((g) => g.name)) console.log(name.padEnd(40) + " " + profiles.map((p) => pad((p.groups.find((g) => g.name === name)?.ms ?? 0).toFixed(2), 20)).join(" "));
+    console.log("sum".padEnd(40) + " " + profiles.map((p) => pad(p.totalMs.toFixed(2), 20)).join(" "));
+  }
+  return { file: "prefill" + (process.argv.includes("--configs") ? "-" + arg("configs", "").replaceAll(",", "_").replaceAll("+", "-") : "-kernels"), summary: { rows, profiles } };
 }
 
 function kernelGroup(name: string): string {
@@ -91,9 +108,9 @@ function kernelGroup(name: string): string {
   if (name.endsWith("ln_1") || name.endsWith("ln_2") || name === "ln_f") return "layernorm";
   if (name.endsWith(".attn.c_attn")) return "QKV projection matmul (768 -> 2304)";
   if (name.endsWith(".attn.kv_append")) return "cache append";
-  if (name.endsWith(".attn.scores")) return "attention scores over cached keys";
+  if (name.endsWith(".attn.scores")) return "attention scores";
   if (name.endsWith(".attn.probs")) return "attention softmax";
-  if (name.endsWith(".attn.mix")) return "attention mix over cached values";
+  if (name.endsWith(".attn.mix")) return "attention mix over values";
   if (name.endsWith(".attn")) return "attention output matmul (768 -> 768)";
   if (name.endsWith(".mlp.c_fc")) return "MLP matmul 1 (768 -> 3072)";
   if (name.endsWith(".mlp.act")) return "GELU";
@@ -102,7 +119,7 @@ function kernelGroup(name: string): string {
 }
 
 function printBreakdown(r: BreakdownBench) {
-  console.log(`Engine: KV cache on, logits=last, matmul=${r.options.matmul}, fp32. Greedy from the 8-token prompt. ${r.dispatchesPerStep} dispatches per decode step.`);
+  console.log(`Engine: KV cache on, logits=last, matmul=${r.options.matmul} for many rows and ${r.options.matvec} for one row, fp32. Greedy from the 8-token prompt. ${r.dispatchesPerStep} dispatches per decode step.`);
   console.log(`Weights read per decode step: ${(r.weightBytesPerToken / 1e6).toFixed(1)} MB. Cached keys and values read per step: ${(r.cacheBytesPerPosition / 1e3).toFixed(1)} kB per cached position.`);
   console.log(`No kernels at all: logits readback alone ${median(r.readbackOnlyMs).toFixed(2)} ms; empty submit to onSubmittedWorkDone ${median(r.emptySubmitMs).toFixed(2)} ms (medians of ${r.readbackOnlyMs.length}).`);
   const groupNames = [...new Set(r.points[0].profiles[0].map((p) => kernelGroup(p.name)))];
@@ -143,10 +160,43 @@ function printBreakdown(r: BreakdownBench) {
   for (const name of groupNames) row(`    ${name} (x${points[0].groups.find((g) => g.name === name)!.dispatches})`, (p) => p.groups.find((g) => g.name === name)!.ms.toFixed(3));
   row("weights read: GB/s (weights x tokens/sec)", (p) => p.weightBandwidthGBs.toFixed(1));
   row("weights + cached keys and values: GB/s", (p) => p.totalBandwidthGBs.toFixed(1));
-  return { file: "breakdown", summary: points };
+  return { file: "breakdown" + (r.options.matvec === "naive" ? "" : "-" + r.options.matvec), summary: points };
 }
 
-const printed = report.mode === "generate" ? printGenerate(report) : report.mode === "prefill" ? printPrefill(report) : printBreakdown(report);
+function printKernels(r: KernelBench) {
+  console.log("Each kernel alone on random data. ms is the median GPU time of one dispatch (timestamp queries); wall is per dispatch with all repetitions in one submit.");
+  console.log("GMAC/s is billions of multiply-adds per second; GB/s is the weight matrix's bytes divided by the time.");
+  const rows = r.cases.map((c) => {
+    const ms = c.gpuMs.length ? median(c.gpuMs) : c.wallMs;
+    return { kernel: c.kernel, shape: c.shape, rows: c.rows, ms, minMs: c.gpuMs.length ? Math.min(...c.gpuMs) : c.wallMs, wallMs: c.wallMs, coldMs: c.coldGpuMs.length ? median(c.coldGpuMs) : null, gmacPerSec: (c.rows * c.k * c.n) / (ms / 1000) / 1e9, weightGBs: (c.k * c.n * 4) / (ms / 1000) / 1e9, maxError: c.maxError };
+  });
+  for (const shape of new Set(rows.map((row) => row.shape))) {
+    for (const count of new Set(rows.filter((row) => row.shape === shape).map((row) => row.rows))) {
+      console.log(`\n${shape}, ${count} row(s)`);
+      console.log(`${"kernel".padEnd(18)} ${pad("ms", 9)} ${pad("min ms", 9)} ${pad("wall ms", 9)} ${pad("GMAC/s", 8)} ${pad("GB/s", 8)} ${pad("max err", 9)} ${pad("cold ms", 9)} ${pad("cold GB/s", 9)}`);
+      for (const row of rows.filter((x) => x.shape === shape && x.rows === count)) {
+        console.log(`${row.kernel.padEnd(18)} ${pad(row.ms.toFixed(3), 9)} ${pad(row.minMs.toFixed(3), 9)} ${pad(row.wallMs.toFixed(3), 9)} ${pad(row.gmacPerSec.toFixed(1), 8)} ${pad(row.weightGBs.toFixed(1), 8)} ${pad(row.maxError.toExponential(1), 9)} ${pad(row.coldMs === null ? "" : row.coldMs.toFixed(3), 9)} ${pad(row.coldMs === null ? "" : (row.weightGBs * row.ms / row.coldMs).toFixed(1), 9)}${row.maxError > 1e-4 ? "  WRONG" : ""}`);
+      }
+    }
+  }
+  return { file: "kernels", summary: rows };
+}
+
+function printRoofline(r: RooflineBench) {
+  console.log("A kernel that only adds up a large buffer: every invocation reads one contiguous run. GB/s is bytes read divided by the median GPU time of a dispatch.");
+  console.log(`${pad("buffer MB", 10)} ${pad("run bytes", 10)} ${pad("workgroup", 10)} ${pad("invocations", 12)} ${pad("ms", 9)} ${pad("min ms", 9)} ${pad("wall ms", 9)} ${pad("GB/s", 8)} ${pad("best GB/s", 10)}`);
+  const rows = r.points.map((p) => {
+    const ms = p.gpuMs.length ? median(p.gpuMs) : p.wallMs;
+    const minMs = p.gpuMs.length ? Math.min(...p.gpuMs) : p.wallMs;
+    console.log(`${pad(p.bytes / 1048576, 10)} ${pad(p.run * 16, 10)} ${pad(p.group, 10)} ${pad(p.invocations, 12)} ${pad(ms.toFixed(3), 9)} ${pad(minMs.toFixed(3), 9)} ${pad(p.wallMs.toFixed(3), 9)} ${pad((p.bytes / (ms / 1000) / 1e9).toFixed(1), 8)} ${pad((p.bytes / (minMs / 1000) / 1e9).toFixed(1), 10)}${p.correct ? "" : "  WRONG SUM"}`);
+    return { bytes: p.bytes, runBytes: p.run * 16, workgroup: p.group, invocations: p.invocations, ms, minMs, wallMs: p.wallMs, gbPerSec: p.bytes / (ms / 1000) / 1e9, correct: p.correct };
+  });
+  const best = rows.filter((row) => row.correct).reduce((a, b) => (b.gbPerSec > a.gbPerSec ? b : a));
+  console.log(`\nPeak: ${best.gbPerSec.toFixed(1)} GB/s (${best.bytes / 1048576} MB buffer, runs of ${best.runBytes} bytes, workgroups of ${best.workgroup})`);
+  return { file: "roofline", summary: { peakGBs: best.gbPerSec, rows } };
+}
+
+const printed = report.mode === "generate" ? printGenerate(report) : report.mode === "prefill" ? printPrefill(report) : report.mode === "breakdown" ? printBreakdown(report) : report.mode === "kernels" ? printKernels(report) : printRoofline(report);
 const dir = join(root, "bench-results");
 mkdirSync(dir, { recursive: true });
 const file = join(dir, `${printed.file}-${headed ? "headed" : "headless"}.json`);

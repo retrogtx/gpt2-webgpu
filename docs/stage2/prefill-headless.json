@@ -1,156 +1,326 @@
 {
- "when": "2026-11-27T03:55:57.419Z",
+ "when": "2026-11-27T05:44:24.574Z",
  "headed": false,
  "power": "AC Power, Low Power Mode off",
  "powerAfter": "AC Power, Low Power Mode off",
- "summary": [
-  {
-   "promptTokens": 8,
-   "cells": [
-    {
-     "name": "baseline",
-     "ms": 25.899999976158142,
-     "min": 25.5,
-     "max": 26.600000023841858
-    },
-    {
-     "name": "last",
-     "ms": 29.5,
-     "min": 28.5,
-     "max": 30.800000071525574
-    },
-    {
-     "name": "kv-cache",
-     "ms": 29.699999928474426,
-     "min": 28.299999952316284,
-     "max": 30.40000009536743
-    }
-   ]
-  },
-  {
-   "promptTokens": 32,
-   "cells": [
-    {
-     "name": "baseline",
-     "ms": 39.09999990463257,
-     "min": 37.89999997615814,
-     "max": 39.60000002384186
-    },
-    {
-     "name": "last",
-     "ms": 36.09999990463257,
-     "min": 35.300000071525574,
-     "max": 39.700000047683716
-    },
-    {
-     "name": "kv-cache",
-     "ms": 36.200000047683716,
-     "min": 35.699999928474426,
-     "max": 37.40000009536743
-    }
-   ]
-  },
-  {
-   "promptTokens": 128,
-   "cells": [
-    {
-     "name": "baseline",
-     "ms": 110.69999992847443,
-     "min": 106.59999990463257,
-     "max": 114.80000007152557
-    },
-    {
-     "name": "last",
-     "ms": 92.70000004768372,
-     "min": 92.5,
-     "max": 93.10000002384186
-    },
-    {
-     "name": "kv-cache",
-     "ms": 92.79999995231628,
-     "min": 92.19999992847443,
-     "max": 93.89999997615814
-    }
-   ]
-  },
-  {
-   "promptTokens": 256,
-   "cells": [
-    {
-     "name": "baseline",
-     "ms": 266.7999999523163,
-     "min": 230.59999990463257,
-     "max": 304.60000002384186
-    },
-    {
-     "name": "last",
-     "ms": 182.80000007152557,
-     "min": 176.29999995231628,
-     "max": 189.39999997615814
-    },
-    {
-     "name": "kv-cache",
-     "ms": 181.5,
-     "min": 174.89999997615814,
-     "max": 187.60000002384186
-    }
-   ]
-  },
-  {
-   "promptTokens": 512,
-   "cells": [
-    {
-     "name": "baseline",
-     "ms": 613.8000000715256,
-     "min": 563.1999999284744,
-     "max": 682.6999999284744
-    },
-    {
-     "name": "last",
-     "ms": 399.39999997615814,
-     "min": 384.8000000715256,
-     "max": 400.5
-    },
-    {
-     "name": "kv-cache",
-     "ms": 389.1999999284744,
-     "min": 375.2999999523163,
-     "max": 391.2999999523163
-    }
-   ]
-  },
-  {
-   "promptTokens": 1000,
-   "cells": [
-    {
-     "name": "baseline",
-     "ms": 1151.1000000238419,
-     "min": 1142.7999999523163,
-     "max": 1158
-    },
-    {
-     "name": "last",
-     "ms": 819.8999999761581,
-     "min": 816.8999999761581,
-     "max": 826.2999999523163
-    },
-    {
-     "name": "kv-cache",
-     "ms": 728,
-     "min": 720.6000000238419,
-     "max": 757.3000000715256
-    }
-   ]
-  }
- ],
+ "summary": {
+  "rows": [
+   {
+    "promptTokens": 8,
+    "cells": [
+     {
+      "name": "baseline",
+      "ms": 24.600000023841858,
+      "min": 24.600000023841858,
+      "max": 24.699999928474426
+     },
+     {
+      "name": "last",
+      "ms": 24.299999952316284,
+      "min": 24.100000023841858,
+      "max": 24.5
+     },
+     {
+      "name": "kv-cache",
+      "ms": 24.600000023841858,
+      "min": 24.299999952316284,
+      "max": 24.700000047683716
+     }
+    ]
+   },
+   {
+    "promptTokens": 32,
+    "cells": [
+     {
+      "name": "baseline",
+      "ms": 37.200000047683716,
+      "min": 36.799999952316284,
+      "max": 39
+     },
+     {
+      "name": "last",
+      "ms": 31.300000071525574,
+      "min": 31.200000047683716,
+      "max": 31.5
+     },
+     {
+      "name": "kv-cache",
+      "ms": 31.699999928474426,
+      "min": 31.399999976158142,
+      "max": 35.89999997615814
+     }
+    ]
+   },
+   {
+    "promptTokens": 128,
+    "cells": [
+     {
+      "name": "baseline",
+      "ms": 104,
+      "min": 103.39999997615814,
+      "max": 104.5
+     },
+     {
+      "name": "last",
+      "ms": 78,
+      "min": 77.80000007152557,
+      "max": 78.60000002384186
+     },
+     {
+      "name": "kv-cache",
+      "ms": 77.10000002384186,
+      "min": 76.30000007152557,
+      "max": 78
+     }
+    ]
+   },
+   {
+    "promptTokens": 256,
+    "cells": [
+     {
+      "name": "baseline",
+      "ms": 195.5,
+      "min": 195.10000002384186,
+      "max": 196
+     },
+     {
+      "name": "last",
+      "ms": 142.90000009536743,
+      "min": 142.5,
+      "max": 143.10000002384186
+     },
+     {
+      "name": "kv-cache",
+      "ms": 141.79999995231628,
+      "min": 140.70000004768372,
+      "max": 142
+     }
+    ]
+   },
+   {
+    "promptTokens": 512,
+    "cells": [
+     {
+      "name": "baseline",
+      "ms": 392.7000000476837,
+      "min": 386.7999999523163,
+      "max": 399.6999999284744
+     },
+     {
+      "name": "last",
+      "ms": 280.2000000476837,
+      "min": 275.7999999523163,
+      "max": 281.5
+     },
+     {
+      "name": "kv-cache",
+      "ms": 278.60000002384186,
+      "min": 277.7999999523163,
+      "max": 280.10000002384186
+     }
+    ]
+   },
+   {
+    "promptTokens": 1000,
+    "cells": [
+     {
+      "name": "baseline",
+      "ms": 801,
+      "min": 792.1000000238419,
+      "max": 804.8000000715256
+     },
+     {
+      "name": "last",
+      "ms": 575.1000000238419,
+      "min": 573.6999999284744,
+      "max": 575.5
+     },
+     {
+      "name": "kv-cache",
+      "ms": 577.3999999761581,
+      "min": 577.1999999284744,
+      "max": 578.8999999761581
+     }
+    ]
+   }
+  ],
+  "profiles": [
+   {
+    "name": "baseline",
+    "totalMs": 802.326627,
+    "groups": [
+     {
+      "name": "embedding",
+      "ms": 0.026833
+     },
+     {
+      "name": "layernorm",
+      "ms": 4.243351
+     },
+     {
+      "name": "QKV projection matmul (768 -> 2304)",
+      "ms": 118.81052
+     },
+     {
+      "name": "attention scores",
+      "ms": 29.167928
+     },
+     {
+      "name": "attention softmax",
+      "ms": 11.649532
+     },
+     {
+      "name": "attention mix over values",
+      "ms": 56.471181
+     },
+     {
+      "name": "attention output matmul (768 -> 768)",
+      "ms": 40.311176
+     },
+     {
+      "name": "residual add",
+      "ms": 0.78328
+     },
+     {
+      "name": "MLP matmul 1 (768 -> 3072)",
+      "ms": 158.172542
+     },
+     {
+      "name": "GELU",
+      "ms": 0.922403
+     },
+     {
+      "name": "MLP matmul 2 (3072 -> 768)",
+      "ms": 160.42105
+     },
+     {
+      "name": "output head matmul (768 -> 50257)",
+      "ms": 221.346831
+     }
+    ]
+   },
+   {
+    "name": "last",
+    "totalMs": 572.598092,
+    "groups": [
+     {
+      "name": "embedding",
+      "ms": 0.044999
+     },
+     {
+      "name": "layernorm",
+      "ms": 4.292347
+     },
+     {
+      "name": "QKV projection matmul (768 -> 2304)",
+      "ms": 116.655219
+     },
+     {
+      "name": "attention scores",
+      "ms": 29.424386
+     },
+     {
+      "name": "attention softmax",
+      "ms": 11.305119
+     },
+     {
+      "name": "attention mix over values",
+      "ms": 55.353282
+     },
+     {
+      "name": "attention output matmul (768 -> 768)",
+      "ms": 39.526816
+     },
+     {
+      "name": "residual add",
+      "ms": 0.783653
+     },
+     {
+      "name": "MLP matmul 1 (768 -> 3072)",
+      "ms": 155.854162
+     },
+     {
+      "name": "GELU",
+      "ms": 0.974778
+     },
+     {
+      "name": "MLP matmul 2 (3072 -> 768)",
+      "ms": 157.538678
+     },
+     {
+      "name": "output head matmul (768 -> 50257)",
+      "ms": 0.844653
+     }
+    ]
+   },
+   {
+    "name": "kv-cache",
+    "totalMs": 577.919144,
+    "groups": [
+     {
+      "name": "embedding",
+      "ms": 0.025832
+     },
+     {
+      "name": "layernorm",
+      "ms": 4.213021
+     },
+     {
+      "name": "QKV projection matmul (768 -> 2304)",
+      "ms": 118.755482
+     },
+     {
+      "name": "cache append",
+      "ms": 0.539992
+     },
+     {
+      "name": "attention scores",
+      "ms": 29.964792
+     },
+     {
+      "name": "attention softmax",
+      "ms": 11.630282
+     },
+     {
+      "name": "attention mix over values",
+      "ms": 51.833707
+     },
+     {
+      "name": "attention output matmul (768 -> 768)",
+      "ms": 40.097679
+     },
+     {
+      "name": "residual add",
+      "ms": 0.771781
+     },
+     {
+      "name": "MLP matmul 1 (768 -> 3072)",
+      "ms": 157.670177
+     },
+     {
+      "name": "GELU",
+      "ms": 0.932862
+     },
+     {
+      "name": "MLP matmul 2 (3072 -> 768)",
+      "ms": 160.630675
+     },
+     {
+      "name": "output head matmul (768 -> 50257)",
+      "ms": 0.852862
+     }
+    ]
+   }
+  ]
+ },
  "mode": "prefill",
  "gpu": {
   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
   "adapter": {
    "vendor": "apple",
    "architecture": "metal-3",
-   "device": "",
-   "description": "",
+   "device": "0x0000",
+   "description": "Apple M4 Pro",
    "isFallbackAdapter": false
   },
   "shaderF16": true,
@@ -204,8 +374,8 @@
    "maxUniformBufferBindingSize": 65536,
    "maxStorageBuffersPerShaderStage": 8,
    "maxBindGroups": 4,
-   "maxComputeWorkgroupStorageSize": 16384,
-   "maxComputeInvocationsPerWorkgroup": 256,
+   "maxComputeWorkgroupStorageSize": 32768,
+   "maxComputeInvocationsPerWorkgroup": 1024,
    "maxComputeWorkgroupSizeX": 256,
    "maxComputeWorkgroupSizeY": 256,
    "maxComputeWorkgroupSizeZ": 64,
@@ -227,51 +397,3594 @@
    "name": "baseline",
    "options": {
     "matmul": "naive",
+    "matvec": "naive",
     "logits": "all",
     "kvCache": false
    },
    "ms": [
     [
-     26,
-     25.600000023841858,
-     26.600000023841858,
-     25.899999976158142,
-     25.5
+     24.699999928474426,
+     24.600000023841858,
+     24.600000023841858,
+     24.600000023841858,
+     24.699999928474426
     ],
     [
-     39.09999990463257,
-     38.5,
-     37.89999997615814,
-     39.200000047683716,
-     39.60000002384186
+     37.39999997615814,
+     37.10000002384186,
+     36.799999952316284,
+     37.200000047683716,
+     39
     ],
     [
-     106.59999990463257,
-     108.70000004768372,
-     110.69999992847443,
-     112.40000009536743,
-     114.80000007152557
+     104.5,
+     103.5,
+     103.39999997615814,
+     104,
+     104.40000009536743
     ],
     [
-     230.59999990463257,
-     247.80000007152557,
-     266.7999999523163,
-     284.7000000476837,
-     304.60000002384186
+     195.89999997615814,
+     195.5,
+     196,
+     195.19999992847443,
+     195.10000002384186
     ],
     [
-     682.6999999284744,
-     676.8999999761581,
-     613.8000000715256,
-     579.5,
-     563.1999999284744
+     386.7999999523163,
+     392.7000000476837,
+     399.6999999284744,
+     398.3000000715256,
+     390.39999997615814
     ],
     [
-     1143.1000000238419,
-     1151.1000000238419,
-     1158,
-     1154.8999999761581,
-     1142.7999999523163
+     792.1000000238419,
+     792.1000000238419,
+     801,
+     804.1999999284744,
+     804.8000000715256
+    ]
+   ],
+   "profiles": [
+    [
+     {
+      "name": "emb",
+      "ns": 3250
+     },
+     {
+      "name": "h.0.ln_1",
+      "ns": 161450
+     },
+     {
+      "name": "h.0.attn.c_attn",
+      "ns": 260489
+     },
+     {
+      "name": "h.0.attn.scores",
+      "ns": 7291
+     },
+     {
+      "name": "h.0.attn.probs",
+      "ns": 4250
+     },
+     {
+      "name": "h.0.attn.mix",
+      "ns": 5292
+     },
+     {
+      "name": "h.0.attn",
+      "ns": 213449
+     },
+     {
+      "name": "h.0.resid_mid",
+      "ns": 2833
+     },
+     {
+      "name": "h.0.ln_2",
+      "ns": 152368
+     },
+     {
+      "name": "h.0.mlp.c_fc",
+      "ns": 218073
+     },
+     {
+      "name": "h.0.mlp.act",
+      "ns": 3125
+     },
+     {
+      "name": "h.0.mlp",
+      "ns": 831962
+     },
+     {
+      "name": "h.0",
+      "ns": 2749
+     },
+     {
+      "name": "h.1.ln_1",
+      "ns": 151035
+     },
+     {
+      "name": "h.1.attn.c_attn",
+      "ns": 217574
+     },
+     {
+      "name": "h.1.attn.scores",
+      "ns": 7084
+     },
+     {
+      "name": "h.1.attn.probs",
+      "ns": 4041
+     },
+     {
+      "name": "h.1.attn.mix",
+      "ns": 4500
+     },
+     {
+      "name": "h.1.attn",
+      "ns": 237489
+     },
+     {
+      "name": "h.1.resid_mid",
+      "ns": 2666
+     },
+     {
+      "name": "h.1.ln_2",
+      "ns": 150493
+     },
+     {
+      "name": "h.1.mlp.c_fc",
+      "ns": 238322
+     },
+     {
+      "name": "h.1.mlp.act",
+      "ns": 2958
+     },
+     {
+      "name": "h.1.mlp",
+      "ns": 842961
+     },
+     {
+      "name": "h.1",
+      "ns": 3000
+     },
+     {
+      "name": "h.2.ln_1",
+      "ns": 154618
+     },
+     {
+      "name": "h.2.attn.c_attn",
+      "ns": 212699
+     },
+     {
+      "name": "h.2.attn.scores",
+      "ns": 6958
+     },
+     {
+      "name": "h.2.attn.probs",
+      "ns": 3791
+     },
+     {
+      "name": "h.2.attn.mix",
+      "ns": 5292
+     },
+     {
+      "name": "h.2.attn",
+      "ns": 210575
+     },
+     {
+      "name": "h.2.resid_mid",
+      "ns": 5958
+     },
+     {
+      "name": "h.2.ln_2",
+      "ns": 158784
+     },
+     {
+      "name": "h.2.mlp.c_fc",
+      "ns": 216323
+     },
+     {
+      "name": "h.2.mlp.act",
+      "ns": 2625
+     },
+     {
+      "name": "h.2.mlp",
+      "ns": 837129
+     },
+     {
+      "name": "h.2",
+      "ns": 2457
+     },
+     {
+      "name": "h.3.ln_1",
+      "ns": 152451
+     },
+     {
+      "name": "h.3.attn.c_attn",
+      "ns": 213199
+     },
+     {
+      "name": "h.3.attn.scores",
+      "ns": 6708
+     },
+     {
+      "name": "h.3.attn.probs",
+      "ns": 3917
+     },
+     {
+      "name": "h.3.attn.mix",
+      "ns": 4417
+     },
+     {
+      "name": "h.3.attn",
+      "ns": 210948
+     },
+     {
+      "name": "h.3.resid_mid",
+      "ns": 6083
+     },
+     {
+      "name": "h.3.ln_2",
+      "ns": 154368
+     },
+     {
+      "name": "h.3.mlp.c_fc",
+      "ns": 216865
+     },
+     {
+      "name": "h.3.mlp.act",
+      "ns": 2750
+     },
+     {
+      "name": "h.3.mlp",
+      "ns": 831921
+     },
+     {
+      "name": "h.3",
+      "ns": 2625
+     },
+     {
+      "name": "h.4.ln_1",
+      "ns": 151659
+     },
+     {
+      "name": "h.4.attn.c_attn",
+      "ns": 213698
+     },
+     {
+      "name": "h.4.attn.scores",
+      "ns": 7083
+     },
+     {
+      "name": "h.4.attn.probs",
+      "ns": 3917
+     },
+     {
+      "name": "h.4.attn.mix",
+      "ns": 4834
+     },
+     {
+      "name": "h.4.attn",
+      "ns": 212573
+     },
+     {
+      "name": "h.4.resid_mid",
+      "ns": 3125
+     },
+     {
+      "name": "h.4.ln_2",
+      "ns": 150784
+     },
+     {
+      "name": "h.4.mlp.c_fc",
+      "ns": 221365
+     },
+     {
+      "name": "h.4.mlp.act",
+      "ns": 2958
+     },
+     {
+      "name": "h.4.mlp",
+      "ns": 869960
+     },
+     {
+      "name": "h.4",
+      "ns": 2959
+     },
+     {
+      "name": "h.5.ln_1",
+      "ns": 150493
+     },
+     {
+      "name": "h.5.attn.c_attn",
+      "ns": 220324
+     },
+     {
+      "name": "h.5.attn.scores",
+      "ns": 7167
+     },
+     {
+      "name": "h.5.attn.probs",
+      "ns": 4207
+     },
+     {
+      "name": "h.5.attn.mix",
+      "ns": 4917
+     },
+     {
+      "name": "h.5.attn",
+      "ns": 213032
+     },
+     {
+      "name": "h.5.resid_mid",
+      "ns": 3125
+     },
+     {
+      "name": "h.5.ln_2",
+      "ns": 150826
+     },
+     {
+      "name": "h.5.mlp.c_fc",
+      "ns": 220323
+     },
+     {
+      "name": "h.5.mlp.act",
+      "ns": 2916
+     },
+     {
+      "name": "h.5.mlp",
+      "ns": 830753
+     },
+     {
+      "name": "h.5",
+      "ns": 2583
+     },
+     {
+      "name": "h.6.ln_1",
+      "ns": 150785
+     },
+     {
+      "name": "h.6.attn.c_attn",
+      "ns": 215949
+     },
+     {
+      "name": "h.6.attn.scores",
+      "ns": 7167
+     },
+     {
+      "name": "h.6.attn.probs",
+      "ns": 3915
+     },
+     {
+      "name": "h.6.attn.mix",
+      "ns": 5417
+     },
+     {
+      "name": "h.6.attn",
+      "ns": 237947
+     },
+     {
+      "name": "h.6.resid_mid",
+      "ns": 2875
+     },
+     {
+      "name": "h.6.ln_2",
+      "ns": 150993
+     },
+     {
+      "name": "h.6.mlp.c_fc",
+      "ns": 237572
+     },
+     {
+      "name": "h.6.mlp.act",
+      "ns": 3000
+     },
+     {
+      "name": "h.6.mlp",
+      "ns": 849920
+     },
+     {
+      "name": "h.6",
+      "ns": 6000
+     },
+     {
+      "name": "h.7.ln_1",
+      "ns": 153867
+     },
+     {
+      "name": "h.7.attn.c_attn",
+      "ns": 212408
+     },
+     {
+      "name": "h.7.attn.scores",
+      "ns": 9916
+     },
+     {
+      "name": "h.7.attn.probs",
+      "ns": 4000
+     },
+     {
+      "name": "h.7.attn.mix",
+      "ns": 5000
+     },
+     {
+      "name": "h.7.attn",
+      "ns": 209740
+     },
+     {
+      "name": "h.7.resid_mid",
+      "ns": 5750
+     },
+     {
+      "name": "h.7.ln_2",
+      "ns": 157035
+     },
+     {
+      "name": "h.7.mlp.c_fc",
+      "ns": 211490
+     },
+     {
+      "name": "h.7.mlp.act",
+      "ns": 2625
+     },
+     {
+      "name": "h.7.mlp",
+      "ns": 829795
+     },
+     {
+      "name": "h.7",
+      "ns": 2708
+     },
+     {
+      "name": "h.8.ln_1",
+      "ns": 150577
+     },
+     {
+      "name": "h.8.attn.c_attn",
+      "ns": 212740
+     },
+     {
+      "name": "h.8.attn.scores",
+      "ns": 6792
+     },
+     {
+      "name": "h.8.attn.probs",
+      "ns": 4250
+     },
+     {
+      "name": "h.8.attn.mix",
+      "ns": 4583
+     },
+     {
+      "name": "h.8.attn",
+      "ns": 211491
+     },
+     {
+      "name": "h.8.resid_mid",
+      "ns": 7457
+     },
+     {
+      "name": "h.8.ln_2",
+      "ns": 150659
+     },
+     {
+      "name": "h.8.mlp.c_fc",
+      "ns": 216323
+     },
+     {
+      "name": "h.8.mlp.act",
+      "ns": 3125
+     },
+     {
+      "name": "h.8.mlp",
+      "ns": 830337
+     },
+     {
+      "name": "h.8",
+      "ns": 3125
+     },
+     {
+      "name": "h.9.ln_1",
+      "ns": 151702
+     },
+     {
+      "name": "h.9.attn.c_attn",
+      "ns": 211532
+     },
+     {
+      "name": "h.9.attn.scores",
+      "ns": 6916
+     },
+     {
+      "name": "h.9.attn.probs",
+      "ns": 4042
+     },
+     {
+      "name": "h.9.attn.mix",
+      "ns": 4791
+     },
+     {
+      "name": "h.9.attn",
+      "ns": 210323
+     },
+     {
+      "name": "h.9.resid_mid",
+      "ns": 2333
+     },
+     {
+      "name": "h.9.ln_2",
+      "ns": 151201
+     },
+     {
+      "name": "h.9.mlp.c_fc",
+      "ns": 228239
+     },
+     {
+      "name": "h.9.mlp.act",
+      "ns": 96663
+     },
+     {
+      "name": "h.9.mlp",
+      "ns": 833462
+     },
+     {
+      "name": "h.9",
+      "ns": 5375
+     },
+     {
+      "name": "h.10.ln_1",
+      "ns": 151118
+     },
+     {
+      "name": "h.10.attn.c_attn",
+      "ns": 213198
+     },
+     {
+      "name": "h.10.attn.scores",
+      "ns": 9624
+     },
+     {
+      "name": "h.10.attn.probs",
+      "ns": 3958
+     },
+     {
+      "name": "h.10.attn.mix",
+      "ns": 4834
+     },
+     {
+      "name": "h.10.attn",
+      "ns": 213449
+     },
+     {
+      "name": "h.10.resid_mid",
+      "ns": 2667
+     },
+     {
+      "name": "h.10.ln_2",
+      "ns": 150743
+     },
+     {
+      "name": "h.10.mlp.c_fc",
+      "ns": 221656
+     },
+     {
+      "name": "h.10.mlp.act",
+      "ns": 3083
+     },
+     {
+      "name": "h.10.mlp",
+      "ns": 875335
+     },
+     {
+      "name": "h.10",
+      "ns": 2792
+     },
+     {
+      "name": "h.11.ln_1",
+      "ns": 150827
+     },
+     {
+      "name": "h.11.attn.c_attn",
+      "ns": 224739
+     },
+     {
+      "name": "h.11.attn.scores",
+      "ns": 7042
+     },
+     {
+      "name": "h.11.attn.probs",
+      "ns": 4125
+     },
+     {
+      "name": "h.11.attn.mix",
+      "ns": 5625
+     },
+     {
+      "name": "h.11.attn",
+      "ns": 214241
+     },
+     {
+      "name": "h.11.resid_mid",
+      "ns": 2792
+     },
+     {
+      "name": "h.11.ln_2",
+      "ns": 150327
+     },
+     {
+      "name": "h.11.mlp.c_fc",
+      "ns": 215240
+     },
+     {
+      "name": "h.11.mlp.act",
+      "ns": 3042
+     },
+     {
+      "name": "h.11.mlp",
+      "ns": 835502
+     },
+     {
+      "name": "h.11",
+      "ns": 2875
+     },
+     {
+      "name": "ln_f",
+      "ns": 150993
+     },
+     {
+      "name": "logits",
+      "ns": 1745670
+     }
+    ],
+    [
+     {
+      "name": "emb",
+      "ns": 3875
+     },
+     {
+      "name": "h.0.ln_1",
+      "ns": 175410
+     },
+     {
+      "name": "h.0.attn.c_attn",
+      "ns": 428362
+     },
+     {
+      "name": "h.0.attn.scores",
+      "ns": 8375
+     },
+     {
+      "name": "h.0.attn.probs",
+      "ns": 9625
+     },
+     {
+      "name": "h.0.attn.mix",
+      "ns": 12374
+     },
+     {
+      "name": "h.0.attn",
+      "ns": 216327
+     },
+     {
+      "name": "h.0.resid_mid",
+      "ns": 5707
+     },
+     {
+      "name": "h.0.ln_2",
+      "ns": 165703
+     },
+     {
+      "name": "h.0.mlp.c_fc",
+      "ns": 514319
+     },
+     {
+      "name": "h.0.mlp.act",
+      "ns": 5124
+     },
+     {
+      "name": "h.0.mlp",
+      "ns": 841642
+     },
+     {
+      "name": "h.0",
+      "ns": 3000
+     },
+     {
+      "name": "h.1.ln_1",
+      "ns": 173119
+     },
+     {
+      "name": "h.1.attn.c_attn",
+      "ns": 467986
+     },
+     {
+      "name": "h.1.attn.scores",
+      "ns": 10583
+     },
+     {
+      "name": "h.1.attn.probs",
+      "ns": 9665
+     },
+     {
+      "name": "h.1.attn.mix",
+      "ns": 11459
+     },
+     {
+      "name": "h.1.attn",
+      "ns": 214036
+     },
+     {
+      "name": "h.1.resid_mid",
+      "ns": 6790
+     },
+     {
+      "name": "h.1.ln_2",
+      "ns": 169412
+     },
+     {
+      "name": "h.1.mlp.c_fc",
+      "ns": 516234
+     },
+     {
+      "name": "h.1.mlp.act",
+      "ns": 6291
+     },
+     {
+      "name": "h.1.mlp",
+      "ns": 838475
+     },
+     {
+      "name": "h.1",
+      "ns": 2916
+     },
+     {
+      "name": "h.2.ln_1",
+      "ns": 165161
+     },
+     {
+      "name": "h.2.attn.c_attn",
+      "ns": 449570
+     },
+     {
+      "name": "h.2.attn.scores",
+      "ns": 8499
+     },
+     {
+      "name": "h.2.attn.probs",
+      "ns": 9458
+     },
+     {
+      "name": "h.2.attn.mix",
+      "ns": 12542
+     },
+     {
+      "name": "h.2.attn",
+      "ns": 216868
+     },
+     {
+      "name": "h.2.resid_mid",
+      "ns": 3667
+     },
+     {
+      "name": "h.2.ln_2",
+      "ns": 165453
+     },
+     {
+      "name": "h.2.mlp.c_fc",
+      "ns": 530359
+     },
+     {
+      "name": "h.2.mlp.act",
+      "ns": 4958
+     },
+     {
+      "name": "h.2.mlp",
+      "ns": 847015
+     },
+     {
+      "name": "h.2",
+      "ns": 3042
+     },
+     {
+      "name": "h.3.ln_1",
+      "ns": 166994
+     },
+     {
+      "name": "h.3.attn.c_attn",
+      "ns": 418238
+     },
+     {
+      "name": "h.3.attn.scores",
+      "ns": 7707
+     },
+     {
+      "name": "h.3.attn.probs",
+      "ns": 9458
+     },
+     {
+      "name": "h.3.attn.mix",
+      "ns": 11250
+     },
+     {
+      "name": "h.3.attn",
+      "ns": 212284
+     },
+     {
+      "name": "h.3.resid_mid",
+      "ns": 3041
+     },
+     {
+      "name": "h.3.ln_2",
+      "ns": 168870
+     },
+     {
+      "name": "h.3.mlp.c_fc",
+      "ns": 512900
+     },
+     {
+      "name": "h.3.mlp.act",
+      "ns": 3708
+     },
+     {
+      "name": "h.3.mlp",
+      "ns": 837891
+     },
+     {
+      "name": "h.3",
+      "ns": 3250
+     },
+     {
+      "name": "h.4.ln_1",
+      "ns": 164828
+     },
+     {
+      "name": "h.4.attn.c_attn",
+      "ns": 418153
+     },
+     {
+      "name": "h.4.attn.scores",
+      "ns": 7915
+     },
+     {
+      "name": "h.4.attn.probs",
+      "ns": 9125
+     },
+     {
+      "name": "h.4.attn.mix",
+      "ns": 10667
+     },
+     {
+      "name": "h.4.attn",
+      "ns": 213493
+     },
+     {
+      "name": "h.4.resid_mid",
+      "ns": 3250
+     },
+     {
+      "name": "h.4.ln_2",
+      "ns": 166286
+     },
+     {
+      "name": "h.4.mlp.c_fc",
+      "ns": 748644
+     },
+     {
+      "name": "h.4.mlp.act",
+      "ns": 4583
+     },
+     {
+      "name": "h.4.mlp",
+      "ns": 840224
+     },
+     {
+      "name": "h.4",
+      "ns": 3209
+     },
+     {
+      "name": "h.5.ln_1",
+      "ns": 167579
+     },
+     {
+      "name": "h.5.attn.c_attn",
+      "ns": 423403
+     },
+     {
+      "name": "h.5.attn.scores",
+      "ns": 8458
+     },
+     {
+      "name": "h.5.attn.probs",
+      "ns": 9541
+     },
+     {
+      "name": "h.5.attn.mix",
+      "ns": 11625
+     },
+     {
+      "name": "h.5.attn",
+      "ns": 241159
+     },
+     {
+      "name": "h.5.resid_mid",
+      "ns": 4292
+     },
+     {
+      "name": "h.5.ln_2",
+      "ns": 165578
+     },
+     {
+      "name": "h.5.mlp.c_fc",
+      "ns": 530650
+     },
+     {
+      "name": "h.5.mlp.act",
+      "ns": 5458
+     },
+     {
+      "name": "h.5.mlp",
+      "ns": 851099
+     },
+     {
+      "name": "h.5",
+      "ns": 3333
+     },
+     {
+      "name": "h.6.ln_1",
+      "ns": 164661
+     },
+     {
+      "name": "h.6.attn.c_attn",
+      "ns": 421237
+     },
+     {
+      "name": "h.6.attn.scores",
+      "ns": 7875
+     },
+     {
+      "name": "h.6.attn.probs",
+      "ns": 9750
+     },
+     {
+      "name": "h.6.attn.mix",
+      "ns": 12207
+     },
+     {
+      "name": "h.6.attn",
+      "ns": 213202
+     },
+     {
+      "name": "h.6.resid_mid",
+      "ns": 2875
+     },
+     {
+      "name": "h.6.ln_2",
+      "ns": 165662
+     },
+     {
+      "name": "h.6.mlp.c_fc",
+      "ns": 512984
+     },
+     {
+      "name": "h.6.mlp.act",
+      "ns": 3875
+     },
+     {
+      "name": "h.6.mlp",
+      "ns": 839142
+     },
+     {
+      "name": "h.6",
+      "ns": 3000
+     },
+     {
+      "name": "h.7.ln_1",
+      "ns": 163454
+     },
+     {
+      "name": "h.7.attn.c_attn",
+      "ns": 418779
+     },
+     {
+      "name": "h.7.attn.scores",
+      "ns": 7584
+     },
+     {
+      "name": "h.7.attn.probs",
+      "ns": 9582
+     },
+     {
+      "name": "h.7.attn.mix",
+      "ns": 10459
+     },
+     {
+      "name": "h.7.attn",
+      "ns": 212660
+     },
+     {
+      "name": "h.7.resid_mid",
+      "ns": 3333
+     },
+     {
+      "name": "h.7.ln_2",
+      "ns": 165703
+     },
+     {
+      "name": "h.7.mlp.c_fc",
+      "ns": 512319
+     },
+     {
+      "name": "h.7.mlp.act",
+      "ns": 3957
+     },
+     {
+      "name": "h.7.mlp",
+      "ns": 837016
+     },
+     {
+      "name": "h.7",
+      "ns": 3584
+     },
+     {
+      "name": "h.8.ln_1",
+      "ns": 163329
+     },
+     {
+      "name": "h.8.attn.c_attn",
+      "ns": 565899
+     },
+     {
+      "name": "h.8.attn.scores",
+      "ns": 8083
+     },
+     {
+      "name": "h.8.attn.probs",
+      "ns": 9625
+     },
+     {
+      "name": "h.8.attn.mix",
+      "ns": 11583
+     },
+     {
+      "name": "h.8.attn",
+      "ns": 216243
+     },
+     {
+      "name": "h.8.resid_mid",
+      "ns": 3833
+     },
+     {
+      "name": "h.8.ln_2",
+      "ns": 166120
+     },
+     {
+      "name": "h.8.mlp.c_fc",
+      "ns": 512234
+     },
+     {
+      "name": "h.8.mlp.act",
+      "ns": 17291
+     },
+     {
+      "name": "h.8.mlp",
+      "ns": 855765
+     },
+     {
+      "name": "h.8",
+      "ns": 3541
+     },
+     {
+      "name": "h.9.ln_1",
+      "ns": 163828
+     },
+     {
+      "name": "h.9.attn.c_attn",
+      "ns": 426278
+     },
+     {
+      "name": "h.9.attn.scores",
+      "ns": 7792
+     },
+     {
+      "name": "h.9.attn.probs",
+      "ns": 10084
+     },
+     {
+      "name": "h.9.attn.mix",
+      "ns": 12416
+     },
+     {
+      "name": "h.9.attn",
+      "ns": 212244
+     },
+     {
+      "name": "h.9.resid_mid",
+      "ns": 3042
+     },
+     {
+      "name": "h.9.ln_2",
+      "ns": 165536
+     },
+     {
+      "name": "h.9.mlp.c_fc",
+      "ns": 517901
+     },
+     {
+      "name": "h.9.mlp.act",
+      "ns": 4125
+     },
+     {
+      "name": "h.9.mlp",
+      "ns": 836432
+     },
+     {
+      "name": "h.9",
+      "ns": 2834
+     },
+     {
+      "name": "h.10.ln_1",
+      "ns": 164079
+     },
+     {
+      "name": "h.10.attn.c_attn",
+      "ns": 418821
+     },
+     {
+      "name": "h.10.attn.scores",
+      "ns": 8042
+     },
+     {
+      "name": "h.10.attn.probs",
+      "ns": 9167
+     },
+     {
+      "name": "h.10.attn.mix",
+      "ns": 9957
+     },
+     {
+      "name": "h.10.attn",
+      "ns": 213744
+     },
+     {
+      "name": "h.10.resid_mid",
+      "ns": 3375
+     },
+     {
+      "name": "h.10.ln_2",
+      "ns": 164829
+     },
+     {
+      "name": "h.10.mlp.c_fc",
+      "ns": 511359
+     },
+     {
+      "name": "h.10.mlp.act",
+      "ns": 4125
+     },
+     {
+      "name": "h.10.mlp",
+      "ns": 837349
+     },
+     {
+      "name": "h.10",
+      "ns": 2833
+     },
+     {
+      "name": "h.11.ln_1",
+      "ns": 163661
+     },
+     {
+      "name": "h.11.attn.c_attn",
+      "ns": 418320
+     },
+     {
+      "name": "h.11.attn.scores",
+      "ns": 7708
+     },
+     {
+      "name": "h.11.attn.probs",
+      "ns": 9417
+     },
+     {
+      "name": "h.11.attn.mix",
+      "ns": 10042
+     },
+     {
+      "name": "h.11.attn",
+      "ns": 218577
+     },
+     {
+      "name": "h.11.resid_mid",
+      "ns": 107164
+     },
+     {
+      "name": "h.11.ln_2",
+      "ns": 168952
+     },
+     {
+      "name": "h.11.mlp.c_fc",
+      "ns": 517485
+     },
+     {
+      "name": "h.11.mlp.act",
+      "ns": 6790
+     },
+     {
+      "name": "h.11.mlp",
+      "ns": 872932
+     },
+     {
+      "name": "h.11",
+      "ns": 3959
+     },
+     {
+      "name": "ln_f",
+      "ns": 164203
+     },
+     {
+      "name": "logits",
+      "ns": 6916163
+     }
+    ],
+    [
+     {
+      "name": "emb",
+      "ns": 18583
+     },
+     {
+      "name": "h.0.ln_1",
+      "ns": 225746
+     },
+     {
+      "name": "h.0.attn.c_attn",
+      "ns": 1315605
+     },
+     {
+      "name": "h.0.attn.scores",
+      "ns": 51458
+     },
+     {
+      "name": "h.0.attn.probs",
+      "ns": 33625
+     },
+     {
+      "name": "h.0.attn.mix",
+      "ns": 88790
+     },
+     {
+      "name": "h.0.attn",
+      "ns": 608574
+     },
+     {
+      "name": "h.0.resid_mid",
+      "ns": 8208
+     },
+     {
+      "name": "h.0.ln_2",
+      "ns": 180038
+     },
+     {
+      "name": "h.0.mlp.c_fc",
+      "ns": 1799890
+     },
+     {
+      "name": "h.0.mlp.act",
+      "ns": 11583
+     },
+     {
+      "name": "h.0.mlp",
+      "ns": 1988595
+     },
+     {
+      "name": "h.0",
+      "ns": 7083
+     },
+     {
+      "name": "h.1.ln_1",
+      "ns": 178206
+     },
+     {
+      "name": "h.1.attn.c_attn",
+      "ns": 1275439
+     },
+     {
+      "name": "h.1.attn.scores",
+      "ns": 46957
+     },
+     {
+      "name": "h.1.attn.probs",
+      "ns": 32166
+     },
+     {
+      "name": "h.1.attn.mix",
+      "ns": 88873
+     },
+     {
+      "name": "h.1.attn",
+      "ns": 496701
+     },
+     {
+      "name": "h.1.resid_mid",
+      "ns": 5542
+     },
+     {
+      "name": "h.1.ln_2",
+      "ns": 177497
+     },
+     {
+      "name": "h.1.mlp.c_fc",
+      "ns": 1815930
+     },
+     {
+      "name": "h.1.mlp.act",
+      "ns": 9417
+     },
+     {
+      "name": "h.1.mlp",
+      "ns": 2158717
+     },
+     {
+      "name": "h.1",
+      "ns": 6834
+     },
+     {
+      "name": "h.2.ln_1",
+      "ns": 174163
+     },
+     {
+      "name": "h.2.attn.c_attn",
+      "ns": 1288440
+     },
+     {
+      "name": "h.2.attn.scores",
+      "ns": 46333
+     },
+     {
+      "name": "h.2.attn.probs",
+      "ns": 33958
+     },
+     {
+      "name": "h.2.attn.mix",
+      "ns": 87083
+     },
+     {
+      "name": "h.2.attn",
+      "ns": 493992
+     },
+     {
+      "name": "h.2.resid_mid",
+      "ns": 5375
+     },
+     {
+      "name": "h.2.ln_2",
+      "ns": 178665
+     },
+     {
+      "name": "h.2.mlp.c_fc",
+      "ns": 1672516
+     },
+     {
+      "name": "h.2.mlp.act",
+      "ns": 10917
+     },
+     {
+      "name": "h.2.mlp",
+      "ns": 2158717
+     },
+     {
+      "name": "h.2",
+      "ns": 5250
+     },
+     {
+      "name": "h.3.ln_1",
+      "ns": 177622
+     },
+     {
+      "name": "h.3.attn.c_attn",
+      "ns": 1268856
+     },
+     {
+      "name": "h.3.attn.scores",
+      "ns": 46957
+     },
+     {
+      "name": "h.3.attn.probs",
+      "ns": 32624
+     },
+     {
+      "name": "h.3.attn.mix",
+      "ns": 91791
+     },
+     {
+      "name": "h.3.attn",
+      "ns": 624198
+     },
+     {
+      "name": "h.3.resid_mid",
+      "ns": 6750
+     },
+     {
+      "name": "h.3.ln_2",
+      "ns": 177915
+     },
+     {
+      "name": "h.3.mlp.c_fc",
+      "ns": 1680182
+     },
+     {
+      "name": "h.3.mlp.act",
+      "ns": 11042
+     },
+     {
+      "name": "h.3.mlp",
+      "ns": 1952762
+     },
+     {
+      "name": "h.3",
+      "ns": 6083
+     },
+     {
+      "name": "h.4.ln_1",
+      "ns": 174705
+     },
+     {
+      "name": "h.4.attn.c_attn",
+      "ns": 1272773
+     },
+     {
+      "name": "h.4.attn.scores",
+      "ns": 47249
+     },
+     {
+      "name": "h.4.attn.probs",
+      "ns": 33709
+     },
+     {
+      "name": "h.4.attn.mix",
+      "ns": 90915
+     },
+     {
+      "name": "h.4.attn",
+      "ns": 606907
+     },
+     {
+      "name": "h.4.resid_mid",
+      "ns": 5792
+     },
+     {
+      "name": "h.4.ln_2",
+      "ns": 176830
+     },
+     {
+      "name": "h.4.mlp.c_fc",
+      "ns": 1668558
+     },
+     {
+      "name": "h.4.mlp.act",
+      "ns": 49874
+     },
+     {
+      "name": "h.4.mlp",
+      "ns": 1970845
+     },
+     {
+      "name": "h.4",
+      "ns": 6292
+     },
+     {
+      "name": "h.5.ln_1",
+      "ns": 176831
+     },
+     {
+      "name": "h.5.attn.c_attn",
+      "ns": 1266606
+     },
+     {
+      "name": "h.5.attn.scores",
+      "ns": 46291
+     },
+     {
+      "name": "h.5.attn.probs",
+      "ns": 32583
+     },
+     {
+      "name": "h.5.attn.mix",
+      "ns": 86708
+     },
+     {
+      "name": "h.5.attn",
+      "ns": 474202
+     },
+     {
+      "name": "h.5.resid_mid",
+      "ns": 5542
+     },
+     {
+      "name": "h.5.ln_2",
+      "ns": 176913
+     },
+     {
+      "name": "h.5.mlp.c_fc",
+      "ns": 1659892
+     },
+     {
+      "name": "h.5.mlp.act",
+      "ns": 10000
+     },
+     {
+      "name": "h.5.mlp",
+      "ns": 2149717
+     },
+     {
+      "name": "h.5",
+      "ns": 6792
+     },
+     {
+      "name": "h.6.ln_1",
+      "ns": 189538
+     },
+     {
+      "name": "h.6.attn.c_attn",
+      "ns": 1277688
+     },
+     {
+      "name": "h.6.attn.scores",
+      "ns": 47832
+     },
+     {
+      "name": "h.6.attn.probs",
+      "ns": 33958
+     },
+     {
+      "name": "h.6.attn.mix",
+      "ns": 85999
+     },
+     {
+      "name": "h.6.attn",
+      "ns": 481534
+     },
+     {
+      "name": "h.6.resid_mid",
+      "ns": 4709
+     },
+     {
+      "name": "h.6.ln_2",
+      "ns": 177414
+     },
+     {
+      "name": "h.6.mlp.c_fc",
+      "ns": 1670808
+     },
+     {
+      "name": "h.6.mlp.act",
+      "ns": 10875
+     },
+     {
+      "name": "h.6.mlp",
+      "ns": 2096510
+     },
+     {
+      "name": "h.6",
+      "ns": 5792
+     },
+     {
+      "name": "h.7.ln_1",
+      "ns": 177747
+     },
+     {
+      "name": "h.7.attn.c_attn",
+      "ns": 1268273
+     },
+     {
+      "name": "h.7.attn.scores",
+      "ns": 46332
+     },
+     {
+      "name": "h.7.attn.probs",
+      "ns": 32707
+     },
+     {
+      "name": "h.7.attn.mix",
+      "ns": 84582
+     },
+     {
+      "name": "h.7.attn",
+      "ns": 585616
+     },
+     {
+      "name": "h.7.resid_mid",
+      "ns": 6875
+     },
+     {
+      "name": "h.7.ln_2",
+      "ns": 177164
+     },
+     {
+      "name": "h.7.mlp.c_fc",
+      "ns": 1680308
+     },
+     {
+      "name": "h.7.mlp.act",
+      "ns": 11458
+     },
+     {
+      "name": "h.7.mlp",
+      "ns": 2045676
+     },
+     {
+      "name": "h.7",
+      "ns": 6042
+     },
+     {
+      "name": "h.8.ln_1",
+      "ns": 174707
+     },
+     {
+      "name": "h.8.attn.c_attn",
+      "ns": 1407853
+     },
+     {
+      "name": "h.8.attn.scores",
+      "ns": 48457
+     },
+     {
+      "name": "h.8.attn.probs",
+      "ns": 32708
+     },
+     {
+      "name": "h.8.attn.mix",
+      "ns": 86831
+     },
+     {
+      "name": "h.8.attn",
+      "ns": 473243
+     },
+     {
+      "name": "h.8.resid_mid",
+      "ns": 6208
+     },
+     {
+      "name": "h.8.ln_2",
+      "ns": 178580
+     },
+     {
+      "name": "h.8.mlp.c_fc",
+      "ns": 1723765
+     },
+     {
+      "name": "h.8.mlp.act",
+      "ns": 11042
+     },
+     {
+      "name": "h.8.mlp",
+      "ns": 1969012
+     },
+     {
+      "name": "h.8",
+      "ns": 7125
+     },
+     {
+      "name": "h.9.ln_1",
+      "ns": 174497
+     },
+     {
+      "name": "h.9.attn.c_attn",
+      "ns": 1293563
+     },
+     {
+      "name": "h.9.attn.scores",
+      "ns": 46958
+     },
+     {
+      "name": "h.9.attn.probs",
+      "ns": 32540
+     },
+     {
+      "name": "h.9.attn.mix",
+      "ns": 86332
+     },
+     {
+      "name": "h.9.attn",
+      "ns": 485825
+     },
+     {
+      "name": "h.9.resid_mid",
+      "ns": 5125
+     },
+     {
+      "name": "h.9.ln_2",
+      "ns": 176165
+     },
+     {
+      "name": "h.9.mlp.c_fc",
+      "ns": 1683599
+     },
+     {
+      "name": "h.9.mlp.act",
+      "ns": 144206
+     },
+     {
+      "name": "h.9.mlp",
+      "ns": 1948220
+     },
+     {
+      "name": "h.9",
+      "ns": 6000
+     },
+     {
+      "name": "h.10.ln_1",
+      "ns": 174622
+     },
+     {
+      "name": "h.10.attn.c_attn",
+      "ns": 1370063
+     },
+     {
+      "name": "h.10.attn.scores",
+      "ns": 48125
+     },
+     {
+      "name": "h.10.attn.probs",
+      "ns": 33541
+     },
+     {
+      "name": "h.10.attn.mix",
+      "ns": 88457
+     },
+     {
+      "name": "h.10.attn",
+      "ns": 491242
+     },
+     {
+      "name": "h.10.resid_mid",
+      "ns": 7291
+     },
+     {
+      "name": "h.10.ln_2",
+      "ns": 177955
+     },
+     {
+      "name": "h.10.mlp.c_fc",
+      "ns": 1684725
+     },
+     {
+      "name": "h.10.mlp.act",
+      "ns": 11666
+     },
+     {
+      "name": "h.10.mlp",
+      "ns": 1931262
+     },
+     {
+      "name": "h.10",
+      "ns": 6250
+     },
+     {
+      "name": "h.11.ln_1",
+      "ns": 186164
+     },
+     {
+      "name": "h.11.attn.c_attn",
+      "ns": 1329105
+     },
+     {
+      "name": "h.11.attn.scores",
+      "ns": 47624
+     },
+     {
+      "name": "h.11.attn.probs",
+      "ns": 32500
+     },
+     {
+      "name": "h.11.attn.mix",
+      "ns": 85248
+     },
+     {
+      "name": "h.11.attn",
+      "ns": 490660
+     },
+     {
+      "name": "h.11.resid_mid",
+      "ns": 6125
+     },
+     {
+      "name": "h.11.ln_2",
+      "ns": 177372
+     },
+     {
+      "name": "h.11.mlp.c_fc",
+      "ns": 1781848
+     },
+     {
+      "name": "h.11.mlp.act",
+      "ns": 11709
+     },
+     {
+      "name": "h.11.mlp",
+      "ns": 1947262
+     },
+     {
+      "name": "h.11",
+      "ns": 6875
+     },
+     {
+      "name": "ln_f",
+      "ns": 173830
+     },
+     {
+      "name": "logits",
+      "ns": 27923199
+     }
+    ],
+    [
+     {
+      "name": "emb",
+      "ns": 36374
+     },
+     {
+      "name": "h.0.ln_1",
+      "ns": 220580
+     },
+     {
+      "name": "h.0.attn.c_attn",
+      "ns": 2669918
+     },
+     {
+      "name": "h.0.attn.scores",
+      "ns": 160955
+     },
+     {
+      "name": "h.0.attn.probs",
+      "ns": 70457
+     },
+     {
+      "name": "h.0.attn.mix",
+      "ns": 309246
+     },
+     {
+      "name": "h.0.attn",
+      "ns": 1036193
+     },
+     {
+      "name": "h.0.resid_mid",
+      "ns": 12333
+     },
+     {
+      "name": "h.0.ln_2",
+      "ns": 177955
+     },
+     {
+      "name": "h.0.mlp.c_fc",
+      "ns": 3292492
+     },
+     {
+      "name": "h.0.mlp.act",
+      "ns": 14207
+     },
+     {
+      "name": "h.0.mlp",
+      "ns": 3705653
+     },
+     {
+      "name": "h.0",
+      "ns": 8916
+     },
+     {
+      "name": "h.1.ln_1",
+      "ns": 182247
+     },
+     {
+      "name": "h.1.attn.c_attn",
+      "ns": 2497003
+     },
+     {
+      "name": "h.1.attn.scores",
+      "ns": 160622
+     },
+     {
+      "name": "h.1.attn.probs",
+      "ns": 72999
+     },
+     {
+      "name": "h.1.attn.mix",
+      "ns": 309954
+     },
+     {
+      "name": "h.1.attn",
+      "ns": 889612
+     },
+     {
+      "name": "h.1.resid_mid",
+      "ns": 11750
+     },
+     {
+      "name": "h.1.ln_2",
+      "ns": 177205
+     },
+     {
+      "name": "h.1.mlp.c_fc",
+      "ns": 3469489
+     },
+     {
+      "name": "h.1.mlp.act",
+      "ns": 18957
+     },
+     {
+      "name": "h.1.mlp",
+      "ns": 3627361
+     },
+     {
+      "name": "h.1",
+      "ns": 10792
+     },
+     {
+      "name": "h.2.ln_1",
+      "ns": 175330
+     },
+     {
+      "name": "h.2.attn.c_attn",
+      "ns": 2486295
+     },
+     {
+      "name": "h.2.attn.scores",
+      "ns": 160165
+     },
+     {
+      "name": "h.2.attn.probs",
+      "ns": 71916
+     },
+     {
+      "name": "h.2.attn.mix",
+      "ns": 482992
+     },
+     {
+      "name": "h.2.attn",
+      "ns": 909154
+     },
+     {
+      "name": "h.2.resid_mid",
+      "ns": 10791
+     },
+     {
+      "name": "h.2.ln_2",
+      "ns": 177748
+     },
+     {
+      "name": "h.2.mlp.c_fc",
+      "ns": 3400448
+     },
+     {
+      "name": "h.2.mlp.act",
+      "ns": 15499
+     },
+     {
+      "name": "h.2.mlp",
+      "ns": 3507739
+     },
+     {
+      "name": "h.2",
+      "ns": 10583
+     },
+     {
+      "name": "h.3.ln_1",
+      "ns": 174622
+     },
+     {
+      "name": "h.3.attn.c_attn",
+      "ns": 2758917
+     },
+     {
+      "name": "h.3.attn.scores",
+      "ns": 160163
+     },
+     {
+      "name": "h.3.attn.probs",
+      "ns": 74083
+     },
+     {
+      "name": "h.3.attn.mix",
+      "ns": 318370
+     },
+     {
+      "name": "h.3.attn",
+      "ns": 902070
+     },
+     {
+      "name": "h.3.resid_mid",
+      "ns": 12582
+     },
+     {
+      "name": "h.3.ln_2",
+      "ns": 176498
+     },
+     {
+      "name": "h.3.mlp.c_fc",
+      "ns": 3292074
+     },
+     {
+      "name": "h.3.mlp.act",
+      "ns": 14375
+     },
+     {
+      "name": "h.3.mlp",
+      "ns": 3755610
+     },
+     {
+      "name": "h.3",
+      "ns": 11542
+     },
+     {
+      "name": "h.4.ln_1",
+      "ns": 174247
+     },
+     {
+      "name": "h.4.attn.c_attn",
+      "ns": 2486546
+     },
+     {
+      "name": "h.4.attn.scores",
+      "ns": 160705
+     },
+     {
+      "name": "h.4.attn.probs",
+      "ns": 72040
+     },
+     {
+      "name": "h.4.attn.mix",
+      "ns": 310913
+     },
+     {
+      "name": "h.4.attn",
+      "ns": 878986
+     },
+     {
+      "name": "h.4.resid_mid",
+      "ns": 9875
+     },
+     {
+      "name": "h.4.ln_2",
+      "ns": 175289
+     },
+     {
+      "name": "h.4.mlp.c_fc",
+      "ns": 3459782
+     },
+     {
+      "name": "h.4.mlp.act",
+      "ns": 39124
+     },
+     {
+      "name": "h.4.mlp",
+      "ns": 3552446
+     },
+     {
+      "name": "h.4",
+      "ns": 11250
+     },
+     {
+      "name": "h.5.ln_1",
+      "ns": 174122
+     },
+     {
+      "name": "h.5.attn.c_attn",
+      "ns": 2626168
+     },
+     {
+      "name": "h.5.attn.scores",
+      "ns": 159830
+     },
+     {
+      "name": "h.5.attn.probs",
+      "ns": 70041
+     },
+     {
+      "name": "h.5.attn.mix",
+      "ns": 311163
+     },
+     {
+      "name": "h.5.attn",
+      "ns": 943901
+     },
+     {
+      "name": "h.5.resid_mid",
+      "ns": 11625
+     },
+     {
+      "name": "h.5.ln_2",
+      "ns": 177080
+     },
+     {
+      "name": "h.5.mlp.c_fc",
+      "ns": 3301825
+     },
+     {
+      "name": "h.5.mlp.act",
+      "ns": 14458
+     },
+     {
+      "name": "h.5.mlp",
+      "ns": 3735984
+     },
+     {
+      "name": "h.5",
+      "ns": 7958
+     },
+     {
+      "name": "h.6.ln_1",
+      "ns": 176289
+     },
+     {
+      "name": "h.6.attn.c_attn",
+      "ns": 2581543
+     },
+     {
+      "name": "h.6.attn.scores",
+      "ns": 159248
+     },
+     {
+      "name": "h.6.attn.probs",
+      "ns": 73332
+     },
+     {
+      "name": "h.6.attn.mix",
+      "ns": 308995
+     },
+     {
+      "name": "h.6.attn",
+      "ns": 885528
+     },
+     {
+      "name": "h.6.resid_mid",
+      "ns": 7916
+     },
+     {
+      "name": "h.6.ln_2",
+      "ns": 175205
+     },
+     {
+      "name": "h.6.mlp.c_fc",
+      "ns": 3454531
+     },
+     {
+      "name": "h.6.mlp.act",
+      "ns": 14750
+     },
+     {
+      "name": "h.6.mlp",
+      "ns": 3680152
+     },
+     {
+      "name": "h.6",
+      "ns": 11792
+     },
+     {
+      "name": "h.7.ln_1",
+      "ns": 175622
+     },
+     {
+      "name": "h.7.attn.c_attn",
+      "ns": 2482504
+     },
+     {
+      "name": "h.7.attn.scores",
+      "ns": 160123
+     },
+     {
+      "name": "h.7.attn.probs",
+      "ns": 71833
+     },
+     {
+      "name": "h.7.attn.mix",
+      "ns": 315245
+     },
+     {
+      "name": "h.7.attn",
+      "ns": 900027
+     },
+     {
+      "name": "h.7.resid_mid",
+      "ns": 88249
+     },
+     {
+      "name": "h.7.ln_2",
+      "ns": 178705
+     },
+     {
+      "name": "h.7.mlp.c_fc",
+      "ns": 3386781
+     },
+     {
+      "name": "h.7.mlp.act",
+      "ns": 16625
+     },
+     {
+      "name": "h.7.mlp",
+      "ns": 3534071
+     },
+     {
+      "name": "h.7",
+      "ns": 10417
+     },
+     {
+      "name": "h.8.ln_1",
+      "ns": 174956
+     },
+     {
+      "name": "h.8.attn.c_attn",
+      "ns": 2639835
+     },
+     {
+      "name": "h.8.attn.scores",
+      "ns": 160497
+     },
+     {
+      "name": "h.8.attn.probs",
+      "ns": 72207
+     },
+     {
+      "name": "h.8.attn.mix",
+      "ns": 397369
+     },
+     {
+      "name": "h.8.attn",
+      "ns": 892904
+     },
+     {
+      "name": "h.8.resid_mid",
+      "ns": 13540
+     },
+     {
+      "name": "h.8.ln_2",
+      "ns": 175665
+     },
+     {
+      "name": "h.8.mlp.c_fc",
+      "ns": 3292366
+     },
+     {
+      "name": "h.8.mlp.act",
+      "ns": 14209
+     },
+     {
+      "name": "h.8.mlp",
+      "ns": 3808942
+     },
+     {
+      "name": "h.8",
+      "ns": 11833
+     },
+     {
+      "name": "h.9.ln_1",
+      "ns": 174455
+     },
+     {
+      "name": "h.9.attn.c_attn",
+      "ns": 2488712
+     },
+     {
+      "name": "h.9.attn.scores",
+      "ns": 160748
+     },
+     {
+      "name": "h.9.attn.probs",
+      "ns": 72874
+     },
+     {
+      "name": "h.9.attn.mix",
+      "ns": 308870
+     },
+     {
+      "name": "h.9.attn",
+      "ns": 886069
+     },
+     {
+      "name": "h.9.resid_mid",
+      "ns": 10500
+     },
+     {
+      "name": "h.9.ln_2",
+      "ns": 175872
+     },
+     {
+      "name": "h.9.mlp.c_fc",
+      "ns": 3464782
+     },
+     {
+      "name": "h.9.mlp.act",
+      "ns": 16041
+     },
+     {
+      "name": "h.9.mlp",
+      "ns": 3698027
+     },
+     {
+      "name": "h.9",
+      "ns": 11167
+     },
+     {
+      "name": "h.10.ln_1",
+      "ns": 173664
+     },
+     {
+      "name": "h.10.attn.c_attn",
+      "ns": 2617002
+     },
+     {
+      "name": "h.10.attn.scores",
+      "ns": 160080
+     },
+     {
+      "name": "h.10.attn.probs",
+      "ns": 70374
+     },
+     {
+      "name": "h.10.attn.mix",
+      "ns": 311203
+     },
+     {
+      "name": "h.10.attn",
+      "ns": 888612
+     },
+     {
+      "name": "h.10.resid_mid",
+      "ns": 10209
+     },
+     {
+      "name": "h.10.ln_2",
+      "ns": 176414
+     },
+     {
+      "name": "h.10.mlp.c_fc",
+      "ns": 3384407
+     },
+     {
+      "name": "h.10.mlp.act",
+      "ns": 14625
+     },
+     {
+      "name": "h.10.mlp",
+      "ns": 3544238
+     },
+     {
+      "name": "h.10",
+      "ns": 49249
+     },
+     {
+      "name": "h.11.ln_1",
+      "ns": 175415
+     },
+     {
+      "name": "h.11.attn.c_attn",
+      "ns": 2573335
+     },
+     {
+      "name": "h.11.attn.scores",
+      "ns": 160415
+     },
+     {
+      "name": "h.11.attn.probs",
+      "ns": 74874
+     },
+     {
+      "name": "h.11.attn.mix",
+      "ns": 307578
+     },
+     {
+      "name": "h.11.attn",
+      "ns": 886986
+     },
+     {
+      "name": "h.11.resid_mid",
+      "ns": 12000
+     },
+     {
+      "name": "h.11.ln_2",
+      "ns": 180413
+     },
+     {
+      "name": "h.11.mlp.c_fc",
+      "ns": 3344157
+     },
+     {
+      "name": "h.11.mlp.act",
+      "ns": 25708
+     },
+     {
+      "name": "h.11.mlp",
+      "ns": 3625320
+     },
+     {
+      "name": "h.11",
+      "ns": 10707
+     },
+     {
+      "name": "ln_f",
+      "ns": 174164
+     },
+     {
+      "name": "logits",
+      "ns": 55784939
+     }
+    ],
+    [
+     {
+      "name": "emb",
+      "ns": 15375
+     },
+     {
+      "name": "h.0.ln_1",
+      "ns": 186539
+     },
+     {
+      "name": "h.0.attn.c_attn",
+      "ns": 5032298
+     },
+     {
+      "name": "h.0.attn.scores",
+      "ns": 605033
+     },
+     {
+      "name": "h.0.attn.probs",
+      "ns": 188497
+     },
+     {
+      "name": "h.0.attn.mix",
+      "ns": 1300855
+     },
+     {
+      "name": "h.0.attn",
+      "ns": 1669475
+     },
+     {
+      "name": "h.0.resid_mid",
+      "ns": 17958
+     },
+     {
+      "name": "h.0.ln_2",
+      "ns": 174456
+     },
+     {
+      "name": "h.0.mlp.c_fc",
+      "ns": 6723480
+     },
+     {
+      "name": "h.0.mlp.act",
+      "ns": 38958
+     },
+     {
+      "name": "h.0.mlp",
+      "ns": 6836770
+     },
+     {
+      "name": "h.0",
+      "ns": 19375
+     },
+     {
+      "name": "h.1.ln_1",
+      "ns": 192872
+     },
+     {
+      "name": "h.1.attn.c_attn",
+      "ns": 4868676
+     },
+     {
+      "name": "h.1.attn.scores",
+      "ns": 604157
+     },
+     {
+      "name": "h.1.attn.probs",
+      "ns": 232497
+     },
+     {
+      "name": "h.1.attn.mix",
+      "ns": 1297563
+     },
+     {
+      "name": "h.1.attn",
+      "ns": 1744807
+     },
+     {
+      "name": "h.1.resid_mid",
+      "ns": 19583
+     },
+     {
+      "name": "h.1.ln_2",
+      "ns": 174747
+     },
+     {
+      "name": "h.1.mlp.c_fc",
+      "ns": 6653857
+     },
+     {
+      "name": "h.1.mlp.act",
+      "ns": 27957
+     },
+     {
+      "name": "h.1.mlp",
+      "ns": 6881770
+     },
+     {
+      "name": "h.1",
+      "ns": 15916
+     },
+     {
+      "name": "h.2.ln_1",
+      "ns": 172122
+     },
+     {
+      "name": "h.2.attn.c_attn",
+      "ns": 4956717
+     },
+     {
+      "name": "h.2.attn.scores",
+      "ns": 604740
+     },
+     {
+      "name": "h.2.attn.probs",
+      "ns": 188830
+     },
+     {
+      "name": "h.2.attn.mix",
+      "ns": 1193190
+     },
+     {
+      "name": "h.2.attn",
+      "ns": 1870181
+     },
+     {
+      "name": "h.2.resid_mid",
+      "ns": 13708
+     },
+     {
+      "name": "h.2.ln_2",
+      "ns": 173956
+     },
+     {
+      "name": "h.2.mlp.c_fc",
+      "ns": 6569024
+     },
+     {
+      "name": "h.2.mlp.act",
+      "ns": 25708
+     },
+     {
+      "name": "h.2.mlp",
+      "ns": 6905478
+     },
+     {
+      "name": "h.2",
+      "ns": 17292
+     },
+     {
+      "name": "h.3.ln_1",
+      "ns": 173372
+     },
+     {
+      "name": "h.3.attn.c_attn",
+      "ns": 5131464
+     },
+     {
+      "name": "h.3.attn.scores",
+      "ns": 605574
+     },
+     {
+      "name": "h.3.attn.probs",
+      "ns": 190747
+     },
+     {
+      "name": "h.3.attn.mix",
+      "ns": 1198357
+     },
+     {
+      "name": "h.3.attn",
+      "ns": 1670724
+     },
+     {
+      "name": "h.3.resid_mid",
+      "ns": 19667
+     },
+     {
+      "name": "h.3.ln_2",
+      "ns": 173080
+     },
+     {
+      "name": "h.3.mlp.c_fc",
+      "ns": 6738814
+     },
+     {
+      "name": "h.3.mlp.act",
+      "ns": 28625
+     },
+     {
+      "name": "h.3.mlp",
+      "ns": 6898937
+     },
+     {
+      "name": "h.3",
+      "ns": 20249
+     },
+     {
+      "name": "h.4.ln_1",
+      "ns": 172915
+     },
+     {
+      "name": "h.4.attn.c_attn",
+      "ns": 5018089
+     },
+     {
+      "name": "h.4.attn.scores",
+      "ns": 604616
+     },
+     {
+      "name": "h.4.attn.probs",
+      "ns": 187039
+     },
+     {
+      "name": "h.4.attn.mix",
+      "ns": 1315271
+     },
+     {
+      "name": "h.4.attn",
+      "ns": 1670849
+     },
+     {
+      "name": "h.4.resid_mid",
+      "ns": 20625
+     },
+     {
+      "name": "h.4.ln_2",
+      "ns": 173456
+     },
+     {
+      "name": "h.4.mlp.c_fc",
+      "ns": 6731065
+     },
+     {
+      "name": "h.4.mlp.act",
+      "ns": 44624
+     },
+     {
+      "name": "h.4.mlp",
+      "ns": 6769188
+     },
+     {
+      "name": "h.4",
+      "ns": 13125
+     },
+     {
+      "name": "h.5.ln_1",
+      "ns": 172457
+     },
+     {
+      "name": "h.5.attn.c_attn",
+      "ns": 4966008
+     },
+     {
+      "name": "h.5.attn.scores",
+      "ns": 603825
+     },
+     {
+      "name": "h.5.attn.probs",
+      "ns": 189497
+     },
+     {
+      "name": "h.5.attn.mix",
+      "ns": 1368062
+     },
+     {
+      "name": "h.5.attn",
+      "ns": 1678558
+     },
+     {
+      "name": "h.5.resid_mid",
+      "ns": 62624
+     },
+     {
+      "name": "h.5.ln_2",
+      "ns": 174082
+     },
+     {
+      "name": "h.5.mlp.c_fc",
+      "ns": 6657107
+     },
+     {
+      "name": "h.5.mlp.act",
+      "ns": 28249
+     },
+     {
+      "name": "h.5.mlp",
+      "ns": 6688482
+     },
+     {
+      "name": "h.5",
+      "ns": 16792
+     },
+     {
+      "name": "h.6.ln_1",
+      "ns": 172956
+     },
+     {
+      "name": "h.6.attn.c_attn",
+      "ns": 5145131
+     },
+     {
+      "name": "h.6.attn.scores",
+      "ns": 604365
+     },
+     {
+      "name": "h.6.attn.probs",
+      "ns": 191122
+     },
+     {
+      "name": "h.6.attn.mix",
+      "ns": 1193899
+     },
+     {
+      "name": "h.6.attn",
+      "ns": 1972428
+     },
+     {
+      "name": "h.6.resid_mid",
+      "ns": 14624
+     },
+     {
+      "name": "h.6.ln_2",
+      "ns": 174582
+     },
+     {
+      "name": "h.6.mlp.c_fc",
+      "ns": 6566983
+     },
+     {
+      "name": "h.6.mlp.act",
+      "ns": 25749
+     },
+     {
+      "name": "h.6.mlp",
+      "ns": 6938061
+     },
+     {
+      "name": "h.6",
+      "ns": 19125
+     },
+     {
+      "name": "h.7.ln_1",
+      "ns": 171789
+     },
+     {
+      "name": "h.7.attn.c_attn",
+      "ns": 5136297
+     },
+     {
+      "name": "h.7.attn.scores",
+      "ns": 605448
+     },
+     {
+      "name": "h.7.attn.probs",
+      "ns": 196580
+     },
+     {
+      "name": "h.7.attn.mix",
+      "ns": 1198857
+     },
+     {
+      "name": "h.7.attn",
+      "ns": 1676932
+     },
+     {
+      "name": "h.7.resid_mid",
+      "ns": 19334
+     },
+     {
+      "name": "h.7.ln_2",
+      "ns": 172623
+     },
+     {
+      "name": "h.7.mlp.c_fc",
+      "ns": 6740397
+     },
+     {
+      "name": "h.7.mlp.act",
+      "ns": 29332
+     },
+     {
+      "name": "h.7.mlp",
+      "ns": 6922020
+     },
+     {
+      "name": "h.7",
+      "ns": 20959
+     },
+     {
+      "name": "h.8.ln_1",
+      "ns": 172456
+     },
+     {
+      "name": "h.8.attn.c_attn",
+      "ns": 5056048
+     },
+     {
+      "name": "h.8.attn.scores",
+      "ns": 604033
+     },
+     {
+      "name": "h.8.attn.probs",
+      "ns": 182872
+     },
+     {
+      "name": "h.8.attn.mix",
+      "ns": 1296313
+     },
+     {
+      "name": "h.8.attn",
+      "ns": 1677766
+     },
+     {
+      "name": "h.8.resid_mid",
+      "ns": 19624
+     },
+     {
+      "name": "h.8.ln_2",
+      "ns": 174123
+     },
+     {
+      "name": "h.8.mlp.c_fc",
+      "ns": 6719272
+     },
+     {
+      "name": "h.8.mlp.act",
+      "ns": 42791
+     },
+     {
+      "name": "h.8.mlp",
+      "ns": 6857563
+     },
+     {
+      "name": "h.8",
+      "ns": 19167
+     },
+     {
+      "name": "h.9.ln_1",
+      "ns": 173956
+     },
+     {
+      "name": "h.9.attn.c_attn",
+      "ns": 4871843
+     },
+     {
+      "name": "h.9.attn.scores",
+      "ns": 604741
+     },
+     {
+      "name": "h.9.attn.probs",
+      "ns": 192831
+     },
+     {
+      "name": "h.9.attn.mix",
+      "ns": 1366104
+     },
+     {
+      "name": "h.9.attn",
+      "ns": 1687807
+     },
+     {
+      "name": "h.9.resid_mid",
+      "ns": 57207
+     },
+     {
+      "name": "h.9.ln_2",
+      "ns": 174622
+     },
+     {
+      "name": "h.9.mlp.c_fc",
+      "ns": 6629524
+     },
+     {
+      "name": "h.9.mlp.act",
+      "ns": 30916
+     },
+     {
+      "name": "h.9.mlp",
+      "ns": 6706897
+     },
+     {
+      "name": "h.9",
+      "ns": 17042
+     },
+     {
+      "name": "h.10.ln_1",
+      "ns": 172123
+     },
+     {
+      "name": "h.10.attn.c_attn",
+      "ns": 5114255
+     },
+     {
+      "name": "h.10.attn.scores",
+      "ns": 604075
+     },
+     {
+      "name": "h.10.attn.probs",
+      "ns": 184830
+     },
+     {
+      "name": "h.10.attn.mix",
+      "ns": 1193815
+     },
+     {
+      "name": "h.10.attn",
+      "ns": 1670308
+     },
+     {
+      "name": "h.10.resid_mid",
+      "ns": 18874
+     },
+     {
+      "name": "h.10.ln_2",
+      "ns": 173790
+     },
+     {
+      "name": "h.10.mlp.c_fc",
+      "ns": 6742522
+     },
+     {
+      "name": "h.10.mlp.act",
+      "ns": 26874
+     },
+     {
+      "name": "h.10.mlp",
+      "ns": 6922645
+     },
+     {
+      "name": "h.10",
+      "ns": 16666
+     },
+     {
+      "name": "h.11.ln_1",
+      "ns": 171873
+     },
+     {
+      "name": "h.11.attn.c_attn",
+      "ns": 5137796
+     },
+     {
+      "name": "h.11.attn.scores",
+      "ns": 605699
+     },
+     {
+      "name": "h.11.attn.probs",
+      "ns": 189038
+     },
+     {
+      "name": "h.11.attn.mix",
+      "ns": 1187524
+     },
+     {
+      "name": "h.11.attn",
+      "ns": 1667850
+     },
+     {
+      "name": "h.11.resid_mid",
+      "ns": 20207
+     },
+     {
+      "name": "h.11.ln_2",
+      "ns": 173290
+     },
+     {
+      "name": "h.11.mlp.c_fc",
+      "ns": 6750189
+     },
+     {
+      "name": "h.11.mlp.act",
+      "ns": 30958
+     },
+     {
+      "name": "h.11.mlp",
+      "ns": 6864895
+     },
+     {
+      "name": "h.11",
+      "ns": 20250
+     },
+     {
+      "name": "ln_f",
+      "ns": 174206
+     },
+     {
+      "name": "logits",
+      "ns": 111688046
+     }
+    ],
+    [
+     {
+      "name": "emb",
+      "ns": 26833
+     },
+     {
+      "name": "h.0.ln_1",
+      "ns": 181788
+     },
+     {
+      "name": "h.0.attn.c_attn",
+      "ns": 9815600
+     },
+     {
+      "name": "h.0.attn.scores",
+      "ns": 2331506
+     },
+     {
+      "name": "h.0.attn.probs",
+      "ns": 930070
+     },
+     {
+      "name": "h.0.attn.mix",
+      "ns": 4844551
+     },
+     {
+      "name": "h.0.attn",
+      "ns": 3430739
+     },
+     {
+      "name": "h.0.resid_mid",
+      "ns": 29584
+     },
+     {
+      "name": "h.0.ln_2",
+      "ns": 167705
+     },
+     {
+      "name": "h.0.mlp.c_fc",
+      "ns": 13159132
+     },
+     {
+      "name": "h.0.mlp.act",
+      "ns": 68332
+     },
+     {
+      "name": "h.0.mlp",
+      "ns": 13456212
+     },
+     {
+      "name": "h.0",
+      "ns": 36917
+     },
+     {
+      "name": "h.1.ln_1",
+      "ns": 167122
+     },
+     {
+      "name": "h.1.attn.c_attn",
+      "ns": 9839308
+     },
+     {
+      "name": "h.1.attn.scores",
+      "ns": 2331631
+     },
+     {
+      "name": "h.1.attn.probs",
+      "ns": 935152
+     },
+     {
+      "name": "h.1.attn.mix",
+      "ns": 4830719
+     },
+     {
+      "name": "h.1.attn",
+      "ns": 3195326
+     },
+     {
+      "name": "h.1.resid_mid",
+      "ns": 24874
+     },
+     {
+      "name": "h.1.ln_2",
+      "ns": 168414
+     },
+     {
+      "name": "h.1.mlp.c_fc",
+      "ns": 13362254
+     },
+     {
+      "name": "h.1.mlp.act",
+      "ns": 71666
+     },
+     {
+      "name": "h.1.mlp",
+      "ns": 13374212
+     },
+     {
+      "name": "h.1",
+      "ns": 27082
+     },
+     {
+      "name": "h.2.ln_1",
+      "ns": 168623
+     },
+     {
+      "name": "h.2.attn.c_attn",
+      "ns": 9961890
+     },
+     {
+      "name": "h.2.attn.scores",
+      "ns": 2333840
+     },
+     {
+      "name": "h.2.attn.probs",
+      "ns": 921361
+     },
+     {
+      "name": "h.2.attn.mix",
+      "ns": 4738303
+     },
+     {
+      "name": "h.2.attn",
+      "ns": 3202409
+     },
+     {
+      "name": "h.2.resid_mid",
+      "ns": 26375
+     },
+     {
+      "name": "h.2.ln_2",
+      "ns": 167164
+     },
+     {
+      "name": "h.2.mlp.c_fc",
+      "ns": 13241798
+     },
+     {
+      "name": "h.2.mlp.act",
+      "ns": 142165
+     },
+     {
+      "name": "h.2.mlp",
+      "ns": 13082758
+     },
+     {
+      "name": "h.2",
+      "ns": 27542
+     },
+     {
+      "name": "h.3.ln_1",
+      "ns": 167039
+     },
+     {
+      "name": "h.3.attn.c_attn",
+      "ns": 10096429
+     },
+     {
+      "name": "h.3.attn.scores",
+      "ns": 2509753
+     },
+     {
+      "name": "h.3.attn.probs",
+      "ns": 941153
+     },
+     {
+      "name": "h.3.attn.mix",
+      "ns": 4686846
+     },
+     {
+      "name": "h.3.attn",
+      "ns": 3367073
+     },
+     {
+      "name": "h.3.resid_mid",
+      "ns": 32083
+     },
+     {
+      "name": "h.3.ln_2",
+      "ns": 168413
+     },
+     {
+      "name": "h.3.mlp.c_fc",
+      "ns": 13190091
+     },
+     {
+      "name": "h.3.mlp.act",
+      "ns": 69207
+     },
+     {
+      "name": "h.3.mlp",
+      "ns": 13253589
+     },
+     {
+      "name": "h.3",
+      "ns": 35291
+     },
+     {
+      "name": "h.4.ln_1",
+      "ns": 167414
+     },
+     {
+      "name": "h.4.attn.c_attn",
+      "ns": 9869807
+     },
+     {
+      "name": "h.4.attn.scores",
+      "ns": 2531045
+     },
+     {
+      "name": "h.4.attn.probs",
+      "ns": 1046151
+     },
+     {
+      "name": "h.4.attn.mix",
+      "ns": 4514015
+     },
+     {
+      "name": "h.4.attn",
+      "ns": 3689402
+     },
+     {
+      "name": "h.4.resid_mid",
+      "ns": 42042
+     },
+     {
+      "name": "h.4.ln_2",
+      "ns": 167122
+     },
+     {
+      "name": "h.4.mlp.c_fc",
+      "ns": 12964677
+     },
+     {
+      "name": "h.4.mlp.act",
+      "ns": 65499
+     },
+     {
+      "name": "h.4.mlp",
+      "ns": 13714750
+     },
+     {
+      "name": "h.4",
+      "ns": 39084
+     },
+     {
+      "name": "h.5.ln_1",
+      "ns": 167164
+     },
+     {
+      "name": "h.5.attn.c_attn",
+      "ns": 9821975
+     },
+     {
+      "name": "h.5.attn.scores",
+      "ns": 2579252
+     },
+     {
+      "name": "h.5.attn.probs",
+      "ns": 932153
+     },
+     {
+      "name": "h.5.attn.mix",
+      "ns": 4626221
+     },
+     {
+      "name": "h.5.attn",
+      "ns": 3472697
+     },
+     {
+      "name": "h.5.resid_mid",
+      "ns": 25665
+     },
+     {
+      "name": "h.5.ln_2",
+      "ns": 166290
+     },
+     {
+      "name": "h.5.mlp.c_fc",
+      "ns": 13137174
+     },
+     {
+      "name": "h.5.mlp.act",
+      "ns": 67333
+     },
+     {
+      "name": "h.5.mlp",
+      "ns": 13487795
+     },
+     {
+      "name": "h.5",
+      "ns": 37625
+     },
+     {
+      "name": "h.6.ln_1",
+      "ns": 166955
+     },
+     {
+      "name": "h.6.attn.c_attn",
+      "ns": 9855350
+     },
+     {
+      "name": "h.6.attn.scores",
+      "ns": 2329798
+     },
+     {
+      "name": "h.6.attn.probs",
+      "ns": 922902
+     },
+     {
+      "name": "h.6.attn.mix",
+      "ns": 4840301
+     },
+     {
+      "name": "h.6.attn",
+      "ns": 3192618
+     },
+     {
+      "name": "h.6.resid_mid",
+      "ns": 57957
+     },
+     {
+      "name": "h.6.ln_2",
+      "ns": 168914
+     },
+     {
+      "name": "h.6.mlp.c_fc",
+      "ns": 13111258
+     },
+     {
+      "name": "h.6.mlp.act",
+      "ns": 69374
+     },
+     {
+      "name": "h.6.mlp",
+      "ns": 13382878
+     },
+     {
+      "name": "h.6",
+      "ns": 31917
+     },
+     {
+      "name": "h.7.ln_1",
+      "ns": 168914
+     },
+     {
+      "name": "h.7.attn.c_attn",
+      "ns": 9994473
+     },
+     {
+      "name": "h.7.attn.scores",
+      "ns": 2332005
+     },
+     {
+      "name": "h.7.attn.probs",
+      "ns": 927945
+     },
+     {
+      "name": "h.7.attn.mix",
+      "ns": 4875675
+     },
+     {
+      "name": "h.7.attn",
+      "ns": 3195869
+     },
+     {
+      "name": "h.7.resid_mid",
+      "ns": 24832
+     },
+     {
+      "name": "h.7.ln_2",
+      "ns": 166498
+     },
+     {
+      "name": "h.7.mlp.c_fc",
+      "ns": 13357879
+     },
+     {
+      "name": "h.7.mlp.act",
+      "ns": 90664
+     },
+     {
+      "name": "h.7.mlp",
+      "ns": 13271423
+     },
+     {
+      "name": "h.7",
+      "ns": 25291
+     },
+     {
+      "name": "h.8.ln_1",
+      "ns": 167664
+     },
+     {
+      "name": "h.8.attn.c_attn",
+      "ns": 9831141
+     },
+     {
+      "name": "h.8.attn.scores",
+      "ns": 2495504
+     },
+     {
+      "name": "h.8.attn.probs",
+      "ns": 928235
+     },
+     {
+      "name": "h.8.attn.mix",
+      "ns": 4695179
+     },
+     {
+      "name": "h.8.attn",
+      "ns": 3367864
+     },
+     {
+      "name": "h.8.resid_mid",
+      "ns": 28458
+     },
+     {
+      "name": "h.8.ln_2",
+      "ns": 166955
+     },
+     {
+      "name": "h.8.mlp.c_fc",
+      "ns": 13245298
+     },
+     {
+      "name": "h.8.mlp.act",
+      "ns": 69832
+     },
+     {
+      "name": "h.8.mlp",
+      "ns": 13333338
+     },
+     {
+      "name": "h.8",
+      "ns": 32666
+     },
+     {
+      "name": "h.9.ln_1",
+      "ns": 167373
+     },
+     {
+      "name": "h.9.attn.c_attn",
+      "ns": 10047597
+     },
+     {
+      "name": "h.9.attn.scores",
+      "ns": 2513253
+     },
+     {
+      "name": "h.9.attn.probs",
+      "ns": 942277
+     },
+     {
+      "name": "h.9.attn.mix",
+      "ns": 4723719
+     },
+     {
+      "name": "h.9.attn",
+      "ns": 3370949
+     },
+     {
+      "name": "h.9.resid_mid",
+      "ns": 34499
+     },
+     {
+      "name": "h.9.ln_2",
+      "ns": 167914
+     },
+     {
+      "name": "h.9.mlp.c_fc",
+      "ns": 13192590
+     },
+     {
+      "name": "h.9.mlp.act",
+      "ns": 69124
+     },
+     {
+      "name": "h.9.mlp",
+      "ns": 13170715
+     },
+     {
+      "name": "h.9",
+      "ns": 37249
+     },
+     {
+      "name": "h.10.ln_1",
+      "ns": 168415
+     },
+     {
+      "name": "h.10.attn.c_attn",
+      "ns": 9841600
+     },
+     {
+      "name": "h.10.attn.scores",
+      "ns": 2549419
+     },
+     {
+      "name": "h.10.attn.probs",
+      "ns": 1082775
+     },
+     {
+      "name": "h.10.attn.mix",
+      "ns": 4471765
+     },
+     {
+      "name": "h.10.attn",
+      "ns": 3399573
+     },
+     {
+      "name": "h.10.resid_mid",
+      "ns": 27042
+     },
+     {
+      "name": "h.10.ln_2",
+      "ns": 208039
+     },
+     {
+      "name": "h.10.mlp.c_fc",
+      "ns": 13075800
+     },
+     {
+      "name": "h.10.mlp.act",
+      "ns": 64291
+     },
+     {
+      "name": "h.10.mlp",
+      "ns": 13474252
+     },
+     {
+      "name": "h.10",
+      "ns": 40082
+     },
+     {
+      "name": "h.11.ln_1",
+      "ns": 166873
+     },
+     {
+      "name": "h.11.attn.c_attn",
+      "ns": 9835350
+     },
+     {
+      "name": "h.11.attn.scores",
+      "ns": 2330922
+     },
+     {
+      "name": "h.11.attn.probs",
+      "ns": 1139358
+     },
+     {
+      "name": "h.11.attn.mix",
+      "ns": 4623887
+     },
+     {
+      "name": "h.11.attn",
+      "ns": 3426657
+     },
+     {
+      "name": "h.11.resid_mid",
+      "ns": 22457
+     },
+     {
+      "name": "h.11.ln_2",
+      "ns": 167748
+     },
+     {
+      "name": "h.11.mlp.c_fc",
+      "ns": 13134591
+     },
+     {
+      "name": "h.11.mlp.act",
+      "ns": 74916
+     },
+     {
+      "name": "h.11.mlp",
+      "ns": 13419128
+     },
+     {
+      "name": "h.11",
+      "ns": 36666
+     },
+     {
+      "name": "ln_f",
+      "ns": 166831
+     },
+     {
+      "name": "logits",
+      "ns": 221346831
+     }
     ]
    ]
   },
@@ -279,51 +3992,3594 @@
    "name": "last",
    "options": {
     "matmul": "naive",
+    "matvec": "naive",
     "logits": "last",
     "kvCache": false
    },
    "ms": [
     [
-     30.800000071525574,
-     30.09999990463257,
-     29.5,
-     28.5,
-     28.5
+     24.5,
+     24.199999928474426,
+     24.300000071525574,
+     24.299999952316284,
+     24.100000023841858
     ],
     [
-     39.700000047683716,
-     36.09999990463257,
-     36.10000002384186,
-     36,
-     35.300000071525574
+     31.200000047683716,
+     31.299999952316284,
+     31.399999976158142,
+     31.300000071525574,
+     31.5
     ],
     [
-     93,
-     92.5,
-     92.69999992847443,
-     92.70000004768372,
-     93.10000002384186
+     78.60000002384186,
+     78,
+     78,
+     77.80000007152557,
+     78.39999997615814
     ],
     [
-     176.29999995231628,
-     178.79999995231628,
-     182.80000007152557,
-     185.5,
-     189.39999997615814
+     142.5,
+     142.90000009536743,
+     143,
+     142.60000002384186,
+     143.10000002384186
     ],
     [
-     384.8000000715256,
-     395.39999997615814,
-     399.6999999284744,
-     400.5,
-     399.39999997615814
+     280.60000002384186,
+     281.5,
+     280.2000000476837,
+     278.39999997615814,
+     275.7999999523163
     ],
     [
-     826.2999999523163,
-     824,
-     819.8999999761581,
-     817.3000000715256,
-     816.8999999761581
+     575.5,
+     575.3000000715256,
+     573.6999999284744,
+     575,
+     575.1000000238419
+    ]
+   ],
+   "profiles": [
+    [
+     {
+      "name": "emb",
+      "ns": 3292
+     },
+     {
+      "name": "h.0.ln_1",
+      "ns": 161456
+     },
+     {
+      "name": "h.0.attn.c_attn",
+      "ns": 220206
+     },
+     {
+      "name": "h.0.attn.scores",
+      "ns": 7042
+     },
+     {
+      "name": "h.0.attn.probs",
+      "ns": 4042
+     },
+     {
+      "name": "h.0.attn.mix",
+      "ns": 4750
+     },
+     {
+      "name": "h.0.attn",
+      "ns": 212829
+     },
+     {
+      "name": "h.0.resid_mid",
+      "ns": 2542
+     },
+     {
+      "name": "h.0.ln_2",
+      "ns": 151414
+     },
+     {
+      "name": "h.0.mlp.c_fc",
+      "ns": 244871
+     },
+     {
+      "name": "h.0.mlp.act",
+      "ns": 26708
+     },
+     {
+      "name": "h.0.mlp",
+      "ns": 860528
+     },
+     {
+      "name": "h.0",
+      "ns": 2709
+     },
+     {
+      "name": "h.1.ln_1",
+      "ns": 150705
+     },
+     {
+      "name": "h.1.attn.c_attn",
+      "ns": 225622
+     },
+     {
+      "name": "h.1.attn.scores",
+      "ns": 7209
+     },
+     {
+      "name": "h.1.attn.probs",
+      "ns": 3958
+     },
+     {
+      "name": "h.1.attn.mix",
+      "ns": 4708
+     },
+     {
+      "name": "h.1.attn",
+      "ns": 212538
+     },
+     {
+      "name": "h.1.resid_mid",
+      "ns": 2666
+     },
+     {
+      "name": "h.1.ln_2",
+      "ns": 150831
+     },
+     {
+      "name": "h.1.mlp.c_fc",
+      "ns": 218038
+     },
+     {
+      "name": "h.1.mlp.act",
+      "ns": 3250
+     },
+     {
+      "name": "h.1.mlp",
+      "ns": 834945
+     },
+     {
+      "name": "h.1",
+      "ns": 2709
+     },
+     {
+      "name": "h.2.ln_1",
+      "ns": 154748
+     },
+     {
+      "name": "h.2.attn.c_attn",
+      "ns": 210746
+     },
+     {
+      "name": "h.2.attn.scores",
+      "ns": 6959
+     },
+     {
+      "name": "h.2.attn.probs",
+      "ns": 4333
+     },
+     {
+      "name": "h.2.attn.mix",
+      "ns": 5167
+     },
+     {
+      "name": "h.2.attn",
+      "ns": 209997
+     },
+     {
+      "name": "h.2.resid_mid",
+      "ns": 2625
+     },
+     {
+      "name": "h.2.ln_2",
+      "ns": 151206
+     },
+     {
+      "name": "h.2.mlp.c_fc",
+      "ns": 214079
+     },
+     {
+      "name": "h.2.mlp.act",
+      "ns": 2875
+     },
+     {
+      "name": "h.2.mlp",
+      "ns": 831113
+     },
+     {
+      "name": "h.2",
+      "ns": 2791
+     },
+     {
+      "name": "h.3.ln_1",
+      "ns": 150457
+     },
+     {
+      "name": "h.3.attn.c_attn",
+      "ns": 212247
+     },
+     {
+      "name": "h.3.attn.scores",
+      "ns": 6792
+     },
+     {
+      "name": "h.3.attn.probs",
+      "ns": 4042
+     },
+     {
+      "name": "h.3.attn.mix",
+      "ns": 4291
+     },
+     {
+      "name": "h.3.attn",
+      "ns": 210871
+     },
+     {
+      "name": "h.3.resid_mid",
+      "ns": 2583
+     },
+     {
+      "name": "h.3.ln_2",
+      "ns": 151123
+     },
+     {
+      "name": "h.3.mlp.c_fc",
+      "ns": 215081
+     },
+     {
+      "name": "h.3.mlp.act",
+      "ns": 4583
+     },
+     {
+      "name": "h.3.mlp",
+      "ns": 884694
+     },
+     {
+      "name": "h.3",
+      "ns": 2959
+     },
+     {
+      "name": "h.4.ln_1",
+      "ns": 154665
+     },
+     {
+      "name": "h.4.attn.c_attn",
+      "ns": 211872
+     },
+     {
+      "name": "h.4.attn.scores",
+      "ns": 6999
+     },
+     {
+      "name": "h.4.attn.probs",
+      "ns": 3959
+     },
+     {
+      "name": "h.4.attn.mix",
+      "ns": 4500
+     },
+     {
+      "name": "h.4.attn",
+      "ns": 212247
+     },
+     {
+      "name": "h.4.resid_mid",
+      "ns": 2667
+     },
+     {
+      "name": "h.4.ln_2",
+      "ns": 153998
+     },
+     {
+      "name": "h.4.mlp.c_fc",
+      "ns": 218496
+     },
+     {
+      "name": "h.4.mlp.act",
+      "ns": 3167
+     },
+     {
+      "name": "h.4.mlp",
+      "ns": 882195
+     },
+     {
+      "name": "h.4",
+      "ns": 2792
+     },
+     {
+      "name": "h.5.ln_1",
+      "ns": 150622
+     },
+     {
+      "name": "h.5.attn.c_attn",
+      "ns": 232664
+     },
+     {
+      "name": "h.5.attn.scores",
+      "ns": 7500
+     },
+     {
+      "name": "h.5.attn.probs",
+      "ns": 4000
+     },
+     {
+      "name": "h.5.attn.mix",
+      "ns": 5000
+     },
+     {
+      "name": "h.5.attn",
+      "ns": 216496
+     },
+     {
+      "name": "h.5.resid_mid",
+      "ns": 2833
+     },
+     {
+      "name": "h.5.ln_2",
+      "ns": 150540
+     },
+     {
+      "name": "h.5.mlp.c_fc",
+      "ns": 220289
+     },
+     {
+      "name": "h.5.mlp.act",
+      "ns": 2959
+     },
+     {
+      "name": "h.5.mlp",
+      "ns": 835695
+     },
+     {
+      "name": "h.5",
+      "ns": 2709
+     },
+     {
+      "name": "h.6.ln_1",
+      "ns": 154164
+     },
+     {
+      "name": "h.6.attn.c_attn",
+      "ns": 210997
+     },
+     {
+      "name": "h.6.attn.scores",
+      "ns": 7292
+     },
+     {
+      "name": "h.6.attn.probs",
+      "ns": 3959
+     },
+     {
+      "name": "h.6.attn.mix",
+      "ns": 4958
+     },
+     {
+      "name": "h.6.attn",
+      "ns": 210788
+     },
+     {
+      "name": "h.6.resid_mid",
+      "ns": 2334
+     },
+     {
+      "name": "h.6.ln_2",
+      "ns": 151248
+     },
+     {
+      "name": "h.6.mlp.c_fc",
+      "ns": 214247
+     },
+     {
+      "name": "h.6.mlp.act",
+      "ns": 3000
+     },
+     {
+      "name": "h.6.mlp",
+      "ns": 832070
+     },
+     {
+      "name": "h.6",
+      "ns": 2708
+     },
+     {
+      "name": "h.7.ln_1",
+      "ns": 150664
+     },
+     {
+      "name": "h.7.attn.c_attn",
+      "ns": 211331
+     },
+     {
+      "name": "h.7.attn.scores",
+      "ns": 6792
+     },
+     {
+      "name": "h.7.attn.probs",
+      "ns": 4000
+     },
+     {
+      "name": "h.7.attn.mix",
+      "ns": 4500
+     },
+     {
+      "name": "h.7.attn",
+      "ns": 211288
+     },
+     {
+      "name": "h.7.resid_mid",
+      "ns": 2916
+     },
+     {
+      "name": "h.7.ln_2",
+      "ns": 150830
+     },
+     {
+      "name": "h.7.mlp.c_fc",
+      "ns": 215288
+     },
+     {
+      "name": "h.7.mlp.act",
+      "ns": 2833
+     },
+     {
+      "name": "h.7.mlp",
+      "ns": 957110
+     },
+     {
+      "name": "h.7",
+      "ns": 3042
+     },
+     {
+      "name": "h.8.ln_1",
+      "ns": 150289
+     },
+     {
+      "name": "h.8.attn.c_attn",
+      "ns": 214330
+     },
+     {
+      "name": "h.8.attn.scores",
+      "ns": 7292
+     },
+     {
+      "name": "h.8.attn.probs",
+      "ns": 4333
+     },
+     {
+      "name": "h.8.attn.mix",
+      "ns": 4500
+     },
+     {
+      "name": "h.8.attn",
+      "ns": 211038
+     },
+     {
+      "name": "h.8.resid_mid",
+      "ns": 3083
+     },
+     {
+      "name": "h.8.ln_2",
+      "ns": 150248
+     },
+     {
+      "name": "h.8.mlp.c_fc",
+      "ns": 216954
+     },
+     {
+      "name": "h.8.mlp.act",
+      "ns": 6125
+     },
+     {
+      "name": "h.8.mlp",
+      "ns": 877571
+     },
+     {
+      "name": "h.8",
+      "ns": 4250
+     },
+     {
+      "name": "h.9.ln_1",
+      "ns": 152998
+     },
+     {
+      "name": "h.9.attn.c_attn",
+      "ns": 228787
+     },
+     {
+      "name": "h.9.attn.scores",
+      "ns": 7500
+     },
+     {
+      "name": "h.9.attn.probs",
+      "ns": 4250
+     },
+     {
+      "name": "h.9.attn.mix",
+      "ns": 5333
+     },
+     {
+      "name": "h.9.attn",
+      "ns": 217496
+     },
+     {
+      "name": "h.9.resid_mid",
+      "ns": 2583
+     },
+     {
+      "name": "h.9.ln_2",
+      "ns": 151831
+     },
+     {
+      "name": "h.9.mlp.c_fc",
+      "ns": 225330
+     },
+     {
+      "name": "h.9.mlp.act",
+      "ns": 2875
+     },
+     {
+      "name": "h.9.mlp",
+      "ns": 840612
+     },
+     {
+      "name": "h.9",
+      "ns": 2833
+     },
+     {
+      "name": "h.10.ln_1",
+      "ns": 153372
+     },
+     {
+      "name": "h.10.attn.c_attn",
+      "ns": 212788
+     },
+     {
+      "name": "h.10.attn.scores",
+      "ns": 7000
+     },
+     {
+      "name": "h.10.attn.probs",
+      "ns": 4167
+     },
+     {
+      "name": "h.10.attn.mix",
+      "ns": 4666
+     },
+     {
+      "name": "h.10.attn",
+      "ns": 210038
+     },
+     {
+      "name": "h.10.resid_mid",
+      "ns": 2542
+     },
+     {
+      "name": "h.10.ln_2",
+      "ns": 153539
+     },
+     {
+      "name": "h.10.mlp.c_fc",
+      "ns": 213164
+     },
+     {
+      "name": "h.10.mlp.act",
+      "ns": 2917
+     },
+     {
+      "name": "h.10.mlp",
+      "ns": 829112
+     },
+     {
+      "name": "h.10",
+      "ns": 2792
+     },
+     {
+      "name": "h.11.ln_1",
+      "ns": 150081
+     },
+     {
+      "name": "h.11.attn.c_attn",
+      "ns": 214288
+     },
+     {
+      "name": "h.11.attn.scores",
+      "ns": 6750
+     },
+     {
+      "name": "h.11.attn.probs",
+      "ns": 4332
+     },
+     {
+      "name": "h.11.attn.mix",
+      "ns": 4208
+     },
+     {
+      "name": "h.11.attn",
+      "ns": 212205
+     },
+     {
+      "name": "h.11.resid_mid",
+      "ns": 2583
+     },
+     {
+      "name": "h.11.ln_2",
+      "ns": 151123
+     },
+     {
+      "name": "h.11.mlp.c_fc",
+      "ns": 214497
+     },
+     {
+      "name": "h.11.mlp.act",
+      "ns": 2749
+     },
+     {
+      "name": "h.11.mlp",
+      "ns": 830821
+     },
+     {
+      "name": "h.11",
+      "ns": 2708
+     },
+     {
+      "name": "ln_f",
+      "ns": 152247
+     },
+     {
+      "name": "logits",
+      "ns": 814738
+     }
+    ],
+    [
+     {
+      "name": "emb",
+      "ns": 3750
+     },
+     {
+      "name": "h.0.ln_1",
+      "ns": 176082
+     },
+     {
+      "name": "h.0.attn.c_attn",
+      "ns": 422993
+     },
+     {
+      "name": "h.0.attn.scores",
+      "ns": 10875
+     },
+     {
+      "name": "h.0.attn.probs",
+      "ns": 9833
+     },
+     {
+      "name": "h.0.attn.mix",
+      "ns": 12292
+     },
+     {
+      "name": "h.0.attn",
+      "ns": 212163
+     },
+     {
+      "name": "h.0.resid_mid",
+      "ns": 6500
+     },
+     {
+      "name": "h.0.ln_2",
+      "ns": 165623
+     },
+     {
+      "name": "h.0.mlp.c_fc",
+      "ns": 519409
+     },
+     {
+      "name": "h.0.mlp.act",
+      "ns": 4500
+     },
+     {
+      "name": "h.0.mlp",
+      "ns": 886486
+     },
+     {
+      "name": "h.0",
+      "ns": 3792
+     },
+     {
+      "name": "h.1.ln_1",
+      "ns": 163373
+     },
+     {
+      "name": "h.1.attn.c_attn",
+      "ns": 436910
+     },
+     {
+      "name": "h.1.attn.scores",
+      "ns": 8416
+     },
+     {
+      "name": "h.1.attn.probs",
+      "ns": 9375
+     },
+     {
+      "name": "h.1.attn.mix",
+      "ns": 12583
+     },
+     {
+      "name": "h.1.attn",
+      "ns": 219663
+     },
+     {
+      "name": "h.1.resid_mid",
+      "ns": 3167
+     },
+     {
+      "name": "h.1.ln_2",
+      "ns": 166081
+     },
+     {
+      "name": "h.1.mlp.c_fc",
+      "ns": 514826
+     },
+     {
+      "name": "h.1.mlp.act",
+      "ns": 4375
+     },
+     {
+      "name": "h.1.mlp",
+      "ns": 837821
+     },
+     {
+      "name": "h.1",
+      "ns": 2958
+     },
+     {
+      "name": "h.2.ln_1",
+      "ns": 164622
+     },
+     {
+      "name": "h.2.attn.c_attn",
+      "ns": 421994
+     },
+     {
+      "name": "h.2.attn.scores",
+      "ns": 7583
+     },
+     {
+      "name": "h.2.attn.probs",
+      "ns": 9292
+     },
+     {
+      "name": "h.2.attn.mix",
+      "ns": 10291
+     },
+     {
+      "name": "h.2.attn",
+      "ns": 213289
+     },
+     {
+      "name": "h.2.resid_mid",
+      "ns": 2916
+     },
+     {
+      "name": "h.2.ln_2",
+      "ns": 165540
+     },
+     {
+      "name": "h.2.mlp.c_fc",
+      "ns": 513117
+     },
+     {
+      "name": "h.2.mlp.act",
+      "ns": 3917
+     },
+     {
+      "name": "h.2.mlp",
+      "ns": 837779
+     },
+     {
+      "name": "h.2",
+      "ns": 2917
+     },
+     {
+      "name": "h.3.ln_1",
+      "ns": 163830
+     },
+     {
+      "name": "h.3.attn.c_attn",
+      "ns": 450826
+     },
+     {
+      "name": "h.3.attn.scores",
+      "ns": 69790
+     },
+     {
+      "name": "h.3.attn.probs",
+      "ns": 9625
+     },
+     {
+      "name": "h.3.attn.mix",
+      "ns": 10250
+     },
+     {
+      "name": "h.3.attn",
+      "ns": 213788
+     },
+     {
+      "name": "h.3.resid_mid",
+      "ns": 2834
+     },
+     {
+      "name": "h.3.ln_2",
+      "ns": 164830
+     },
+     {
+      "name": "h.3.mlp.c_fc",
+      "ns": 518617
+     },
+     {
+      "name": "h.3.mlp.act",
+      "ns": 4417
+     },
+     {
+      "name": "h.3.mlp",
+      "ns": 850946
+     },
+     {
+      "name": "h.3",
+      "ns": 3750
+     },
+     {
+      "name": "h.4.ln_1",
+      "ns": 192163
+     },
+     {
+      "name": "h.4.attn.c_attn",
+      "ns": 436994
+     },
+     {
+      "name": "h.4.attn.scores",
+      "ns": 8374
+     },
+     {
+      "name": "h.4.attn.probs",
+      "ns": 10083
+     },
+     {
+      "name": "h.4.attn.mix",
+      "ns": 12334
+     },
+     {
+      "name": "h.4.attn",
+      "ns": 221122
+     },
+     {
+      "name": "h.4.resid_mid",
+      "ns": 3708
+     },
+     {
+      "name": "h.4.ln_2",
+      "ns": 166288
+     },
+     {
+      "name": "h.4.mlp.c_fc",
+      "ns": 521242
+     },
+     {
+      "name": "h.4.mlp.act",
+      "ns": 4875
+     },
+     {
+      "name": "h.4.mlp",
+      "ns": 843321
+     },
+     {
+      "name": "h.4",
+      "ns": 3042
+     },
+     {
+      "name": "h.5.ln_1",
+      "ns": 168207
+     },
+     {
+      "name": "h.5.attn.c_attn",
+      "ns": 418785
+     },
+     {
+      "name": "h.5.attn.scores",
+      "ns": 7666
+     },
+     {
+      "name": "h.5.attn.probs",
+      "ns": 9667
+     },
+     {
+      "name": "h.5.attn.mix",
+      "ns": 11667
+     },
+     {
+      "name": "h.5.attn",
+      "ns": 212830
+     },
+     {
+      "name": "h.5.resid_mid",
+      "ns": 2917
+     },
+     {
+      "name": "h.5.ln_2",
+      "ns": 168456
+     },
+     {
+      "name": "h.5.mlp.c_fc",
+      "ns": 514242
+     },
+     {
+      "name": "h.5.mlp.act",
+      "ns": 4125
+     },
+     {
+      "name": "h.5.mlp",
+      "ns": 839196
+     },
+     {
+      "name": "h.5",
+      "ns": 3209
+     },
+     {
+      "name": "h.6.ln_1",
+      "ns": 164539
+     },
+     {
+      "name": "h.6.attn.c_attn",
+      "ns": 418911
+     },
+     {
+      "name": "h.6.attn.scores",
+      "ns": 7583
+     },
+     {
+      "name": "h.6.attn.probs",
+      "ns": 9208
+     },
+     {
+      "name": "h.6.attn.mix",
+      "ns": 10583
+     },
+     {
+      "name": "h.6.attn",
+      "ns": 211913
+     },
+     {
+      "name": "h.6.resid_mid",
+      "ns": 3000
+     },
+     {
+      "name": "h.6.ln_2",
+      "ns": 165330
+     },
+     {
+      "name": "h.6.mlp.c_fc",
+      "ns": 647906
+     },
+     {
+      "name": "h.6.mlp.act",
+      "ns": 3958
+     },
+     {
+      "name": "h.6.mlp",
+      "ns": 840196
+     },
+     {
+      "name": "h.6",
+      "ns": 3082
+     },
+     {
+      "name": "h.7.ln_1",
+      "ns": 167290
+     },
+     {
+      "name": "h.7.attn.c_attn",
+      "ns": 418244
+     },
+     {
+      "name": "h.7.attn.scores",
+      "ns": 10291
+     },
+     {
+      "name": "h.7.attn.probs",
+      "ns": 9750
+     },
+     {
+      "name": "h.7.attn.mix",
+      "ns": 11833
+     },
+     {
+      "name": "h.7.attn",
+      "ns": 216330
+     },
+     {
+      "name": "h.7.resid_mid",
+      "ns": 3209
+     },
+     {
+      "name": "h.7.ln_2",
+      "ns": 165247
+     },
+     {
+      "name": "h.7.mlp.c_fc",
+      "ns": 640365
+     },
+     {
+      "name": "h.7.mlp.act",
+      "ns": 4500
+     },
+     {
+      "name": "h.7.mlp",
+      "ns": 858528
+     },
+     {
+      "name": "h.7",
+      "ns": 3959
+     },
+     {
+      "name": "h.8.ln_1",
+      "ns": 163623
+     },
+     {
+      "name": "h.8.attn.c_attn",
+      "ns": 432868
+     },
+     {
+      "name": "h.8.attn.scores",
+      "ns": 8417
+     },
+     {
+      "name": "h.8.attn.probs",
+      "ns": 9541
+     },
+     {
+      "name": "h.8.attn.mix",
+      "ns": 12250
+     },
+     {
+      "name": "h.8.attn",
+      "ns": 213746
+     },
+     {
+      "name": "h.8.resid_mid",
+      "ns": 3000
+     },
+     {
+      "name": "h.8.ln_2",
+      "ns": 167331
+     },
+     {
+      "name": "h.8.mlp.c_fc",
+      "ns": 513033
+     },
+     {
+      "name": "h.8.mlp.act",
+      "ns": 4291
+     },
+     {
+      "name": "h.8.mlp",
+      "ns": 838237
+     },
+     {
+      "name": "h.8",
+      "ns": 3084
+     },
+     {
+      "name": "h.9.ln_1",
+      "ns": 163872
+     },
+     {
+      "name": "h.9.attn.c_attn",
+      "ns": 422369
+     },
+     {
+      "name": "h.9.attn.scores",
+      "ns": 8500
+     },
+     {
+      "name": "h.9.attn.probs",
+      "ns": 9334
+     },
+     {
+      "name": "h.9.attn.mix",
+      "ns": 10624
+     },
+     {
+      "name": "h.9.attn",
+      "ns": 212039
+     },
+     {
+      "name": "h.9.resid_mid",
+      "ns": 2875
+     },
+     {
+      "name": "h.9.ln_2",
+      "ns": 164123
+     },
+     {
+      "name": "h.9.mlp.c_fc",
+      "ns": 514867
+     },
+     {
+      "name": "h.9.mlp.act",
+      "ns": 3708
+     },
+     {
+      "name": "h.9.mlp",
+      "ns": 860404
+     },
+     {
+      "name": "h.9",
+      "ns": 111831
+     },
+     {
+      "name": "h.10.ln_1",
+      "ns": 164997
+     },
+     {
+      "name": "h.10.attn.c_attn",
+      "ns": 423744
+     },
+     {
+      "name": "h.10.attn.scores",
+      "ns": 7832
+     },
+     {
+      "name": "h.10.attn.probs",
+      "ns": 9833
+     },
+     {
+      "name": "h.10.attn.mix",
+      "ns": 11792
+     },
+     {
+      "name": "h.10.attn",
+      "ns": 213038
+     },
+     {
+      "name": "h.10.resid_mid",
+      "ns": 2958
+     },
+     {
+      "name": "h.10.ln_2",
+      "ns": 164705
+     },
+     {
+      "name": "h.10.mlp.c_fc",
+      "ns": 515075
+     },
+     {
+      "name": "h.10.mlp.act",
+      "ns": 4416
+     },
+     {
+      "name": "h.10.mlp",
+      "ns": 883945
+     },
+     {
+      "name": "h.10",
+      "ns": 4166
+     },
+     {
+      "name": "h.11.ln_1",
+      "ns": 162831
+     },
+     {
+      "name": "h.11.attn.c_attn",
+      "ns": 435327
+     },
+     {
+      "name": "h.11.attn.scores",
+      "ns": 8290
+     },
+     {
+      "name": "h.11.attn.probs",
+      "ns": 9667
+     },
+     {
+      "name": "h.11.attn.mix",
+      "ns": 12458
+     },
+     {
+      "name": "h.11.attn",
+      "ns": 220913
+     },
+     {
+      "name": "h.11.resid_mid",
+      "ns": 3125
+     },
+     {
+      "name": "h.11.ln_2",
+      "ns": 165622
+     },
+     {
+      "name": "h.11.mlp.c_fc",
+      "ns": 520825
+     },
+     {
+      "name": "h.11.mlp.act",
+      "ns": 4625
+     },
+     {
+      "name": "h.11.mlp",
+      "ns": 836237
+     },
+     {
+      "name": "h.11",
+      "ns": 3083
+     },
+     {
+      "name": "ln_f",
+      "ns": 163956
+     },
+     {
+      "name": "logits",
+      "ns": 817654
+     }
+    ],
+    [
+     {
+      "name": "emb",
+      "ns": 6042
+     },
+     {
+      "name": "h.0.ln_1",
+      "ns": 187622
+     },
+     {
+      "name": "h.0.attn.c_attn",
+      "ns": 1530560
+     },
+     {
+      "name": "h.0.attn.scores",
+      "ns": 49083
+     },
+     {
+      "name": "h.0.attn.probs",
+      "ns": 36707
+     },
+     {
+      "name": "h.0.attn.mix",
+      "ns": 90916
+     },
+     {
+      "name": "h.0.attn",
+      "ns": 490367
+     },
+     {
+      "name": "h.0.resid_mid",
+      "ns": 6459
+     },
+     {
+      "name": "h.0.ln_2",
+      "ns": 178872
+     },
+     {
+      "name": "h.0.mlp.c_fc",
+      "ns": 1868055
+     },
+     {
+      "name": "h.0.mlp.act",
+      "ns": 12292
+     },
+     {
+      "name": "h.0.mlp",
+      "ns": 1969803
+     },
+     {
+      "name": "h.0",
+      "ns": 6292
+     },
+     {
+      "name": "h.1.ln_1",
+      "ns": 175039
+     },
+     {
+      "name": "h.1.attn.c_attn",
+      "ns": 1263481
+     },
+     {
+      "name": "h.1.attn.scores",
+      "ns": 47291
+     },
+     {
+      "name": "h.1.attn.probs",
+      "ns": 32332
+     },
+     {
+      "name": "h.1.attn.mix",
+      "ns": 87165
+     },
+     {
+      "name": "h.1.attn",
+      "ns": 477285
+     },
+     {
+      "name": "h.1.resid_mid",
+      "ns": 5375
+     },
+     {
+      "name": "h.1.ln_2",
+      "ns": 190872
+     },
+     {
+      "name": "h.1.mlp.c_fc",
+      "ns": 1793972
+     },
+     {
+      "name": "h.1.mlp.act",
+      "ns": 9333
+     },
+     {
+      "name": "h.1.mlp",
+      "ns": 2217341
+     },
+     {
+      "name": "h.1",
+      "ns": 6791
+     },
+     {
+      "name": "h.2.ln_1",
+      "ns": 173998
+     },
+     {
+      "name": "h.2.attn.c_attn",
+      "ns": 1267188
+     },
+     {
+      "name": "h.2.attn.scores",
+      "ns": 48124
+     },
+     {
+      "name": "h.2.attn.probs",
+      "ns": 33292
+     },
+     {
+      "name": "h.2.attn.mix",
+      "ns": 86541
+     },
+     {
+      "name": "h.2.attn",
+      "ns": 496617
+     },
+     {
+      "name": "h.2.resid_mid",
+      "ns": 5333
+     },
+     {
+      "name": "h.2.ln_2",
+      "ns": 178039
+     },
+     {
+      "name": "h.2.mlp.c_fc",
+      "ns": 1683142
+     },
+     {
+      "name": "h.2.mlp.act",
+      "ns": 10415
+     },
+     {
+      "name": "h.2.mlp",
+      "ns": 2259549
+     },
+     {
+      "name": "h.2",
+      "ns": 6000
+     },
+     {
+      "name": "h.3.ln_1",
+      "ns": 174247
+     },
+     {
+      "name": "h.3.attn.c_attn",
+      "ns": 1443228
+     },
+     {
+      "name": "h.3.attn.scores",
+      "ns": 45957
+     },
+     {
+      "name": "h.3.attn.probs",
+      "ns": 33542
+     },
+     {
+      "name": "h.3.attn.mix",
+      "ns": 88040
+     },
+     {
+      "name": "h.3.attn",
+      "ns": 480159
+     },
+     {
+      "name": "h.3.resid_mid",
+      "ns": 7417
+     },
+     {
+      "name": "h.3.ln_2",
+      "ns": 178039
+     },
+     {
+      "name": "h.3.mlp.c_fc",
+      "ns": 1691807
+     },
+     {
+      "name": "h.3.mlp.act",
+      "ns": 10792
+     },
+     {
+      "name": "h.3.mlp",
+      "ns": 1936721
+     },
+     {
+      "name": "h.3",
+      "ns": 5709
+     },
+     {
+      "name": "h.4.ln_1",
+      "ns": 172789
+     },
+     {
+      "name": "h.4.attn.c_attn",
+      "ns": 1499685
+     },
+     {
+      "name": "h.4.attn.scores",
+      "ns": 47207
+     },
+     {
+      "name": "h.4.attn.probs",
+      "ns": 32625
+     },
+     {
+      "name": "h.4.attn.mix",
+      "ns": 84748
+     },
+     {
+      "name": "h.4.attn",
+      "ns": 495035
+     },
+     {
+      "name": "h.4.resid_mid",
+      "ns": 70624
+     },
+     {
+      "name": "h.4.ln_2",
+      "ns": 220038
+     },
+     {
+      "name": "h.4.mlp.c_fc",
+      "ns": 1689933
+     },
+     {
+      "name": "h.4.mlp.act",
+      "ns": 10625
+     },
+     {
+      "name": "h.4.mlp",
+      "ns": 1967427
+     },
+     {
+      "name": "h.4",
+      "ns": 5958
+     },
+     {
+      "name": "h.5.ln_1",
+      "ns": 174082
+     },
+     {
+      "name": "h.5.attn.c_attn",
+      "ns": 1271355
+     },
+     {
+      "name": "h.5.attn.scores",
+      "ns": 48000
+     },
+     {
+      "name": "h.5.attn.probs",
+      "ns": 32707
+     },
+     {
+      "name": "h.5.attn.mix",
+      "ns": 85916
+     },
+     {
+      "name": "h.5.attn",
+      "ns": 484450
+     },
+     {
+      "name": "h.5.resid_mid",
+      "ns": 5500
+     },
+     {
+      "name": "h.5.ln_2",
+      "ns": 176164
+     },
+     {
+      "name": "h.5.mlp.c_fc",
+      "ns": 1921428
+     },
+     {
+      "name": "h.5.mlp.act",
+      "ns": 9541
+     },
+     {
+      "name": "h.5.mlp",
+      "ns": 2276298
+     },
+     {
+      "name": "h.5",
+      "ns": 6709
+     },
+     {
+      "name": "h.6.ln_1",
+      "ns": 174288
+     },
+     {
+      "name": "h.6.attn.c_attn",
+      "ns": 1289940
+     },
+     {
+      "name": "h.6.attn.scores",
+      "ns": 47957
+     },
+     {
+      "name": "h.6.attn.probs",
+      "ns": 33624
+     },
+     {
+      "name": "h.6.attn.mix",
+      "ns": 85457
+     },
+     {
+      "name": "h.6.attn",
+      "ns": 479993
+     },
+     {
+      "name": "h.6.resid_mid",
+      "ns": 4792
+     },
+     {
+      "name": "h.6.ln_2",
+      "ns": 178789
+     },
+     {
+      "name": "h.6.mlp.c_fc",
+      "ns": 1692515
+     },
+     {
+      "name": "h.6.mlp.act",
+      "ns": 10667
+     },
+     {
+      "name": "h.6.mlp",
+      "ns": 2037969
+     },
+     {
+      "name": "h.6",
+      "ns": 7208
+     },
+     {
+      "name": "h.7.ln_1",
+      "ns": 189747
+     },
+     {
+      "name": "h.7.attn.c_attn",
+      "ns": 1342145
+     },
+     {
+      "name": "h.7.attn.scores",
+      "ns": 46708
+     },
+     {
+      "name": "h.7.attn.probs",
+      "ns": 32833
+     },
+     {
+      "name": "h.7.attn.mix",
+      "ns": 87415
+     },
+     {
+      "name": "h.7.attn",
+      "ns": 479450
+     },
+     {
+      "name": "h.7.resid_mid",
+      "ns": 7042
+     },
+     {
+      "name": "h.7.ln_2",
+      "ns": 177207
+     },
+     {
+      "name": "h.7.mlp.c_fc",
+      "ns": 1680974
+     },
+     {
+      "name": "h.7.mlp.act",
+      "ns": 10458
+     },
+     {
+      "name": "h.7.mlp",
+      "ns": 1958845
+     },
+     {
+      "name": "h.7",
+      "ns": 6292
+     },
+     {
+      "name": "h.8.ln_1",
+      "ns": 172705
+     },
+     {
+      "name": "h.8.attn.c_attn",
+      "ns": 1516477
+     },
+     {
+      "name": "h.8.attn.scores",
+      "ns": 47291
+     },
+     {
+      "name": "h.8.attn.probs",
+      "ns": 32833
+     },
+     {
+      "name": "h.8.attn.mix",
+      "ns": 86498
+     },
+     {
+      "name": "h.8.attn",
+      "ns": 483534
+     },
+     {
+      "name": "h.8.resid_mid",
+      "ns": 6667
+     },
+     {
+      "name": "h.8.ln_2",
+      "ns": 190747
+     },
+     {
+      "name": "h.8.mlp.c_fc",
+      "ns": 1752889
+     },
+     {
+      "name": "h.8.mlp.act",
+      "ns": 11166
+     },
+     {
+      "name": "h.8.mlp",
+      "ns": 1930013
+     },
+     {
+      "name": "h.8",
+      "ns": 6374
+     },
+     {
+      "name": "h.9.ln_1",
+      "ns": 173498
+     },
+     {
+      "name": "h.9.attn.c_attn",
+      "ns": 1293855
+     },
+     {
+      "name": "h.9.attn.scores",
+      "ns": 46874
+     },
+     {
+      "name": "h.9.attn.probs",
+      "ns": 33000
+     },
+     {
+      "name": "h.9.attn.mix",
+      "ns": 88665
+     },
+     {
+      "name": "h.9.attn",
+      "ns": 476576
+     },
+     {
+      "name": "h.9.resid_mid",
+      "ns": 5875
+     },
+     {
+      "name": "h.9.ln_2",
+      "ns": 193205
+     },
+     {
+      "name": "h.9.mlp.c_fc",
+      "ns": 1784098
+     },
+     {
+      "name": "h.9.mlp.act",
+      "ns": 10708
+     },
+     {
+      "name": "h.9.mlp",
+      "ns": 2229716
+     },
+     {
+      "name": "h.9",
+      "ns": 7417
+     },
+     {
+      "name": "h.10.ln_1",
+      "ns": 173622
+     },
+     {
+      "name": "h.10.attn.c_attn",
+      "ns": 1274315
+     },
+     {
+      "name": "h.10.attn.scores",
+      "ns": 47499
+     },
+     {
+      "name": "h.10.attn.probs",
+      "ns": 33582
+     },
+     {
+      "name": "h.10.attn.mix",
+      "ns": 88166
+     },
+     {
+      "name": "h.10.attn",
+      "ns": 485867
+     },
+     {
+      "name": "h.10.resid_mid",
+      "ns": 5417
+     },
+     {
+      "name": "h.10.ln_2",
+      "ns": 173956
+     },
+     {
+      "name": "h.10.mlp.c_fc",
+      "ns": 1703432
+     },
+     {
+      "name": "h.10.mlp.act",
+      "ns": 10542
+     },
+     {
+      "name": "h.10.mlp",
+      "ns": 2663834
+     },
+     {
+      "name": "h.10",
+      "ns": 7166
+     },
+     {
+      "name": "h.11.ln_1",
+      "ns": 173789
+     },
+     {
+      "name": "h.11.attn.c_attn",
+      "ns": 1285605
+     },
+     {
+      "name": "h.11.attn.scores",
+      "ns": 47500
+     },
+     {
+      "name": "h.11.attn.probs",
+      "ns": 32874
+     },
+     {
+      "name": "h.11.attn.mix",
+      "ns": 85374
+     },
+     {
+      "name": "h.11.attn",
+      "ns": 479992
+     },
+     {
+      "name": "h.11.resid_mid",
+      "ns": 5375
+     },
+     {
+      "name": "h.11.ln_2",
+      "ns": 178498
+     },
+     {
+      "name": "h.11.mlp.c_fc",
+      "ns": 1697474
+     },
+     {
+      "name": "h.11.mlp.act",
+      "ns": 10542
+     },
+     {
+      "name": "h.11.mlp",
+      "ns": 1952720
+     },
+     {
+      "name": "h.11",
+      "ns": 5666
+     },
+     {
+      "name": "ln_f",
+      "ns": 200872
+     },
+     {
+      "name": "logits",
+      "ns": 817030
+     }
+    ],
+    [
+     {
+      "name": "emb",
+      "ns": 9875
+     },
+     {
+      "name": "h.0.ln_1",
+      "ns": 183872
+     },
+     {
+      "name": "h.0.attn.c_attn",
+      "ns": 2645752
+     },
+     {
+      "name": "h.0.attn.scores",
+      "ns": 159831
+     },
+     {
+      "name": "h.0.attn.probs",
+      "ns": 74040
+     },
+     {
+      "name": "h.0.attn.mix",
+      "ns": 308579
+     },
+     {
+      "name": "h.0.attn",
+      "ns": 890444
+     },
+     {
+      "name": "h.0.resid_mid",
+      "ns": 11917
+     },
+     {
+      "name": "h.0.ln_2",
+      "ns": 178122
+     },
+     {
+      "name": "h.0.mlp.c_fc",
+      "ns": 3398906
+     },
+     {
+      "name": "h.0.mlp.act",
+      "ns": 27791
+     },
+     {
+      "name": "h.0.mlp",
+      "ns": 3818233
+     },
+     {
+      "name": "h.0",
+      "ns": 11291
+     },
+     {
+      "name": "h.1.ln_1",
+      "ns": 177414
+     },
+     {
+      "name": "h.1.attn.c_attn",
+      "ns": 2492379
+     },
+     {
+      "name": "h.1.attn.scores",
+      "ns": 160956
+     },
+     {
+      "name": "h.1.attn.probs",
+      "ns": 72333
+     },
+     {
+      "name": "h.1.attn.mix",
+      "ns": 312120
+     },
+     {
+      "name": "h.1.attn",
+      "ns": 884571
+     },
+     {
+      "name": "h.1.resid_mid",
+      "ns": 9917
+     },
+     {
+      "name": "h.1.ln_2",
+      "ns": 300161
+     },
+     {
+      "name": "h.1.mlp.c_fc",
+      "ns": 3443238
+     },
+     {
+      "name": "h.1.mlp.act",
+      "ns": 21625
+     },
+     {
+      "name": "h.1.mlp",
+      "ns": 3544154
+     },
+     {
+      "name": "h.1",
+      "ns": 11292
+     },
+     {
+      "name": "h.2.ln_1",
+      "ns": 173705
+     },
+     {
+      "name": "h.2.attn.c_attn",
+      "ns": 2690209
+     },
+     {
+      "name": "h.2.attn.scores",
+      "ns": 160206
+     },
+     {
+      "name": "h.2.attn.probs",
+      "ns": 70540
+     },
+     {
+      "name": "h.2.attn.mix",
+      "ns": 309371
+     },
+     {
+      "name": "h.2.attn",
+      "ns": 1059775
+     },
+     {
+      "name": "h.2.resid_mid",
+      "ns": 11500
+     },
+     {
+      "name": "h.2.ln_2",
+      "ns": 177080
+     },
+     {
+      "name": "h.2.mlp.c_fc",
+      "ns": 3297616
+     },
+     {
+      "name": "h.2.mlp.act",
+      "ns": 14416
+     },
+     {
+      "name": "h.2.mlp",
+      "ns": 3757735
+     },
+     {
+      "name": "h.2",
+      "ns": 10167
+     },
+     {
+      "name": "h.3.ln_1",
+      "ns": 192955
+     },
+     {
+      "name": "h.3.attn.c_attn",
+      "ns": 2552794
+     },
+     {
+      "name": "h.3.attn.scores",
+      "ns": 159665
+     },
+     {
+      "name": "h.3.attn.probs",
+      "ns": 73249
+     },
+     {
+      "name": "h.3.attn.mix",
+      "ns": 309287
+     },
+     {
+      "name": "h.3.attn",
+      "ns": 887820
+     },
+     {
+      "name": "h.3.resid_mid",
+      "ns": 10709
+     },
+     {
+      "name": "h.3.ln_2",
+      "ns": 175165
+     },
+     {
+      "name": "h.3.mlp.c_fc",
+      "ns": 3491196
+     },
+     {
+      "name": "h.3.mlp.act",
+      "ns": 18625
+     },
+     {
+      "name": "h.3.mlp",
+      "ns": 3675403
+     },
+     {
+      "name": "h.3",
+      "ns": 11709
+     },
+     {
+      "name": "h.4.ln_1",
+      "ns": 174664
+     },
+     {
+      "name": "h.4.attn.c_attn",
+      "ns": 2488878
+     },
+     {
+      "name": "h.4.attn.scores",
+      "ns": 159206
+     },
+     {
+      "name": "h.4.attn.probs",
+      "ns": 73332
+     },
+     {
+      "name": "h.4.attn.mix",
+      "ns": 516117
+     },
+     {
+      "name": "h.4.attn",
+      "ns": 896820
+     },
+     {
+      "name": "h.4.resid_mid",
+      "ns": 71957
+     },
+     {
+      "name": "h.4.ln_2",
+      "ns": 182789
+     },
+     {
+      "name": "h.4.mlp.c_fc",
+      "ns": 3289867
+     },
+     {
+      "name": "h.4.mlp.act",
+      "ns": 14625
+     },
+     {
+      "name": "h.4.mlp",
+      "ns": 3853691
+     },
+     {
+      "name": "h.4",
+      "ns": 9708
+     },
+     {
+      "name": "h.5.ln_1",
+      "ns": 173497
+     },
+     {
+      "name": "h.5.attn.c_attn",
+      "ns": 2623085
+     },
+     {
+      "name": "h.5.attn.scores",
+      "ns": 160748
+     },
+     {
+      "name": "h.5.attn.probs",
+      "ns": 72873
+     },
+     {
+      "name": "h.5.attn.mix",
+      "ns": 314204
+     },
+     {
+      "name": "h.5.attn",
+      "ns": 898027
+     },
+     {
+      "name": "h.5.resid_mid",
+      "ns": 13000
+     },
+     {
+      "name": "h.5.ln_2",
+      "ns": 175664
+     },
+     {
+      "name": "h.5.mlp.c_fc",
+      "ns": 3285741
+     },
+     {
+      "name": "h.5.mlp.act",
+      "ns": 14542
+     },
+     {
+      "name": "h.5.mlp",
+      "ns": 3882440
+     },
+     {
+      "name": "h.5",
+      "ns": 10709
+     },
+     {
+      "name": "h.6.ln_1",
+      "ns": 174331
+     },
+     {
+      "name": "h.6.attn.c_attn",
+      "ns": 2494379
+     },
+     {
+      "name": "h.6.attn.scores",
+      "ns": 160331
+     },
+     {
+      "name": "h.6.attn.probs",
+      "ns": 72457
+     },
+     {
+      "name": "h.6.attn.mix",
+      "ns": 309328
+     },
+     {
+      "name": "h.6.attn",
+      "ns": 879320
+     },
+     {
+      "name": "h.6.resid_mid",
+      "ns": 7916
+     },
+     {
+      "name": "h.6.ln_2",
+      "ns": 176497
+     },
+     {
+      "name": "h.6.mlp.c_fc",
+      "ns": 3686486
+     },
+     {
+      "name": "h.6.mlp.act",
+      "ns": 20125
+     },
+     {
+      "name": "h.6.mlp",
+      "ns": 3540030
+     },
+     {
+      "name": "h.6",
+      "ns": 10750
+     },
+     {
+      "name": "h.7.ln_1",
+      "ns": 174540
+     },
+     {
+      "name": "h.7.attn.c_attn",
+      "ns": 2725791
+     },
+     {
+      "name": "h.7.attn.scores",
+      "ns": 231497
+     },
+     {
+      "name": "h.7.attn.probs",
+      "ns": 72999
+     },
+     {
+      "name": "h.7.attn.mix",
+      "ns": 321037
+     },
+     {
+      "name": "h.7.attn",
+      "ns": 897404
+     },
+     {
+      "name": "h.7.resid_mid",
+      "ns": 13042
+     },
+     {
+      "name": "h.7.ln_2",
+      "ns": 175497
+     },
+     {
+      "name": "h.7.mlp.c_fc",
+      "ns": 3280617
+     },
+     {
+      "name": "h.7.mlp.act",
+      "ns": 14458
+     },
+     {
+      "name": "h.7.mlp",
+      "ns": 3733652
+     },
+     {
+      "name": "h.7",
+      "ns": 11458
+     },
+     {
+      "name": "h.8.ln_1",
+      "ns": 192456
+     },
+     {
+      "name": "h.8.attn.c_attn",
+      "ns": 2551128
+     },
+     {
+      "name": "h.8.attn.scores",
+      "ns": 160706
+     },
+     {
+      "name": "h.8.attn.probs",
+      "ns": 72832
+     },
+     {
+      "name": "h.8.attn.mix",
+      "ns": 308453
+     },
+     {
+      "name": "h.8.attn",
+      "ns": 890654
+     },
+     {
+      "name": "h.8.resid_mid",
+      "ns": 11041
+     },
+     {
+      "name": "h.8.ln_2",
+      "ns": 176248
+     },
+     {
+      "name": "h.8.mlp.c_fc",
+      "ns": 3681902
+     },
+     {
+      "name": "h.8.mlp.act",
+      "ns": 21166
+     },
+     {
+      "name": "h.8.mlp",
+      "ns": 3593945
+     },
+     {
+      "name": "h.8",
+      "ns": 10708
+     },
+     {
+      "name": "h.9.ln_1",
+      "ns": 173581
+     },
+     {
+      "name": "h.9.attn.c_attn",
+      "ns": 2491420
+     },
+     {
+      "name": "h.9.attn.scores",
+      "ns": 359495
+     },
+     {
+      "name": "h.9.attn.probs",
+      "ns": 69915
+     },
+     {
+      "name": "h.9.attn.mix",
+      "ns": 318370
+     },
+     {
+      "name": "h.9.attn",
+      "ns": 879279
+     },
+     {
+      "name": "h.9.resid_mid",
+      "ns": 10583
+     },
+     {
+      "name": "h.9.ln_2",
+      "ns": 176123
+     },
+     {
+      "name": "h.9.mlp.c_fc",
+      "ns": 3462031
+     },
+     {
+      "name": "h.9.mlp.act",
+      "ns": 14875
+     },
+     {
+      "name": "h.9.mlp",
+      "ns": 3788984
+     },
+     {
+      "name": "h.9",
+      "ns": 7875
+     },
+     {
+      "name": "h.10.ln_1",
+      "ns": 173497
+     },
+     {
+      "name": "h.10.attn.c_attn",
+      "ns": 2662834
+     },
+     {
+      "name": "h.10.attn.scores",
+      "ns": 160623
+     },
+     {
+      "name": "h.10.attn.probs",
+      "ns": 72999
+     },
+     {
+      "name": "h.10.attn.mix",
+      "ns": 308453
+     },
+     {
+      "name": "h.10.attn",
+      "ns": 899194
+     },
+     {
+      "name": "h.10.resid_mid",
+      "ns": 12583
+     },
+     {
+      "name": "h.10.ln_2",
+      "ns": 176538
+     },
+     {
+      "name": "h.10.mlp.c_fc",
+      "ns": 3292450
+     },
+     {
+      "name": "h.10.mlp.act",
+      "ns": 14458
+     },
+     {
+      "name": "h.10.mlp",
+      "ns": 4048480
+     },
+     {
+      "name": "h.10",
+      "ns": 11083
+     },
+     {
+      "name": "h.11.ln_1",
+      "ns": 173622
+     },
+     {
+      "name": "h.11.attn.c_attn",
+      "ns": 2490878
+     },
+     {
+      "name": "h.11.attn.scores",
+      "ns": 160330
+     },
+     {
+      "name": "h.11.attn.probs",
+      "ns": 71791
+     },
+     {
+      "name": "h.11.attn.mix",
+      "ns": 307663
+     },
+     {
+      "name": "h.11.attn",
+      "ns": 882652
+     },
+     {
+      "name": "h.11.resid_mid",
+      "ns": 10000
+     },
+     {
+      "name": "h.11.ln_2",
+      "ns": 174247
+     },
+     {
+      "name": "h.11.mlp.c_fc",
+      "ns": 3688611
+     },
+     {
+      "name": "h.11.mlp.act",
+      "ns": 18250
+     },
+     {
+      "name": "h.11.mlp",
+      "ns": 3585986
+     },
+     {
+      "name": "h.11",
+      "ns": 10250
+     },
+     {
+      "name": "ln_f",
+      "ns": 173580
+     },
+     {
+      "name": "logits",
+      "ns": 829445
+     }
+    ],
+    [
+     {
+      "name": "emb",
+      "ns": 15333
+     },
+     {
+      "name": "h.0.ln_1",
+      "ns": 185331
+     },
+     {
+      "name": "h.0.attn.c_attn",
+      "ns": 4966008
+     },
+     {
+      "name": "h.0.attn.scores",
+      "ns": 603575
+     },
+     {
+      "name": "h.0.attn.probs",
+      "ns": 191331
+     },
+     {
+      "name": "h.0.attn.mix",
+      "ns": 1367521
+     },
+     {
+      "name": "h.0.attn",
+      "ns": 1668308
+     },
+     {
+      "name": "h.0.resid_mid",
+      "ns": 18333
+     },
+     {
+      "name": "h.0.ln_2",
+      "ns": 196497
+     },
+     {
+      "name": "h.0.mlp.c_fc",
+      "ns": 6630607
+     },
+     {
+      "name": "h.0.mlp.act",
+      "ns": 30458
+     },
+     {
+      "name": "h.0.mlp",
+      "ns": 6744272
+     },
+     {
+      "name": "h.0",
+      "ns": 16334
+     },
+     {
+      "name": "h.1.ln_1",
+      "ns": 172164
+     },
+     {
+      "name": "h.1.attn.c_attn",
+      "ns": 5117922
+     },
+     {
+      "name": "h.1.attn.scores",
+      "ns": 605366
+     },
+     {
+      "name": "h.1.attn.probs",
+      "ns": 184247
+     },
+     {
+      "name": "h.1.attn.mix",
+      "ns": 1191273
+     },
+     {
+      "name": "h.1.attn",
+      "ns": 1862013
+     },
+     {
+      "name": "h.1.resid_mid",
+      "ns": 12625
+     },
+     {
+      "name": "h.1.ln_2",
+      "ns": 176997
+     },
+     {
+      "name": "h.1.mlp.c_fc",
+      "ns": 6552775
+     },
+     {
+      "name": "h.1.mlp.act",
+      "ns": 26375
+     },
+     {
+      "name": "h.1.mlp",
+      "ns": 6874103
+     },
+     {
+      "name": "h.1",
+      "ns": 21042
+     },
+     {
+      "name": "h.2.ln_1",
+      "ns": 172164
+     },
+     {
+      "name": "h.2.attn.c_attn",
+      "ns": 5124130
+     },
+     {
+      "name": "h.2.attn.scores",
+      "ns": 604033
+     },
+     {
+      "name": "h.2.attn.probs",
+      "ns": 193330
+     },
+     {
+      "name": "h.2.attn.mix",
+      "ns": 1200272
+     },
+     {
+      "name": "h.2.attn",
+      "ns": 1665683
+     },
+     {
+      "name": "h.2.resid_mid",
+      "ns": 20000
+     },
+     {
+      "name": "h.2.ln_2",
+      "ns": 174206
+     },
+     {
+      "name": "h.2.mlp.c_fc",
+      "ns": 6716815
+     },
+     {
+      "name": "h.2.mlp.act",
+      "ns": 32999
+     },
+     {
+      "name": "h.2.mlp",
+      "ns": 6907854
+     },
+     {
+      "name": "h.2",
+      "ns": 21167
+     },
+     {
+      "name": "h.3.ln_1",
+      "ns": 171830
+     },
+     {
+      "name": "h.3.attn.c_attn",
+      "ns": 4866467
+     },
+     {
+      "name": "h.3.attn.scores",
+      "ns": 774155
+     },
+     {
+      "name": "h.3.attn.probs",
+      "ns": 187622
+     },
+     {
+      "name": "h.3.attn.mix",
+      "ns": 1298481
+     },
+     {
+      "name": "h.3.attn",
+      "ns": 1670141
+     },
+     {
+      "name": "h.3.resid_mid",
+      "ns": 18792
+     },
+     {
+      "name": "h.3.ln_2",
+      "ns": 177331
+     },
+     {
+      "name": "h.3.mlp.c_fc",
+      "ns": 6650733
+     },
+     {
+      "name": "h.3.mlp.act",
+      "ns": 29125
+     },
+     {
+      "name": "h.3.mlp",
+      "ns": 6891520
+     },
+     {
+      "name": "h.3",
+      "ns": 13082
+     },
+     {
+      "name": "h.4.ln_1",
+      "ns": 174998
+     },
+     {
+      "name": "h.4.attn.c_attn",
+      "ns": 4960424
+     },
+     {
+      "name": "h.4.attn.scores",
+      "ns": 605157
+     },
+     {
+      "name": "h.4.attn.probs",
+      "ns": 186830
+     },
+     {
+      "name": "h.4.attn.mix",
+      "ns": 1194816
+     },
+     {
+      "name": "h.4.attn",
+      "ns": 1871721
+     },
+     {
+      "name": "h.4.resid_mid",
+      "ns": 18125
+     },
+     {
+      "name": "h.4.ln_2",
+      "ns": 195455
+     },
+     {
+      "name": "h.4.mlp.c_fc",
+      "ns": 6472485
+     },
+     {
+      "name": "h.4.mlp.act",
+      "ns": 122081
+     },
+     {
+      "name": "h.4.mlp",
+      "ns": 6726272
+     },
+     {
+      "name": "h.4",
+      "ns": 17167
+     },
+     {
+      "name": "h.5.ln_1",
+      "ns": 171248
+     },
+     {
+      "name": "h.5.attn.c_attn",
+      "ns": 5145213
+     },
+     {
+      "name": "h.5.attn.scores",
+      "ns": 605074
+     },
+     {
+      "name": "h.5.attn.probs",
+      "ns": 186205
+     },
+     {
+      "name": "h.5.attn.mix",
+      "ns": 1191440
+     },
+     {
+      "name": "h.5.attn",
+      "ns": 1673183
+     },
+     {
+      "name": "h.5.resid_mid",
+      "ns": 19125
+     },
+     {
+      "name": "h.5.ln_2",
+      "ns": 174081
+     },
+     {
+      "name": "h.5.mlp.c_fc",
+      "ns": 6733064
+     },
+     {
+      "name": "h.5.mlp.act",
+      "ns": 27625
+     },
+     {
+      "name": "h.5.mlp",
+      "ns": 6939061
+     },
+     {
+      "name": "h.5",
+      "ns": 21250
+     },
+     {
+      "name": "h.6.ln_1",
+      "ns": 173207
+     },
+     {
+      "name": "h.6.attn.c_attn",
+      "ns": 5043257
+     },
+     {
+      "name": "h.6.attn.scores",
+      "ns": 608158
+     },
+     {
+      "name": "h.6.attn.probs",
+      "ns": 227329
+     },
+     {
+      "name": "h.6.attn.mix",
+      "ns": 1243731
+     },
+     {
+      "name": "h.6.attn",
+      "ns": 1675767
+     },
+     {
+      "name": "h.6.resid_mid",
+      "ns": 13125
+     },
+     {
+      "name": "h.6.ln_2",
+      "ns": 174414
+     },
+     {
+      "name": "h.6.mlp.c_fc",
+      "ns": 6735398
+     },
+     {
+      "name": "h.6.mlp.act",
+      "ns": 32749
+     },
+     {
+      "name": "h.6.mlp",
+      "ns": 6928852
+     },
+     {
+      "name": "h.6",
+      "ns": 19667
+     },
+     {
+      "name": "h.7.ln_1",
+      "ns": 174205
+     },
+     {
+      "name": "h.7.attn.c_attn",
+      "ns": 4869093
+     },
+     {
+      "name": "h.7.attn.scores",
+      "ns": 779072
+     },
+     {
+      "name": "h.7.attn.probs",
+      "ns": 191455
+     },
+     {
+      "name": "h.7.attn.mix",
+      "ns": 1194648
+     },
+     {
+      "name": "h.7.attn",
+      "ns": 1773848
+     },
+     {
+      "name": "h.7.resid_mid",
+      "ns": 20125
+     },
+     {
+      "name": "h.7.ln_2",
+      "ns": 173622
+     },
+     {
+      "name": "h.7.mlp.c_fc",
+      "ns": 6626357
+     },
+     {
+      "name": "h.7.mlp.act",
+      "ns": 28499
+     },
+     {
+      "name": "h.7.mlp",
+      "ns": 6866979
+     },
+     {
+      "name": "h.7",
+      "ns": 12834
+     },
+     {
+      "name": "h.8.ln_1",
+      "ns": 172706
+     },
+     {
+      "name": "h.8.attn.c_attn",
+      "ns": 4996548
+     },
+     {
+      "name": "h.8.attn.scores",
+      "ns": 603658
+     },
+     {
+      "name": "h.8.attn.probs",
+      "ns": 189747
+     },
+     {
+      "name": "h.8.attn.mix",
+      "ns": 1191691
+     },
+     {
+      "name": "h.8.attn",
+      "ns": 1869137
+     },
+     {
+      "name": "h.8.resid_mid",
+      "ns": 15333
+     },
+     {
+      "name": "h.8.ln_2",
+      "ns": 175955
+     },
+     {
+      "name": "h.8.mlp.c_fc",
+      "ns": 6551567
+     },
+     {
+      "name": "h.8.mlp.act",
+      "ns": 25875
+     },
+     {
+      "name": "h.8.mlp",
+      "ns": 6868853
+     },
+     {
+      "name": "h.8",
+      "ns": 18207
+     },
+     {
+      "name": "h.9.ln_1",
+      "ns": 172539
+     },
+     {
+      "name": "h.9.attn.c_attn",
+      "ns": 5128005
+     },
+     {
+      "name": "h.9.attn.scores",
+      "ns": 605073
+     },
+     {
+      "name": "h.9.attn.probs",
+      "ns": 190289
+     },
+     {
+      "name": "h.9.attn.mix",
+      "ns": 1195649
+     },
+     {
+      "name": "h.9.attn",
+      "ns": 1670266
+     },
+     {
+      "name": "h.9.resid_mid",
+      "ns": 19666
+     },
+     {
+      "name": "h.9.ln_2",
+      "ns": 174581
+     },
+     {
+      "name": "h.9.mlp.c_fc",
+      "ns": 6719022
+     },
+     {
+      "name": "h.9.mlp.act",
+      "ns": 27708
+     },
+     {
+      "name": "h.9.mlp",
+      "ns": 6913144
+     },
+     {
+      "name": "h.9",
+      "ns": 20500
+     },
+     {
+      "name": "h.10.ln_1",
+      "ns": 174247
+     },
+     {
+      "name": "h.10.attn.c_attn",
+      "ns": 5031423
+     },
+     {
+      "name": "h.10.attn.scores",
+      "ns": 605324
+     },
+     {
+      "name": "h.10.attn.probs",
+      "ns": 191997
+     },
+     {
+      "name": "h.10.attn.mix",
+      "ns": 1295563
+     },
+     {
+      "name": "h.10.attn",
+      "ns": 1672183
+     },
+     {
+      "name": "h.10.resid_mid",
+      "ns": 17874
+     },
+     {
+      "name": "h.10.ln_2",
+      "ns": 172914
+     },
+     {
+      "name": "h.10.mlp.c_fc",
+      "ns": 6735605
+     },
+     {
+      "name": "h.10.mlp.act",
+      "ns": 36708
+     },
+     {
+      "name": "h.10.mlp",
+      "ns": 6951061
+     },
+     {
+      "name": "h.10",
+      "ns": 19917
+     },
+     {
+      "name": "h.11.ln_1",
+      "ns": 170830
+     },
+     {
+      "name": "h.11.attn.c_attn",
+      "ns": 4864926
+     },
+     {
+      "name": "h.11.attn.scores",
+      "ns": 782238
+     },
+     {
+      "name": "h.11.attn.probs",
+      "ns": 196414
+     },
+     {
+      "name": "h.11.attn.mix",
+      "ns": 1194149
+     },
+     {
+      "name": "h.11.attn",
+      "ns": 1764306
+     },
+     {
+      "name": "h.11.resid_mid",
+      "ns": 19458
+     },
+     {
+      "name": "h.11.ln_2",
+      "ns": 173415
+     },
+     {
+      "name": "h.11.mlp.c_fc",
+      "ns": 6625941
+     },
+     {
+      "name": "h.11.mlp.act",
+      "ns": 29165
+     },
+     {
+      "name": "h.11.mlp",
+      "ns": 6779647
+     },
+     {
+      "name": "h.11",
+      "ns": 30749
+     },
+     {
+      "name": "ln_f",
+      "ns": 173831
+     },
+     {
+      "name": "logits",
+      "ns": 820279
+     }
+    ],
+    [
+     {
+      "name": "emb",
+      "ns": 44999
+     },
+     {
+      "name": "h.0.ln_1",
+      "ns": 226704
+     },
+     {
+      "name": "h.0.attn.c_attn",
+      "ns": 9732268
+     },
+     {
+      "name": "h.0.attn.scores",
+      "ns": 2528128
+     },
+     {
+      "name": "h.0.attn.probs",
+      "ns": 938153
+     },
+     {
+      "name": "h.0.attn.mix",
+      "ns": 4561638
+     },
+     {
+      "name": "h.0.attn",
+      "ns": 3361116
+     },
+     {
+      "name": "h.0.resid_mid",
+      "ns": 26625
+     },
+     {
+      "name": "h.0.ln_2",
+      "ns": 167247
+     },
+     {
+      "name": "h.0.mlp.c_fc",
+      "ns": 12934011
+     },
+     {
+      "name": "h.0.mlp.act",
+      "ns": 70624
+     },
+     {
+      "name": "h.0.mlp",
+      "ns": 13114091
+     },
+     {
+      "name": "h.0",
+      "ns": 96166
+     },
+     {
+      "name": "h.1.ln_1",
+      "ns": 166539
+     },
+     {
+      "name": "h.1.attn.c_attn",
+      "ns": 9722893
+     },
+     {
+      "name": "h.1.attn.scores",
+      "ns": 2329548
+     },
+     {
+      "name": "h.1.attn.probs",
+      "ns": 929236
+     },
+     {
+      "name": "h.1.attn.mix",
+      "ns": 4701303
+     },
+     {
+      "name": "h.1.attn",
+      "ns": 3191702
+     },
+     {
+      "name": "h.1.resid_mid",
+      "ns": 24290
+     },
+     {
+      "name": "h.1.ln_2",
+      "ns": 166873
+     },
+     {
+      "name": "h.1.mlp.c_fc",
+      "ns": 13109966
+     },
+     {
+      "name": "h.1.mlp.act",
+      "ns": 91874
+     },
+     {
+      "name": "h.1.mlp",
+      "ns": 13153508
+     },
+     {
+      "name": "h.1",
+      "ns": 27375
+     },
+     {
+      "name": "h.2.ln_1",
+      "ns": 166538
+     },
+     {
+      "name": "h.2.attn.c_attn",
+      "ns": 9723852
+     },
+     {
+      "name": "h.2.attn.scores",
+      "ns": 2445879
+     },
+     {
+      "name": "h.2.attn.probs",
+      "ns": 936361
+     },
+     {
+      "name": "h.2.attn.mix",
+      "ns": 4617721
+     },
+     {
+      "name": "h.2.attn",
+      "ns": 3276825
+     },
+     {
+      "name": "h.2.resid_mid",
+      "ns": 27042
+     },
+     {
+      "name": "h.2.ln_2",
+      "ns": 169205
+     },
+     {
+      "name": "h.2.mlp.c_fc",
+      "ns": 12988843
+     },
+     {
+      "name": "h.2.mlp.act",
+      "ns": 64166
+     },
+     {
+      "name": "h.2.mlp",
+      "ns": 12979261
+     },
+     {
+      "name": "h.2",
+      "ns": 31874
+     },
+     {
+      "name": "h.3.ln_1",
+      "ns": 165873
+     },
+     {
+      "name": "h.3.attn.c_attn",
+      "ns": 9705769
+     },
+     {
+      "name": "h.3.attn.scores",
+      "ns": 2505920
+     },
+     {
+      "name": "h.3.attn.probs",
+      "ns": 948485
+     },
+     {
+      "name": "h.3.attn.mix",
+      "ns": 4543223
+     },
+     {
+      "name": "h.3.attn",
+      "ns": 3354865
+     },
+     {
+      "name": "h.3.resid_mid",
+      "ns": 27582
+     },
+     {
+      "name": "h.3.ln_2",
+      "ns": 169165
+     },
+     {
+      "name": "h.3.mlp.c_fc",
+      "ns": 12929802
+     },
+     {
+      "name": "h.3.mlp.act",
+      "ns": 65499
+     },
+     {
+      "name": "h.3.mlp",
+      "ns": 13216423
+     },
+     {
+      "name": "h.3",
+      "ns": 36333
+     },
+     {
+      "name": "h.4.ln_1",
+      "ns": 166872
+     },
+     {
+      "name": "h.4.attn.c_attn",
+      "ns": 9690561
+     },
+     {
+      "name": "h.4.attn.scores",
+      "ns": 2331756
+     },
+     {
+      "name": "h.4.attn.probs",
+      "ns": 928860
+     },
+     {
+      "name": "h.4.attn.mix",
+      "ns": 4721095
+     },
+     {
+      "name": "h.4.attn",
+      "ns": 3195577
+     },
+     {
+      "name": "h.4.resid_mid",
+      "ns": 24124
+     },
+     {
+      "name": "h.4.ln_2",
+      "ns": 213330
+     },
+     {
+      "name": "h.4.mlp.c_fc",
+      "ns": 12913636
+     },
+     {
+      "name": "h.4.mlp.act",
+      "ns": 77415
+     },
+     {
+      "name": "h.4.mlp",
+      "ns": 13120217
+     },
+     {
+      "name": "h.4",
+      "ns": 25500
+     },
+     {
+      "name": "h.5.ln_1",
+      "ns": 167497
+     },
+     {
+      "name": "h.5.attn.c_attn",
+      "ns": 9698311
+     },
+     {
+      "name": "h.5.attn.scores",
+      "ns": 2429297
+     },
+     {
+      "name": "h.5.attn.probs",
+      "ns": 940403
+     },
+     {
+      "name": "h.5.attn.mix",
+      "ns": 4659346
+     },
+     {
+      "name": "h.5.attn",
+      "ns": 3188868
+     },
+     {
+      "name": "h.5.resid_mid",
+      "ns": 27959
+     },
+     {
+      "name": "h.5.ln_2",
+      "ns": 168372
+     },
+     {
+      "name": "h.5.mlp.c_fc",
+      "ns": 13015385
+     },
+     {
+      "name": "h.5.mlp.act",
+      "ns": 187955
+     },
+     {
+      "name": "h.5.mlp",
+      "ns": 13015384
+     },
+     {
+      "name": "h.5",
+      "ns": 29832
+     },
+     {
+      "name": "h.6.ln_1",
+      "ns": 167664
+     },
+     {
+      "name": "h.6.attn.c_attn",
+      "ns": 9713935
+     },
+     {
+      "name": "h.6.attn.scores",
+      "ns": 2542504
+     },
+     {
+      "name": "h.6.attn.probs",
+      "ns": 943652
+     },
+     {
+      "name": "h.6.attn.mix",
+      "ns": 4587222
+     },
+     {
+      "name": "h.6.attn",
+      "ns": 3310366
+     },
+     {
+      "name": "h.6.resid_mid",
+      "ns": 36958
+     },
+     {
+      "name": "h.6.ln_2",
+      "ns": 167663
+     },
+     {
+      "name": "h.6.mlp.c_fc",
+      "ns": 13102342
+     },
+     {
+      "name": "h.6.mlp.act",
+      "ns": 66416
+     },
+     {
+      "name": "h.6.mlp",
+      "ns": 13038343
+     },
+     {
+      "name": "h.6",
+      "ns": 38540
+     },
+     {
+      "name": "h.7.ln_1",
+      "ns": 168123
+     },
+     {
+      "name": "h.7.attn.c_attn",
+      "ns": 9721393
+     },
+     {
+      "name": "h.7.attn.scores",
+      "ns": 2519004
+     },
+     {
+      "name": "h.7.attn.probs",
+      "ns": 913153
+     },
+     {
+      "name": "h.7.attn.mix",
+      "ns": 4553681
+     },
+     {
+      "name": "h.7.attn",
+      "ns": 3353490
+     },
+     {
+      "name": "h.7.resid_mid",
+      "ns": 26332
+     },
+     {
+      "name": "h.7.ln_2",
+      "ns": 166290
+     },
+     {
+      "name": "h.7.mlp.c_fc",
+      "ns": 12902845
+     },
+     {
+      "name": "h.7.mlp.act",
+      "ns": 65041
+     },
+     {
+      "name": "h.7.mlp",
+      "ns": 13238131
+     },
+     {
+      "name": "h.7",
+      "ns": 37374
+     },
+     {
+      "name": "h.8.ln_1",
+      "ns": 167873
+     },
+     {
+      "name": "h.8.attn.c_attn",
+      "ns": 9718643
+     },
+     {
+      "name": "h.8.attn.scores",
+      "ns": 2332673
+     },
+     {
+      "name": "h.8.attn.probs",
+      "ns": 933527
+     },
+     {
+      "name": "h.8.attn.mix",
+      "ns": 4689887
+     },
+     {
+      "name": "h.8.attn",
+      "ns": 3199201
+     },
+     {
+      "name": "h.8.resid_mid",
+      "ns": 25167
+     },
+     {
+      "name": "h.8.ln_2",
+      "ns": 168330
+     },
+     {
+      "name": "h.8.mlp.c_fc",
+      "ns": 13210340
+     },
+     {
+      "name": "h.8.mlp.act",
+      "ns": 84416
+     },
+     {
+      "name": "h.8.mlp",
+      "ns": 13072550
+     },
+     {
+      "name": "h.8",
+      "ns": 27666
+     },
+     {
+      "name": "h.9.ln_1",
+      "ns": 167622
+     },
+     {
+      "name": "h.9.attn.c_attn",
+      "ns": 9697852
+     },
+     {
+      "name": "h.9.attn.scores",
+      "ns": 2438588
+     },
+     {
+      "name": "h.9.attn.probs",
+      "ns": 934945
+     },
+     {
+      "name": "h.9.attn.mix",
+      "ns": 4611845
+     },
+     {
+      "name": "h.9.attn",
+      "ns": 3280534
+     },
+     {
+      "name": "h.9.resid_mid",
+      "ns": 27042
+     },
+     {
+      "name": "h.9.ln_2",
+      "ns": 167914
+     },
+     {
+      "name": "h.9.mlp.c_fc",
+      "ns": 13012177
+     },
+     {
+      "name": "h.9.mlp.act",
+      "ns": 64333
+     },
+     {
+      "name": "h.9.mlp",
+      "ns": 13085216
+     },
+     {
+      "name": "h.9",
+      "ns": 32416
+     },
+     {
+      "name": "h.10.ln_1",
+      "ns": 167290
+     },
+     {
+      "name": "h.10.attn.c_attn",
+      "ns": 9774391
+     },
+     {
+      "name": "h.10.attn.scores",
+      "ns": 2495795
+     },
+     {
+      "name": "h.10.attn.probs",
+      "ns": 1028317
+     },
+     {
+      "name": "h.10.attn.mix",
+      "ns": 4477099
+     },
+     {
+      "name": "h.10.attn",
+      "ns": 3449073
+     },
+     {
+      "name": "h.10.resid_mid",
+      "ns": 37166
+     },
+     {
+      "name": "h.10.ln_2",
+      "ns": 167913
+     },
+     {
+      "name": "h.10.mlp.c_fc",
+      "ns": 12838887
+     },
+     {
+      "name": "h.10.mlp.act",
+      "ns": 63624
+     },
+     {
+      "name": "h.10.mlp",
+      "ns": 13430795
+     },
+     {
+      "name": "h.10",
+      "ns": 34625
+     },
+     {
+      "name": "h.11.ln_1",
+      "ns": 167247
+     },
+     {
+      "name": "h.11.attn.c_attn",
+      "ns": 9755351
+     },
+     {
+      "name": "h.11.attn.scores",
+      "ns": 2525294
+     },
+     {
+      "name": "h.11.attn.probs",
+      "ns": 930027
+     },
+     {
+      "name": "h.11.attn.mix",
+      "ns": 4629222
+     },
+     {
+      "name": "h.11.attn",
+      "ns": 3365199
+     },
+     {
+      "name": "h.11.resid_mid",
+      "ns": 25915
+     },
+     {
+      "name": "h.11.ln_2",
+      "ns": 168081
+     },
+     {
+      "name": "h.11.mlp.c_fc",
+      "ns": 12895928
+     },
+     {
+      "name": "h.11.mlp.act",
+      "ns": 73415
+     },
+     {
+      "name": "h.11.mlp",
+      "ns": 13074759
+     },
+     {
+      "name": "h.11",
+      "ns": 29750
+     },
+     {
+      "name": "ln_f",
+      "ns": 166122
+     },
+     {
+      "name": "logits",
+      "ns": 844653
+     }
     ]
    ]
   },
@@ -331,51 +7587,3882 @@
    "name": "kv-cache",
    "options": {
     "matmul": "naive",
+    "matvec": "naive",
     "logits": "last",
     "kvCache": true
    },
    "ms": [
     [
-     30.40000009536743,
-     29.699999928474426,
-     29.899999976158142,
-     28.700000047683716,
-     28.299999952316284
+     24.5,
+     24.700000047683716,
+     24.700000047683716,
+     24.299999952316284,
+     24.600000023841858
     ],
     [
-     37.40000009536743,
-     36.699999928474426,
-     36.200000047683716,
-     35.699999928474426,
-     35.800000071525574
+     31.699999928474426,
+     35.89999997615814,
+     31.40000009536743,
+     31.699999928474426,
+     31.399999976158142
     ],
     [
-     93.89999997615814,
-     92.19999992847443,
-     92.20000004768372,
-     92.79999995231628,
-     93.39999997615814
+     77.80000007152557,
+     77,
+     78,
+     77.10000002384186,
+     76.30000007152557
     ],
     [
-     174.89999997615814,
-     177.70000004768372,
-     181.5,
-     184,
-     187.60000002384186
+     142,
+     140.70000004768372,
+     141.79999995231628,
+     141.10000002384186,
+     141.89999997615814
     ],
     [
-     380.39999997615814,
-     389.1999999284744,
-     390.2000000476837,
-     391.2999999523163,
-     375.2999999523163
+     278.60000002384186,
+     277.7999999523163,
+     280.10000002384186,
+     279.60000002384186,
+     278.39999997615814
     ],
     [
-     757.3000000715256,
-     736.5,
-     728,
-     722.8999999761581,
-     720.6000000238419
+     578.8999999761581,
+     577.3999999761581,
+     577.6000000238419,
+     577.2000000476837,
+     577.1999999284744
+    ]
+   ],
+   "profiles": [
+    [
+     {
+      "name": "emb",
+      "ns": 4708
+     },
+     {
+      "name": "h.0.ln_1",
+      "ns": 208288
+     },
+     {
+      "name": "h.0.attn.c_attn",
+      "ns": 294953
+     },
+     {
+      "name": "h.0.attn.kv_append",
+      "ns": 3042
+     },
+     {
+      "name": "h.0.attn.scores",
+      "ns": 8208
+     },
+     {
+      "name": "h.0.attn.probs",
+      "ns": 4000
+     },
+     {
+      "name": "h.0.attn.mix",
+      "ns": 5333
+     },
+     {
+      "name": "h.0.attn",
+      "ns": 218746
+     },
+     {
+      "name": "h.0.resid_mid",
+      "ns": 2625
+     },
+     {
+      "name": "h.0.ln_2",
+      "ns": 151998
+     },
+     {
+      "name": "h.0.mlp.c_fc",
+      "ns": 226206
+     },
+     {
+      "name": "h.0.mlp.act",
+      "ns": 2874
+     },
+     {
+      "name": "h.0.mlp",
+      "ns": 837780
+     },
+     {
+      "name": "h.0",
+      "ns": 2667
+     },
+     {
+      "name": "h.1.ln_1",
+      "ns": 154705
+     },
+     {
+      "name": "h.1.attn.c_attn",
+      "ns": 213247
+     },
+     {
+      "name": "h.1.attn.kv_append",
+      "ns": 3917
+     },
+     {
+      "name": "h.1.attn.scores",
+      "ns": 7500
+     },
+     {
+      "name": "h.1.attn.probs",
+      "ns": 4125
+     },
+     {
+      "name": "h.1.attn.mix",
+      "ns": 5625
+     },
+     {
+      "name": "h.1.attn",
+      "ns": 211329
+     },
+     {
+      "name": "h.1.resid_mid",
+      "ns": 2750
+     },
+     {
+      "name": "h.1.ln_2",
+      "ns": 156957
+     },
+     {
+      "name": "h.1.mlp.c_fc",
+      "ns": 213205
+     },
+     {
+      "name": "h.1.mlp.act",
+      "ns": 2625
+     },
+     {
+      "name": "h.1.mlp",
+      "ns": 830862
+     },
+     {
+      "name": "h.1",
+      "ns": 2625
+     },
+     {
+      "name": "h.2.ln_1",
+      "ns": 150082
+     },
+     {
+      "name": "h.2.attn.c_attn",
+      "ns": 213538
+     },
+     {
+      "name": "h.2.attn.kv_append",
+      "ns": 2625
+     },
+     {
+      "name": "h.2.attn.scores",
+      "ns": 7333
+     },
+     {
+      "name": "h.2.attn.probs",
+      "ns": 4000
+     },
+     {
+      "name": "h.2.attn.mix",
+      "ns": 5125
+     },
+     {
+      "name": "h.2.attn",
+      "ns": 210455
+     },
+     {
+      "name": "h.2.resid_mid",
+      "ns": 2625
+     },
+     {
+      "name": "h.2.ln_2",
+      "ns": 150456
+     },
+     {
+      "name": "h.2.mlp.c_fc",
+      "ns": 213954
+     },
+     {
+      "name": "h.2.mlp.act",
+      "ns": 2875
+     },
+     {
+      "name": "h.2.mlp",
+      "ns": 850362
+     },
+     {
+      "name": "h.2",
+      "ns": 61832
+     },
+     {
+      "name": "h.3.ln_1",
+      "ns": 153373
+     },
+     {
+      "name": "h.3.attn.c_attn",
+      "ns": 211997
+     },
+     {
+      "name": "h.3.attn.kv_append",
+      "ns": 2917
+     },
+     {
+      "name": "h.3.attn.scores",
+      "ns": 7250
+     },
+     {
+      "name": "h.3.attn.probs",
+      "ns": 4124
+     },
+     {
+      "name": "h.3.attn.mix",
+      "ns": 5417
+     },
+     {
+      "name": "h.3.attn",
+      "ns": 211247
+     },
+     {
+      "name": "h.3.resid_mid",
+      "ns": 2625
+     },
+     {
+      "name": "h.3.ln_2",
+      "ns": 155289
+     },
+     {
+      "name": "h.3.mlp.c_fc",
+      "ns": 215079
+     },
+     {
+      "name": "h.3.mlp.act",
+      "ns": 3041
+     },
+     {
+      "name": "h.3.mlp",
+      "ns": 830946
+     },
+     {
+      "name": "h.3",
+      "ns": 2542
+     },
+     {
+      "name": "h.4.ln_1",
+      "ns": 150664
+     },
+     {
+      "name": "h.4.attn.c_attn",
+      "ns": 212705
+     },
+     {
+      "name": "h.4.attn.kv_append",
+      "ns": 2791
+     },
+     {
+      "name": "h.4.attn.scores",
+      "ns": 7208
+     },
+     {
+      "name": "h.4.attn.probs",
+      "ns": 4292
+     },
+     {
+      "name": "h.4.attn.mix",
+      "ns": 5417
+     },
+     {
+      "name": "h.4.attn",
+      "ns": 214580
+     },
+     {
+      "name": "h.4.resid_mid",
+      "ns": 2584
+     },
+     {
+      "name": "h.4.ln_2",
+      "ns": 151665
+     },
+     {
+      "name": "h.4.mlp.c_fc",
+      "ns": 247246
+     },
+     {
+      "name": "h.4.mlp.act",
+      "ns": 3208
+     },
+     {
+      "name": "h.4.mlp",
+      "ns": 855403
+     },
+     {
+      "name": "h.4",
+      "ns": 2833
+     },
+     {
+      "name": "h.5.ln_1",
+      "ns": 151540
+     },
+     {
+      "name": "h.5.attn.c_attn",
+      "ns": 224746
+     },
+     {
+      "name": "h.5.attn.kv_append",
+      "ns": 3042
+     },
+     {
+      "name": "h.5.attn.scores",
+      "ns": 7583
+     },
+     {
+      "name": "h.5.attn.probs",
+      "ns": 3958
+     },
+     {
+      "name": "h.5.attn.mix",
+      "ns": 5292
+     },
+     {
+      "name": "h.5.attn",
+      "ns": 212872
+     },
+     {
+      "name": "h.5.resid_mid",
+      "ns": 3042
+     },
+     {
+      "name": "h.5.ln_2",
+      "ns": 151331
+     },
+     {
+      "name": "h.5.mlp.c_fc",
+      "ns": 217081
+     },
+     {
+      "name": "h.5.mlp.act",
+      "ns": 2833
+     },
+     {
+      "name": "h.5.mlp",
+      "ns": 829903
+     },
+     {
+      "name": "h.5",
+      "ns": 2708
+     },
+     {
+      "name": "h.6.ln_1",
+      "ns": 155789
+     },
+     {
+      "name": "h.6.attn.c_attn",
+      "ns": 214205
+     },
+     {
+      "name": "h.6.attn.kv_append",
+      "ns": 2833
+     },
+     {
+      "name": "h.6.attn.scores",
+      "ns": 7332
+     },
+     {
+      "name": "h.6.attn.probs",
+      "ns": 3917
+     },
+     {
+      "name": "h.6.attn.mix",
+      "ns": 5291
+     },
+     {
+      "name": "h.6.attn",
+      "ns": 212038
+     },
+     {
+      "name": "h.6.resid_mid",
+      "ns": 2708
+     },
+     {
+      "name": "h.6.ln_2",
+      "ns": 150539
+     },
+     {
+      "name": "h.6.mlp.c_fc",
+      "ns": 216454
+     },
+     {
+      "name": "h.6.mlp.act",
+      "ns": 3125
+     },
+     {
+      "name": "h.6.mlp",
+      "ns": 829779
+     },
+     {
+      "name": "h.6",
+      "ns": 2625
+     },
+     {
+      "name": "h.7.ln_1",
+      "ns": 150372
+     },
+     {
+      "name": "h.7.attn.c_attn",
+      "ns": 211288
+     },
+     {
+      "name": "h.7.attn.kv_append",
+      "ns": 2625
+     },
+     {
+      "name": "h.7.attn.scores",
+      "ns": 7208
+     },
+     {
+      "name": "h.7.attn.probs",
+      "ns": 4167
+     },
+     {
+      "name": "h.7.attn.mix",
+      "ns": 4959
+     },
+     {
+      "name": "h.7.attn",
+      "ns": 210872
+     },
+     {
+      "name": "h.7.resid_mid",
+      "ns": 2583
+     },
+     {
+      "name": "h.7.ln_2",
+      "ns": 150788
+     },
+     {
+      "name": "h.7.mlp.c_fc",
+      "ns": 215205
+     },
+     {
+      "name": "h.7.mlp.act",
+      "ns": 2750
+     },
+     {
+      "name": "h.7.mlp",
+      "ns": 913361
+     },
+     {
+      "name": "h.7",
+      "ns": 2750
+     },
+     {
+      "name": "h.8.ln_1",
+      "ns": 150830
+     },
+     {
+      "name": "h.8.attn.c_attn",
+      "ns": 216497
+     },
+     {
+      "name": "h.8.attn.kv_append",
+      "ns": 2833
+     },
+     {
+      "name": "h.8.attn.scores",
+      "ns": 7291
+     },
+     {
+      "name": "h.8.attn.probs",
+      "ns": 4042
+     },
+     {
+      "name": "h.8.attn.mix",
+      "ns": 5375
+     },
+     {
+      "name": "h.8.attn",
+      "ns": 209872
+     },
+     {
+      "name": "h.8.resid_mid",
+      "ns": 5584
+     },
+     {
+      "name": "h.8.ln_2",
+      "ns": 153414
+     },
+     {
+      "name": "h.8.mlp.c_fc",
+      "ns": 213122
+     },
+     {
+      "name": "h.8.mlp.act",
+      "ns": 2833
+     },
+     {
+      "name": "h.8.mlp",
+      "ns": 863695
+     },
+     {
+      "name": "h.8",
+      "ns": 2833
+     },
+     {
+      "name": "h.9.ln_1",
+      "ns": 150622
+     },
+     {
+      "name": "h.9.attn.c_attn",
+      "ns": 229956
+     },
+     {
+      "name": "h.9.attn.kv_append",
+      "ns": 3250
+     },
+     {
+      "name": "h.9.attn.scores",
+      "ns": 7875
+     },
+     {
+      "name": "h.9.attn.probs",
+      "ns": 4042
+     },
+     {
+      "name": "h.9.attn.mix",
+      "ns": 5290
+     },
+     {
+      "name": "h.9.attn",
+      "ns": 214747
+     },
+     {
+      "name": "h.9.resid_mid",
+      "ns": 2625
+     },
+     {
+      "name": "h.9.ln_2",
+      "ns": 152540
+     },
+     {
+      "name": "h.9.mlp.c_fc",
+      "ns": 225330
+     },
+     {
+      "name": "h.9.mlp.act",
+      "ns": 3209
+     },
+     {
+      "name": "h.9.mlp",
+      "ns": 840362
+     },
+     {
+      "name": "h.9",
+      "ns": 2625
+     },
+     {
+      "name": "h.10.ln_1",
+      "ns": 150373
+     },
+     {
+      "name": "h.10.attn.c_attn",
+      "ns": 216705
+     },
+     {
+      "name": "h.10.attn.kv_append",
+      "ns": 2875
+     },
+     {
+      "name": "h.10.attn.scores",
+      "ns": 7375
+     },
+     {
+      "name": "h.10.attn.probs",
+      "ns": 3917
+     },
+     {
+      "name": "h.10.attn.mix",
+      "ns": 5042
+     },
+     {
+      "name": "h.10.attn",
+      "ns": 210746
+     },
+     {
+      "name": "h.10.resid_mid",
+      "ns": 2542
+     },
+     {
+      "name": "h.10.ln_2",
+      "ns": 150915
+     },
+     {
+      "name": "h.10.mlp.c_fc",
+      "ns": 214831
+     },
+     {
+      "name": "h.10.mlp.act",
+      "ns": 3083
+     },
+     {
+      "name": "h.10.mlp",
+      "ns": 831404
+     },
+     {
+      "name": "h.10",
+      "ns": 2625
+     },
+     {
+      "name": "h.11.ln_1",
+      "ns": 150248
+     },
+     {
+      "name": "h.11.attn.c_attn",
+      "ns": 212746
+     },
+     {
+      "name": "h.11.attn.kv_append",
+      "ns": 3125
+     },
+     {
+      "name": "h.11.attn.scores",
+      "ns": 7833
+     },
+     {
+      "name": "h.11.attn.probs",
+      "ns": 4167
+     },
+     {
+      "name": "h.11.attn.mix",
+      "ns": 5167
+     },
+     {
+      "name": "h.11.attn",
+      "ns": 210539
+     },
+     {
+      "name": "h.11.resid_mid",
+      "ns": 2708
+     },
+     {
+      "name": "h.11.ln_2",
+      "ns": 150663
+     },
+     {
+      "name": "h.11.mlp.c_fc",
+      "ns": 215997
+     },
+     {
+      "name": "h.11.mlp.act",
+      "ns": 3167
+     },
+     {
+      "name": "h.11.mlp",
+      "ns": 829445
+     },
+     {
+      "name": "h.11",
+      "ns": 2583
+     },
+     {
+      "name": "ln_f",
+      "ns": 153748
+     },
+     {
+      "name": "logits",
+      "ns": 816904
+     }
+    ],
+    [
+     {
+      "name": "emb",
+      "ns": 192997
+     },
+     {
+      "name": "h.0.ln_1",
+      "ns": 175539
+     },
+     {
+      "name": "h.0.attn.c_attn",
+      "ns": 426953
+     },
+     {
+      "name": "h.0.attn.kv_append",
+      "ns": 4415
+     },
+     {
+      "name": "h.0.attn.scores",
+      "ns": 8416
+     },
+     {
+      "name": "h.0.attn.probs",
+      "ns": 10084
+     },
+     {
+      "name": "h.0.attn.mix",
+      "ns": 12500
+     },
+     {
+      "name": "h.0.attn",
+      "ns": 214372
+     },
+     {
+      "name": "h.0.resid_mid",
+      "ns": 3209
+     },
+     {
+      "name": "h.0.ln_2",
+      "ns": 165872
+     },
+     {
+      "name": "h.0.mlp.c_fc",
+      "ns": 515825
+     },
+     {
+      "name": "h.0.mlp.act",
+      "ns": 7292
+     },
+     {
+      "name": "h.0.mlp",
+      "ns": 858779
+     },
+     {
+      "name": "h.0",
+      "ns": 4959
+     },
+     {
+      "name": "h.1.ln_1",
+      "ns": 172164
+     },
+     {
+      "name": "h.1.attn.c_attn",
+      "ns": 435202
+     },
+     {
+      "name": "h.1.attn.kv_append",
+      "ns": 4333
+     },
+     {
+      "name": "h.1.attn.scores",
+      "ns": 8916
+     },
+     {
+      "name": "h.1.attn.probs",
+      "ns": 9958
+     },
+     {
+      "name": "h.1.attn.mix",
+      "ns": 13416
+     },
+     {
+      "name": "h.1.attn",
+      "ns": 219289
+     },
+     {
+      "name": "h.1.resid_mid",
+      "ns": 3000
+     },
+     {
+      "name": "h.1.ln_2",
+      "ns": 166414
+     },
+     {
+      "name": "h.1.mlp.c_fc",
+      "ns": 518075
+     },
+     {
+      "name": "h.1.mlp.act",
+      "ns": 4917
+     },
+     {
+      "name": "h.1.mlp",
+      "ns": 842862
+     },
+     {
+      "name": "h.1",
+      "ns": 3083
+     },
+     {
+      "name": "h.2.ln_1",
+      "ns": 174413
+     },
+     {
+      "name": "h.2.attn.c_attn",
+      "ns": 418619
+     },
+     {
+      "name": "h.2.attn.kv_append",
+      "ns": 3958
+     },
+     {
+      "name": "h.2.attn.scores",
+      "ns": 8042
+     },
+     {
+      "name": "h.2.attn.probs",
+      "ns": 9334
+     },
+     {
+      "name": "h.2.attn.mix",
+      "ns": 12334
+     },
+     {
+      "name": "h.2.attn",
+      "ns": 211830
+     },
+     {
+      "name": "h.2.resid_mid",
+      "ns": 3000
+     },
+     {
+      "name": "h.2.ln_2",
+      "ns": 165498
+     },
+     {
+      "name": "h.2.mlp.c_fc",
+      "ns": 514908
+     },
+     {
+      "name": "h.2.mlp.act",
+      "ns": 3792
+     },
+     {
+      "name": "h.2.mlp",
+      "ns": 837278
+     },
+     {
+      "name": "h.2",
+      "ns": 2875
+     },
+     {
+      "name": "h.3.ln_1",
+      "ns": 162998
+     },
+     {
+      "name": "h.3.attn.c_attn",
+      "ns": 419618
+     },
+     {
+      "name": "h.3.attn.kv_append",
+      "ns": 4000
+     },
+     {
+      "name": "h.3.attn.scores",
+      "ns": 8334
+     },
+     {
+      "name": "h.3.attn.probs",
+      "ns": 9333
+     },
+     {
+      "name": "h.3.attn.mix",
+      "ns": 12083
+     },
+     {
+      "name": "h.3.attn",
+      "ns": 212329
+     },
+     {
+      "name": "h.3.resid_mid",
+      "ns": 3250
+     },
+     {
+      "name": "h.3.ln_2",
+      "ns": 170414
+     },
+     {
+      "name": "h.3.mlp.c_fc",
+      "ns": 607074
+     },
+     {
+      "name": "h.3.mlp.act",
+      "ns": 4291
+     },
+     {
+      "name": "h.3.mlp",
+      "ns": 839363
+     },
+     {
+      "name": "h.3",
+      "ns": 3042
+     },
+     {
+      "name": "h.4.ln_1",
+      "ns": 166123
+     },
+     {
+      "name": "h.4.attn.c_attn",
+      "ns": 423951
+     },
+     {
+      "name": "h.4.attn.kv_append",
+      "ns": 4084
+     },
+     {
+      "name": "h.4.attn.scores",
+      "ns": 8125
+     },
+     {
+      "name": "h.4.attn.probs",
+      "ns": 10209
+     },
+     {
+      "name": "h.4.attn.mix",
+      "ns": 12708
+     },
+     {
+      "name": "h.4.attn",
+      "ns": 215497
+     },
+     {
+      "name": "h.4.resid_mid",
+      "ns": 2916
+     },
+     {
+      "name": "h.4.ln_2",
+      "ns": 182789
+     },
+     {
+      "name": "h.4.mlp.c_fc",
+      "ns": 527367
+     },
+     {
+      "name": "h.4.mlp.act",
+      "ns": 5083
+     },
+     {
+      "name": "h.4.mlp",
+      "ns": 851737
+     },
+     {
+      "name": "h.4",
+      "ns": 3584
+     },
+     {
+      "name": "h.5.ln_1",
+      "ns": 164330
+     },
+     {
+      "name": "h.5.attn.c_attn",
+      "ns": 421285
+     },
+     {
+      "name": "h.5.attn.kv_append",
+      "ns": 4250
+     },
+     {
+      "name": "h.5.attn.scores",
+      "ns": 8290
+     },
+     {
+      "name": "h.5.attn.probs",
+      "ns": 9834
+     },
+     {
+      "name": "h.5.attn.mix",
+      "ns": 12291
+     },
+     {
+      "name": "h.5.attn",
+      "ns": 212164
+     },
+     {
+      "name": "h.5.resid_mid",
+      "ns": 3083
+     },
+     {
+      "name": "h.5.ln_2",
+      "ns": 169372
+     },
+     {
+      "name": "h.5.mlp.c_fc",
+      "ns": 512367
+     },
+     {
+      "name": "h.5.mlp.act",
+      "ns": 3958
+     },
+     {
+      "name": "h.5.mlp",
+      "ns": 838862
+     },
+     {
+      "name": "h.5",
+      "ns": 3041
+     },
+     {
+      "name": "h.6.ln_1",
+      "ns": 168580
+     },
+     {
+      "name": "h.6.attn.c_attn",
+      "ns": 422244
+     },
+     {
+      "name": "h.6.attn.kv_append",
+      "ns": 4124
+     },
+     {
+      "name": "h.6.attn.scores",
+      "ns": 8042
+     },
+     {
+      "name": "h.6.attn.probs",
+      "ns": 9375
+     },
+     {
+      "name": "h.6.attn.mix",
+      "ns": 11958
+     },
+     {
+      "name": "h.6.attn",
+      "ns": 212955
+     },
+     {
+      "name": "h.6.resid_mid",
+      "ns": 3125
+     },
+     {
+      "name": "h.6.ln_2",
+      "ns": 166122
+     },
+     {
+      "name": "h.6.mlp.c_fc",
+      "ns": 599116
+     },
+     {
+      "name": "h.6.mlp.act",
+      "ns": 14750
+     },
+     {
+      "name": "h.6.mlp",
+      "ns": 839320
+     },
+     {
+      "name": "h.6",
+      "ns": 6042
+     },
+     {
+      "name": "h.7.ln_1",
+      "ns": 167830
+     },
+     {
+      "name": "h.7.attn.c_attn",
+      "ns": 421077
+     },
+     {
+      "name": "h.7.attn.kv_append",
+      "ns": 3917
+     },
+     {
+      "name": "h.7.attn.scores",
+      "ns": 8834
+     },
+     {
+      "name": "h.7.attn.probs",
+      "ns": 9417
+     },
+     {
+      "name": "h.7.attn.mix",
+      "ns": 12290
+     },
+     {
+      "name": "h.7.attn",
+      "ns": 212331
+     },
+     {
+      "name": "h.7.resid_mid",
+      "ns": 3000
+     },
+     {
+      "name": "h.7.ln_2",
+      "ns": 165997
+     },
+     {
+      "name": "h.7.mlp.c_fc",
+      "ns": 665698
+     },
+     {
+      "name": "h.7.mlp.act",
+      "ns": 4833
+     },
+     {
+      "name": "h.7.mlp",
+      "ns": 861362
+     },
+     {
+      "name": "h.7",
+      "ns": 3458
+     },
+     {
+      "name": "h.8.ln_1",
+      "ns": 164831
+     },
+     {
+      "name": "h.8.attn.c_attn",
+      "ns": 429618
+     },
+     {
+      "name": "h.8.attn.kv_append",
+      "ns": 4125
+     },
+     {
+      "name": "h.8.attn.scores",
+      "ns": 8375
+     },
+     {
+      "name": "h.8.attn.probs",
+      "ns": 9500
+     },
+     {
+      "name": "h.8.attn.mix",
+      "ns": 12333
+     },
+     {
+      "name": "h.8.attn",
+      "ns": 213372
+     },
+     {
+      "name": "h.8.resid_mid",
+      "ns": 2917
+     },
+     {
+      "name": "h.8.ln_2",
+      "ns": 167248
+     },
+     {
+      "name": "h.8.mlp.c_fc",
+      "ns": 513784
+     },
+     {
+      "name": "h.8.mlp.act",
+      "ns": 4583
+     },
+     {
+      "name": "h.8.mlp",
+      "ns": 838778
+     },
+     {
+      "name": "h.8",
+      "ns": 3208
+     },
+     {
+      "name": "h.9.ln_1",
+      "ns": 163539
+     },
+     {
+      "name": "h.9.attn.c_attn",
+      "ns": 422035
+     },
+     {
+      "name": "h.9.attn.kv_append",
+      "ns": 3875
+     },
+     {
+      "name": "h.9.attn.scores",
+      "ns": 8625
+     },
+     {
+      "name": "h.9.attn.probs",
+      "ns": 9416
+     },
+     {
+      "name": "h.9.attn.mix",
+      "ns": 12375
+     },
+     {
+      "name": "h.9.attn",
+      "ns": 212956
+     },
+     {
+      "name": "h.9.resid_mid",
+      "ns": 5833
+     },
+     {
+      "name": "h.9.ln_2",
+      "ns": 165164
+     },
+     {
+      "name": "h.9.mlp.c_fc",
+      "ns": 515952
+     },
+     {
+      "name": "h.9.mlp.act",
+      "ns": 3874
+     },
+     {
+      "name": "h.9.mlp",
+      "ns": 836738
+     },
+     {
+      "name": "h.9",
+      "ns": 3000
+     },
+     {
+      "name": "h.10.ln_1",
+      "ns": 163538
+     },
+     {
+      "name": "h.10.attn.c_attn",
+      "ns": 563951
+     },
+     {
+      "name": "h.10.attn.kv_append",
+      "ns": 4082
+     },
+     {
+      "name": "h.10.attn.scores",
+      "ns": 8250
+     },
+     {
+      "name": "h.10.attn.probs",
+      "ns": 9583
+     },
+     {
+      "name": "h.10.attn.mix",
+      "ns": 12125
+     },
+     {
+      "name": "h.10.attn",
+      "ns": 212705
+     },
+     {
+      "name": "h.10.resid_mid",
+      "ns": 3000
+     },
+     {
+      "name": "h.10.ln_2",
+      "ns": 165247
+     },
+     {
+      "name": "h.10.mlp.c_fc",
+      "ns": 514200
+     },
+     {
+      "name": "h.10.mlp.act",
+      "ns": 3917
+     },
+     {
+      "name": "h.10.mlp",
+      "ns": 840654
+     },
+     {
+      "name": "h.10",
+      "ns": 3292
+     },
+     {
+      "name": "h.11.ln_1",
+      "ns": 162873
+     },
+     {
+      "name": "h.11.attn.c_attn",
+      "ns": 424702
+     },
+     {
+      "name": "h.11.attn.kv_append",
+      "ns": 4125
+     },
+     {
+      "name": "h.11.attn.scores",
+      "ns": 8292
+     },
+     {
+      "name": "h.11.attn.probs",
+      "ns": 9583
+     },
+     {
+      "name": "h.11.attn.mix",
+      "ns": 12292
+     },
+     {
+      "name": "h.11.attn",
+      "ns": 236413
+     },
+     {
+      "name": "h.11.resid_mid",
+      "ns": 3667
+     },
+     {
+      "name": "h.11.ln_2",
+      "ns": 166414
+     },
+     {
+      "name": "h.11.mlp.c_fc",
+      "ns": 528576
+     },
+     {
+      "name": "h.11.mlp.act",
+      "ns": 5040
+     },
+     {
+      "name": "h.11.mlp",
+      "ns": 847780
+     },
+     {
+      "name": "h.11",
+      "ns": 3041
+     },
+     {
+      "name": "ln_f",
+      "ns": 163623
+     },
+     {
+      "name": "logits",
+      "ns": 816112
+     }
+    ],
+    [
+     {
+      "name": "emb",
+      "ns": 6375
+     },
+     {
+      "name": "h.0.ln_1",
+      "ns": 185664
+     },
+     {
+      "name": "h.0.attn.c_attn",
+      "ns": 1275397
+     },
+     {
+      "name": "h.0.attn.kv_append",
+      "ns": 9124
+     },
+     {
+      "name": "h.0.attn.scores",
+      "ns": 48125
+     },
+     {
+      "name": "h.0.attn.probs",
+      "ns": 33457
+     },
+     {
+      "name": "h.0.attn.mix",
+      "ns": 82666
+     },
+     {
+      "name": "h.0.attn",
+      "ns": 477868
+     },
+     {
+      "name": "h.0.resid_mid",
+      "ns": 5416
+     },
+     {
+      "name": "h.0.ln_2",
+      "ns": 178247
+     },
+     {
+      "name": "h.0.mlp.c_fc",
+      "ns": 1676641
+     },
+     {
+      "name": "h.0.mlp.act",
+      "ns": 10542
+     },
+     {
+      "name": "h.0.mlp",
+      "ns": 2402838
+     },
+     {
+      "name": "h.0",
+      "ns": 6416
+     },
+     {
+      "name": "h.1.ln_1",
+      "ns": 175997
+     },
+     {
+      "name": "h.1.attn.c_attn",
+      "ns": 1370521
+     },
+     {
+      "name": "h.1.attn.kv_append",
+      "ns": 9208
+     },
+     {
+      "name": "h.1.attn.scores",
+      "ns": 47666
+     },
+     {
+      "name": "h.1.attn.probs",
+      "ns": 33583
+     },
+     {
+      "name": "h.1.attn.mix",
+      "ns": 82833
+     },
+     {
+      "name": "h.1.attn",
+      "ns": 495492
+     },
+     {
+      "name": "h.1.resid_mid",
+      "ns": 7833
+     },
+     {
+      "name": "h.1.ln_2",
+      "ns": 178039
+     },
+     {
+      "name": "h.1.mlp.c_fc",
+      "ns": 1693309
+     },
+     {
+      "name": "h.1.mlp.act",
+      "ns": 10749
+     },
+     {
+      "name": "h.1.mlp",
+      "ns": 1938846
+     },
+     {
+      "name": "h.1",
+      "ns": 6083
+     },
+     {
+      "name": "h.2.ln_1",
+      "ns": 174247
+     },
+     {
+      "name": "h.2.attn.c_attn",
+      "ns": 1434811
+     },
+     {
+      "name": "h.2.attn.kv_append",
+      "ns": 8792
+     },
+     {
+      "name": "h.2.attn.scores",
+      "ns": 48790
+     },
+     {
+      "name": "h.2.attn.probs",
+      "ns": 32667
+     },
+     {
+      "name": "h.2.attn.mix",
+      "ns": 80623
+     },
+     {
+      "name": "h.2.attn",
+      "ns": 484326
+     },
+     {
+      "name": "h.2.resid_mid",
+      "ns": 6458
+     },
+     {
+      "name": "h.2.ln_2",
+      "ns": 178080
+     },
+     {
+      "name": "h.2.mlp.c_fc",
+      "ns": 1767139
+     },
+     {
+      "name": "h.2.mlp.act",
+      "ns": 11500
+     },
+     {
+      "name": "h.2.mlp",
+      "ns": 1954304
+     },
+     {
+      "name": "h.2",
+      "ns": 7083
+     },
+     {
+      "name": "h.3.ln_1",
+      "ns": 175330
+     },
+     {
+      "name": "h.3.attn.c_attn",
+      "ns": 1278565
+     },
+     {
+      "name": "h.3.attn.kv_append",
+      "ns": 8916
+     },
+     {
+      "name": "h.3.attn.scores",
+      "ns": 47499
+     },
+     {
+      "name": "h.3.attn.probs",
+      "ns": 32958
+     },
+     {
+      "name": "h.3.attn.mix",
+      "ns": 83289
+     },
+     {
+      "name": "h.3.attn",
+      "ns": 492993
+     },
+     {
+      "name": "h.3.resid_mid",
+      "ns": 5833
+     },
+     {
+      "name": "h.3.ln_2",
+      "ns": 176205
+     },
+     {
+      "name": "h.3.mlp.c_fc",
+      "ns": 1843764
+     },
+     {
+      "name": "h.3.mlp.act",
+      "ns": 9292
+     },
+     {
+      "name": "h.3.mlp",
+      "ns": 2102676
+     },
+     {
+      "name": "h.3",
+      "ns": 6958
+     },
+     {
+      "name": "h.4.ln_1",
+      "ns": 174664
+     },
+     {
+      "name": "h.4.attn.c_attn",
+      "ns": 1286938
+     },
+     {
+      "name": "h.4.attn.kv_append",
+      "ns": 9083
+     },
+     {
+      "name": "h.4.attn.scores",
+      "ns": 46832
+     },
+     {
+      "name": "h.4.attn.probs",
+      "ns": 33458
+     },
+     {
+      "name": "h.4.attn.mix",
+      "ns": 83499
+     },
+     {
+      "name": "h.4.attn",
+      "ns": 482659
+     },
+     {
+      "name": "h.4.resid_mid",
+      "ns": 5459
+     },
+     {
+      "name": "h.4.ln_2",
+      "ns": 176289
+     },
+     {
+      "name": "h.4.mlp.c_fc",
+      "ns": 1708224
+     },
+     {
+      "name": "h.4.mlp.act",
+      "ns": 10917
+     },
+     {
+      "name": "h.4.mlp",
+      "ns": 2221216
+     },
+     {
+      "name": "h.4",
+      "ns": 6542
+     },
+     {
+      "name": "h.5.ln_1",
+      "ns": 178247
+     },
+     {
+      "name": "h.5.attn.c_attn",
+      "ns": 1276439
+     },
+     {
+      "name": "h.5.attn.kv_append",
+      "ns": 9542
+     },
+     {
+      "name": "h.5.attn.scores",
+      "ns": 47291
+     },
+     {
+      "name": "h.5.attn.probs",
+      "ns": 33875
+     },
+     {
+      "name": "h.5.attn.mix",
+      "ns": 135331
+     },
+     {
+      "name": "h.5.attn",
+      "ns": 508076
+     },
+     {
+      "name": "h.5.resid_mid",
+      "ns": 7792
+     },
+     {
+      "name": "h.5.ln_2",
+      "ns": 177789
+     },
+     {
+      "name": "h.5.mlp.c_fc",
+      "ns": 1681724
+     },
+     {
+      "name": "h.5.mlp.act",
+      "ns": 11250
+     },
+     {
+      "name": "h.5.mlp",
+      "ns": 1960928
+     },
+     {
+      "name": "h.5",
+      "ns": 5791
+     },
+     {
+      "name": "h.6.ln_1",
+      "ns": 177789
+     },
+     {
+      "name": "h.6.attn.c_attn",
+      "ns": 1462811
+     },
+     {
+      "name": "h.6.attn.kv_append",
+      "ns": 9125
+     },
+     {
+      "name": "h.6.attn.scores",
+      "ns": 47624
+     },
+     {
+      "name": "h.6.attn.probs",
+      "ns": 32624
+     },
+     {
+      "name": "h.6.attn.mix",
+      "ns": 81582
+     },
+     {
+      "name": "h.6.attn",
+      "ns": 487659
+     },
+     {
+      "name": "h.6.resid_mid",
+      "ns": 6166
+     },
+     {
+      "name": "h.6.ln_2",
+      "ns": 180665
+     },
+     {
+      "name": "h.6.mlp.c_fc",
+      "ns": 1778973
+     },
+     {
+      "name": "h.6.mlp.act",
+      "ns": 11499
+     },
+     {
+      "name": "h.6.mlp",
+      "ns": 1978595
+     },
+     {
+      "name": "h.6",
+      "ns": 6667
+     },
+     {
+      "name": "h.7.ln_1",
+      "ns": 177622
+     },
+     {
+      "name": "h.7.attn.c_attn",
+      "ns": 1300065
+     },
+     {
+      "name": "h.7.attn.kv_append",
+      "ns": 8916
+     },
+     {
+      "name": "h.7.attn.scores",
+      "ns": 47791
+     },
+     {
+      "name": "h.7.attn.probs",
+      "ns": 32249
+     },
+     {
+      "name": "h.7.attn.mix",
+      "ns": 84124
+     },
+     {
+      "name": "h.7.attn",
+      "ns": 482451
+     },
+     {
+      "name": "h.7.resid_mid",
+      "ns": 5457
+     },
+     {
+      "name": "h.7.ln_2",
+      "ns": 176498
+     },
+     {
+      "name": "h.7.mlp.c_fc",
+      "ns": 1827014
+     },
+     {
+      "name": "h.7.mlp.act",
+      "ns": 9167
+     },
+     {
+      "name": "h.7.mlp",
+      "ns": 2162425
+     },
+     {
+      "name": "h.7",
+      "ns": 6958
+     },
+     {
+      "name": "h.8.ln_1",
+      "ns": 174372
+     },
+     {
+      "name": "h.8.attn.c_attn",
+      "ns": 1290522
+     },
+     {
+      "name": "h.8.attn.kv_append",
+      "ns": 9084
+     },
+     {
+      "name": "h.8.attn.scores",
+      "ns": 47416
+     },
+     {
+      "name": "h.8.attn.probs",
+      "ns": 33375
+     },
+     {
+      "name": "h.8.attn.mix",
+      "ns": 81791
+     },
+     {
+      "name": "h.8.attn",
+      "ns": 480826
+     },
+     {
+      "name": "h.8.resid_mid",
+      "ns": 5542
+     },
+     {
+      "name": "h.8.ln_2",
+      "ns": 177789
+     },
+     {
+      "name": "h.8.mlp.c_fc",
+      "ns": 1680892
+     },
+     {
+      "name": "h.8.mlp.act",
+      "ns": 10583
+     },
+     {
+      "name": "h.8.mlp",
+      "ns": 2177716
+     },
+     {
+      "name": "h.8",
+      "ns": 5792
+     },
+     {
+      "name": "h.9.ln_1",
+      "ns": 175331
+     },
+     {
+      "name": "h.9.attn.c_attn",
+      "ns": 1334897
+     },
+     {
+      "name": "h.9.attn.kv_append",
+      "ns": 9083
+     },
+     {
+      "name": "h.9.attn.scores",
+      "ns": 47916
+     },
+     {
+      "name": "h.9.attn.probs",
+      "ns": 33583
+     },
+     {
+      "name": "h.9.attn.mix",
+      "ns": 84831
+     },
+     {
+      "name": "h.9.attn",
+      "ns": 481868
+     },
+     {
+      "name": "h.9.resid_mid",
+      "ns": 7500
+     },
+     {
+      "name": "h.9.ln_2",
+      "ns": 176205
+     },
+     {
+      "name": "h.9.mlp.c_fc",
+      "ns": 1678684
+     },
+     {
+      "name": "h.9.mlp.act",
+      "ns": 11374
+     },
+     {
+      "name": "h.9.mlp",
+      "ns": 1962637
+     },
+     {
+      "name": "h.9",
+      "ns": 5583
+     },
+     {
+      "name": "h.10.ln_1",
+      "ns": 174248
+     },
+     {
+      "name": "h.10.attn.c_attn",
+      "ns": 1291771
+     },
+     {
+      "name": "h.10.attn.kv_append",
+      "ns": 11917
+     },
+     {
+      "name": "h.10.attn.scores",
+      "ns": 207914
+     },
+     {
+      "name": "h.10.attn.probs",
+      "ns": 32916
+     },
+     {
+      "name": "h.10.attn.mix",
+      "ns": 79290
+     },
+     {
+      "name": "h.10.attn",
+      "ns": 477451
+     },
+     {
+      "name": "h.10.resid_mid",
+      "ns": 7041
+     },
+     {
+      "name": "h.10.ln_2",
+      "ns": 176207
+     },
+     {
+      "name": "h.10.mlp.c_fc",
+      "ns": 1783015
+     },
+     {
+      "name": "h.10.mlp.act",
+      "ns": 11457
+     },
+     {
+      "name": "h.10.mlp",
+      "ns": 1945346
+     },
+     {
+      "name": "h.10",
+      "ns": 6875
+     },
+     {
+      "name": "h.11.ln_1",
+      "ns": 174830
+     },
+     {
+      "name": "h.11.attn.c_attn",
+      "ns": 1283855
+     },
+     {
+      "name": "h.11.attn.kv_append",
+      "ns": 8875
+     },
+     {
+      "name": "h.11.attn.scores",
+      "ns": 47207
+     },
+     {
+      "name": "h.11.attn.probs",
+      "ns": 32875
+     },
+     {
+      "name": "h.11.attn.mix",
+      "ns": 85374
+     },
+     {
+      "name": "h.11.attn",
+      "ns": 481117
+     },
+     {
+      "name": "h.11.resid_mid",
+      "ns": 5417
+     },
+     {
+      "name": "h.11.ln_2",
+      "ns": 177288
+     },
+     {
+      "name": "h.11.mlp.c_fc",
+      "ns": 1879513
+     },
+     {
+      "name": "h.11.mlp.act",
+      "ns": 8499
+     },
+     {
+      "name": "h.11.mlp",
+      "ns": 2162384
+     },
+     {
+      "name": "h.11",
+      "ns": 6291
+     },
+     {
+      "name": "ln_f",
+      "ns": 174998
+     },
+     {
+      "name": "logits",
+      "ns": 833320
+     }
+    ],
+    [
+     {
+      "name": "emb",
+      "ns": 9459
+     },
+     {
+      "name": "h.0.ln_1",
+      "ns": 183539
+     },
+     {
+      "name": "h.0.attn.c_attn",
+      "ns": 2657627
+     },
+     {
+      "name": "h.0.attn.kv_append",
+      "ns": 15249
+     },
+     {
+      "name": "h.0.attn.scores",
+      "ns": 161373
+     },
+     {
+      "name": "h.0.attn.probs",
+      "ns": 74541
+     },
+     {
+      "name": "h.0.attn.mix",
+      "ns": 289036
+     },
+     {
+      "name": "h.0.attn",
+      "ns": 890820
+     },
+     {
+      "name": "h.0.resid_mid",
+      "ns": 12083
+     },
+     {
+      "name": "h.0.ln_2",
+      "ns": 176372
+     },
+     {
+      "name": "h.0.mlp.c_fc",
+      "ns": 3461239
+     },
+     {
+      "name": "h.0.mlp.act",
+      "ns": 14959
+     },
+     {
+      "name": "h.0.mlp",
+      "ns": 3605362
+     },
+     {
+      "name": "h.0",
+      "ns": 9666
+     },
+     {
+      "name": "h.1.ln_1",
+      "ns": 173997
+     },
+     {
+      "name": "h.1.attn.c_attn",
+      "ns": 2722124
+     },
+     {
+      "name": "h.1.attn.kv_append",
+      "ns": 15292
+     },
+     {
+      "name": "h.1.attn.scores",
+      "ns": 160290
+     },
+     {
+      "name": "h.1.attn.probs",
+      "ns": 72831
+     },
+     {
+      "name": "h.1.attn.mix",
+      "ns": 287204
+     },
+     {
+      "name": "h.1.attn",
+      "ns": 893402
+     },
+     {
+      "name": "h.1.resid_mid",
+      "ns": 12041
+     },
+     {
+      "name": "h.1.ln_2",
+      "ns": 179206
+     },
+     {
+      "name": "h.1.mlp.c_fc",
+      "ns": 3459322
+     },
+     {
+      "name": "h.1.mlp.act",
+      "ns": 13291
+     },
+     {
+      "name": "h.1.mlp",
+      "ns": 3765152
+     },
+     {
+      "name": "h.1",
+      "ns": 11124
+     },
+     {
+      "name": "h.2.ln_1",
+      "ns": 173332
+     },
+     {
+      "name": "h.2.attn.c_attn",
+      "ns": 2478087
+     },
+     {
+      "name": "h.2.attn.kv_append",
+      "ns": 15167
+     },
+     {
+      "name": "h.2.attn.scores",
+      "ns": 159539
+     },
+     {
+      "name": "h.2.attn.probs",
+      "ns": 71624
+     },
+     {
+      "name": "h.2.attn.mix",
+      "ns": 284204
+     },
+     {
+      "name": "h.2.attn",
+      "ns": 1130192
+     },
+     {
+      "name": "h.2.resid_mid",
+      "ns": 9500
+     },
+     {
+      "name": "h.2.ln_2",
+      "ns": 176705
+     },
+     {
+      "name": "h.2.mlp.c_fc",
+      "ns": 3624195
+     },
+     {
+      "name": "h.2.mlp.act",
+      "ns": 15458
+     },
+     {
+      "name": "h.2.mlp",
+      "ns": 3445239
+     },
+     {
+      "name": "h.2",
+      "ns": 10708
+     },
+     {
+      "name": "h.3.ln_1",
+      "ns": 174290
+     },
+     {
+      "name": "h.3.attn.c_attn",
+      "ns": 2864164
+     },
+     {
+      "name": "h.3.attn.kv_append",
+      "ns": 15417
+     },
+     {
+      "name": "h.3.attn.scores",
+      "ns": 160122
+     },
+     {
+      "name": "h.3.attn.probs",
+      "ns": 78999
+     },
+     {
+      "name": "h.3.attn.mix",
+      "ns": 290829
+     },
+     {
+      "name": "h.3.attn",
+      "ns": 896611
+     },
+     {
+      "name": "h.3.resid_mid",
+      "ns": 12750
+     },
+     {
+      "name": "h.3.ln_2",
+      "ns": 174455
+     },
+     {
+      "name": "h.3.mlp.c_fc",
+      "ns": 3287033
+     },
+     {
+      "name": "h.3.mlp.act",
+      "ns": 14417
+     },
+     {
+      "name": "h.3.mlp",
+      "ns": 3907231
+     },
+     {
+      "name": "h.3",
+      "ns": 12000
+     },
+     {
+      "name": "h.4.ln_1",
+      "ns": 175872
+     },
+     {
+      "name": "h.4.attn.c_attn",
+      "ns": 2492795
+     },
+     {
+      "name": "h.4.attn.kv_append",
+      "ns": 15458
+     },
+     {
+      "name": "h.4.attn.scores",
+      "ns": 160788
+     },
+     {
+      "name": "h.4.attn.probs",
+      "ns": 73041
+     },
+     {
+      "name": "h.4.attn.mix",
+      "ns": 283288
+     },
+     {
+      "name": "h.4.attn",
+      "ns": 882111
+     },
+     {
+      "name": "h.4.resid_mid",
+      "ns": 10292
+     },
+     {
+      "name": "h.4.ln_2",
+      "ns": 176582
+     },
+     {
+      "name": "h.4.mlp.c_fc",
+      "ns": 3669069
+     },
+     {
+      "name": "h.4.mlp.act",
+      "ns": 22749
+     },
+     {
+      "name": "h.4.mlp",
+      "ns": 3522531
+     },
+     {
+      "name": "h.4",
+      "ns": 11166
+     },
+     {
+      "name": "h.5.ln_1",
+      "ns": 174206
+     },
+     {
+      "name": "h.5.attn.c_attn",
+      "ns": 2647126
+     },
+     {
+      "name": "h.5.attn.kv_append",
+      "ns": 14625
+     },
+     {
+      "name": "h.5.attn.scores",
+      "ns": 159539
+     },
+     {
+      "name": "h.5.attn.probs",
+      "ns": 71874
+     },
+     {
+      "name": "h.5.attn.mix",
+      "ns": 283578
+     },
+     {
+      "name": "h.5.attn",
+      "ns": 1023860
+     },
+     {
+      "name": "h.5.resid_mid",
+      "ns": 11624
+     },
+     {
+      "name": "h.5.ln_2",
+      "ns": 177207
+     },
+     {
+      "name": "h.5.mlp.c_fc",
+      "ns": 3291033
+     },
+     {
+      "name": "h.5.mlp.act",
+      "ns": 14750
+     },
+     {
+      "name": "h.5.mlp",
+      "ns": 3668194
+     },
+     {
+      "name": "h.5",
+      "ns": 9333
+     },
+     {
+      "name": "h.6.ln_1",
+      "ns": 177789
+     },
+     {
+      "name": "h.6.attn.c_attn",
+      "ns": 2655876
+     },
+     {
+      "name": "h.6.attn.kv_append",
+      "ns": 15375
+     },
+     {
+      "name": "h.6.attn.scores",
+      "ns": 160540
+     },
+     {
+      "name": "h.6.attn.probs",
+      "ns": 74040
+     },
+     {
+      "name": "h.6.attn.mix",
+      "ns": 287453
+     },
+     {
+      "name": "h.6.attn",
+      "ns": 896944
+     },
+     {
+      "name": "h.6.resid_mid",
+      "ns": 12917
+     },
+     {
+      "name": "h.6.ln_2",
+      "ns": 177248
+     },
+     {
+      "name": "h.6.mlp.c_fc",
+      "ns": 3441030
+     },
+     {
+      "name": "h.6.mlp.act",
+      "ns": 14667
+     },
+     {
+      "name": "h.6.mlp",
+      "ns": 3629152
+     },
+     {
+      "name": "h.6",
+      "ns": 12792
+     },
+     {
+      "name": "h.7.ln_1",
+      "ns": 173706
+     },
+     {
+      "name": "h.7.attn.c_attn",
+      "ns": 2493004
+     },
+     {
+      "name": "h.7.attn.kv_append",
+      "ns": 15082
+     },
+     {
+      "name": "h.7.attn.scores",
+      "ns": 160706
+     },
+     {
+      "name": "h.7.attn.probs",
+      "ns": 72082
+     },
+     {
+      "name": "h.7.attn.mix",
+      "ns": 290120
+     },
+     {
+      "name": "h.7.attn",
+      "ns": 1109108
+     },
+     {
+      "name": "h.7.resid_mid",
+      "ns": 10584
+     },
+     {
+      "name": "h.7.ln_2",
+      "ns": 178247
+     },
+     {
+      "name": "h.7.mlp.c_fc",
+      "ns": 3456281
+     },
+     {
+      "name": "h.7.mlp.act",
+      "ns": 16374
+     },
+     {
+      "name": "h.7.mlp",
+      "ns": 3518447
+     },
+     {
+      "name": "h.7",
+      "ns": 10333
+     },
+     {
+      "name": "h.8.ln_1",
+      "ns": 173789
+     },
+     {
+      "name": "h.8.attn.c_attn",
+      "ns": 2799249
+     },
+     {
+      "name": "h.8.attn.kv_append",
+      "ns": 15958
+     },
+     {
+      "name": "h.8.attn.scores",
+      "ns": 162581
+     },
+     {
+      "name": "h.8.attn.probs",
+      "ns": 77373
+     },
+     {
+      "name": "h.8.attn.mix",
+      "ns": 286705
+     },
+     {
+      "name": "h.8.attn",
+      "ns": 876112
+     },
+     {
+      "name": "h.8.resid_mid",
+      "ns": 12582
+     },
+     {
+      "name": "h.8.ln_2",
+      "ns": 179539
+     },
+     {
+      "name": "h.8.mlp.c_fc",
+      "ns": 3291699
+     },
+     {
+      "name": "h.8.mlp.act",
+      "ns": 14667
+     },
+     {
+      "name": "h.8.mlp",
+      "ns": 3816775
+     },
+     {
+      "name": "h.8",
+      "ns": 11542
+     },
+     {
+      "name": "h.9.ln_1",
+      "ns": 171289
+     },
+     {
+      "name": "h.9.attn.c_attn",
+      "ns": 2486921
+     },
+     {
+      "name": "h.9.attn.kv_append",
+      "ns": 15291
+     },
+     {
+      "name": "h.9.attn.scores",
+      "ns": 159997
+     },
+     {
+      "name": "h.9.attn.probs",
+      "ns": 73499
+     },
+     {
+      "name": "h.9.attn.mix",
+      "ns": 287871
+     },
+     {
+      "name": "h.9.attn",
+      "ns": 893153
+     },
+     {
+      "name": "h.9.resid_mid",
+      "ns": 10584
+     },
+     {
+      "name": "h.9.ln_2",
+      "ns": 175164
+     },
+     {
+      "name": "h.9.mlp.c_fc",
+      "ns": 3447823
+     },
+     {
+      "name": "h.9.mlp.act",
+      "ns": 152539
+     },
+     {
+      "name": "h.9.mlp",
+      "ns": 3533321
+     },
+     {
+      "name": "h.9",
+      "ns": 11459
+     },
+     {
+      "name": "h.10.ln_1",
+      "ns": 172665
+     },
+     {
+      "name": "h.10.attn.c_attn",
+      "ns": 2508544
+     },
+     {
+      "name": "h.10.attn.kv_append",
+      "ns": 87999
+     },
+     {
+      "name": "h.10.attn.scores",
+      "ns": 159873
+     },
+     {
+      "name": "h.10.attn.probs",
+      "ns": 71581
+     },
+     {
+      "name": "h.10.attn.mix",
+      "ns": 286621
+     },
+     {
+      "name": "h.10.attn",
+      "ns": 884196
+     },
+     {
+      "name": "h.10.resid_mid",
+      "ns": 10791
+     },
+     {
+      "name": "h.10.ln_2",
+      "ns": 175039
+     },
+     {
+      "name": "h.10.mlp.c_fc",
+      "ns": 3432280
+     },
+     {
+      "name": "h.10.mlp.act",
+      "ns": 14792
+     },
+     {
+      "name": "h.10.mlp",
+      "ns": 3587487
+     },
+     {
+      "name": "h.10",
+      "ns": 7625
+     },
+     {
+      "name": "h.11.ln_1",
+      "ns": 177955
+     },
+     {
+      "name": "h.11.attn.c_attn",
+      "ns": 2615126
+     },
+     {
+      "name": "h.11.attn.kv_append",
+      "ns": 15709
+     },
+     {
+      "name": "h.11.attn.scores",
+      "ns": 160873
+     },
+     {
+      "name": "h.11.attn.probs",
+      "ns": 73583
+     },
+     {
+      "name": "h.11.attn.mix",
+      "ns": 289328
+     },
+     {
+      "name": "h.11.attn",
+      "ns": 897736
+     },
+     {
+      "name": "h.11.resid_mid",
+      "ns": 12875
+     },
+     {
+      "name": "h.11.ln_2",
+      "ns": 176207
+     },
+     {
+      "name": "h.11.mlp.c_fc",
+      "ns": 3566945
+     },
+     {
+      "name": "h.11.mlp.act",
+      "ns": 14083
+     },
+     {
+      "name": "h.11.mlp",
+      "ns": 3603320
+     },
+     {
+      "name": "h.11",
+      "ns": 11791
+     },
+     {
+      "name": "ln_f",
+      "ns": 173580
+     },
+     {
+      "name": "logits",
+      "ns": 832487
+     }
+    ],
+    [
+     {
+      "name": "emb",
+      "ns": 27083
+     },
+     {
+      "name": "h.0.ln_1",
+      "ns": 208955
+     },
+     {
+      "name": "h.0.attn.c_attn",
+      "ns": 4893258
+     },
+     {
+      "name": "h.0.attn.kv_append",
+      "ns": 121664
+     },
+     {
+      "name": "h.0.attn.scores",
+      "ns": 605366
+     },
+     {
+      "name": "h.0.attn.probs",
+      "ns": 185372
+     },
+     {
+      "name": "h.0.attn.mix",
+      "ns": 1107233
+     },
+     {
+      "name": "h.0.attn",
+      "ns": 1823431
+     },
+     {
+      "name": "h.0.resid_mid",
+      "ns": 21458
+     },
+     {
+      "name": "h.0.ln_2",
+      "ns": 171538
+     },
+     {
+      "name": "h.0.mlp.c_fc",
+      "ns": 6660816
+     },
+     {
+      "name": "h.0.mlp.act",
+      "ns": 108123
+     },
+     {
+      "name": "h.0.mlp",
+      "ns": 6889978
+     },
+     {
+      "name": "h.0",
+      "ns": 16041
+     },
+     {
+      "name": "h.1.ln_1",
+      "ns": 171164
+     },
+     {
+      "name": "h.1.attn.c_attn",
+      "ns": 5057590
+     },
+     {
+      "name": "h.1.attn.kv_append",
+      "ns": 24708
+     },
+     {
+      "name": "h.1.attn.scores",
+      "ns": 605741
+     },
+     {
+      "name": "h.1.attn.probs",
+      "ns": 195330
+     },
+     {
+      "name": "h.1.attn.mix",
+      "ns": 1110608
+     },
+     {
+      "name": "h.1.attn",
+      "ns": 1834347
+     },
+     {
+      "name": "h.1.resid_mid",
+      "ns": 16500
+     },
+     {
+      "name": "h.1.ln_2",
+      "ns": 173372
+     },
+     {
+      "name": "h.1.mlp.c_fc",
+      "ns": 6815979
+     },
+     {
+      "name": "h.1.mlp.act",
+      "ns": 31499
+     },
+     {
+      "name": "h.1.mlp",
+      "ns": 6876020
+     },
+     {
+      "name": "h.1",
+      "ns": 16667
+     },
+     {
+      "name": "h.2.ln_1",
+      "ns": 172706
+     },
+     {
+      "name": "h.2.attn.c_attn",
+      "ns": 5185713
+     },
+     {
+      "name": "h.2.attn.kv_append",
+      "ns": 25416
+     },
+     {
+      "name": "h.2.attn.scores",
+      "ns": 605991
+     },
+     {
+      "name": "h.2.attn.probs",
+      "ns": 191747
+     },
+     {
+      "name": "h.2.attn.mix",
+      "ns": 1108816
+     },
+     {
+      "name": "h.2.attn",
+      "ns": 1689809
+     },
+     {
+      "name": "h.2.resid_mid",
+      "ns": 97957
+     },
+     {
+      "name": "h.2.ln_2",
+      "ns": 178080
+     },
+     {
+      "name": "h.2.mlp.c_fc",
+      "ns": 6687523
+     },
+     {
+      "name": "h.2.mlp.act",
+      "ns": 26625
+     },
+     {
+      "name": "h.2.mlp",
+      "ns": 7003476
+     },
+     {
+      "name": "h.2",
+      "ns": 18415
+     },
+     {
+      "name": "h.3.ln_1",
+      "ns": 174748
+     },
+     {
+      "name": "h.3.attn.c_attn",
+      "ns": 5054839
+     },
+     {
+      "name": "h.3.attn.kv_append",
+      "ns": 25375
+     },
+     {
+      "name": "h.3.attn.scores",
+      "ns": 750821
+     },
+     {
+      "name": "h.3.attn.probs",
+      "ns": 198039
+     },
+     {
+      "name": "h.3.attn.mix",
+      "ns": 1204274
+     },
+     {
+      "name": "h.3.attn",
+      "ns": 1670557
+     },
+     {
+      "name": "h.3.resid_mid",
+      "ns": 20000
+     },
+     {
+      "name": "h.3.ln_2",
+      "ns": 172206
+     },
+     {
+      "name": "h.3.mlp.c_fc",
+      "ns": 6795188
+     },
+     {
+      "name": "h.3.mlp.act",
+      "ns": 32000
+     },
+     {
+      "name": "h.3.mlp",
+      "ns": 6912478
+     },
+     {
+      "name": "h.3",
+      "ns": 20833
+     },
+     {
+      "name": "h.4.ln_1",
+      "ns": 174663
+     },
+     {
+      "name": "h.4.attn.c_attn",
+      "ns": 5066923
+     },
+     {
+      "name": "h.4.attn.kv_append",
+      "ns": 24832
+     },
+     {
+      "name": "h.4.attn.scores",
+      "ns": 606283
+     },
+     {
+      "name": "h.4.attn.probs",
+      "ns": 186372
+     },
+     {
+      "name": "h.4.attn.mix",
+      "ns": 1109817
+     },
+     {
+      "name": "h.4.attn",
+      "ns": 1818472
+     },
+     {
+      "name": "h.4.resid_mid",
+      "ns": 19875
+     },
+     {
+      "name": "h.4.ln_2",
+      "ns": 173873
+     },
+     {
+      "name": "h.4.mlp.c_fc",
+      "ns": 6767646
+     },
+     {
+      "name": "h.4.mlp.act",
+      "ns": 45333
+     },
+     {
+      "name": "h.4.mlp",
+      "ns": 6952684
+     },
+     {
+      "name": "h.4",
+      "ns": 15459
+     },
+     {
+      "name": "h.5.ln_1",
+      "ns": 175165
+     },
+     {
+      "name": "h.5.attn.c_attn",
+      "ns": 5016257
+     },
+     {
+      "name": "h.5.attn.kv_append",
+      "ns": 24459
+     },
+     {
+      "name": "h.5.attn.scores",
+      "ns": 605657
+     },
+     {
+      "name": "h.5.attn.probs",
+      "ns": 190080
+     },
+     {
+      "name": "h.5.attn.mix",
+      "ns": 1282565
+     },
+     {
+      "name": "h.5.attn",
+      "ns": 1670849
+     },
+     {
+      "name": "h.5.resid_mid",
+      "ns": 18250
+     },
+     {
+      "name": "h.5.ln_2",
+      "ns": 175622
+     },
+     {
+      "name": "h.5.mlp.c_fc",
+      "ns": 6799939
+     },
+     {
+      "name": "h.5.mlp.act",
+      "ns": 30666
+     },
+     {
+      "name": "h.5.mlp",
+      "ns": 6784813
+     },
+     {
+      "name": "h.5",
+      "ns": 17083
+     },
+     {
+      "name": "h.6.ln_1",
+      "ns": 172290
+     },
+     {
+      "name": "h.6.attn.c_attn",
+      "ns": 5172296
+     },
+     {
+      "name": "h.6.attn.kv_append",
+      "ns": 25499
+     },
+     {
+      "name": "h.6.attn.scores",
+      "ns": 605575
+     },
+     {
+      "name": "h.6.attn.probs",
+      "ns": 194580
+     },
+     {
+      "name": "h.6.attn.mix",
+      "ns": 1114608
+     },
+     {
+      "name": "h.6.attn",
+      "ns": 1670100
+     },
+     {
+      "name": "h.6.resid_mid",
+      "ns": 19042
+     },
+     {
+      "name": "h.6.ln_2",
+      "ns": 248080
+     },
+     {
+      "name": "h.6.mlp.c_fc",
+      "ns": 6605732
+     },
+     {
+      "name": "h.6.mlp.act",
+      "ns": 26000
+     },
+     {
+      "name": "h.6.mlp",
+      "ns": 6952978
+     },
+     {
+      "name": "h.6",
+      "ns": 17958
+     },
+     {
+      "name": "h.7.ln_1",
+      "ns": 171789
+     },
+     {
+      "name": "h.7.attn.c_attn",
+      "ns": 5260753
+     },
+     {
+      "name": "h.7.attn.kv_append",
+      "ns": 26499
+     },
+     {
+      "name": "h.7.attn.scores",
+      "ns": 613949
+     },
+     {
+      "name": "h.7.attn.probs",
+      "ns": 201705
+     },
+     {
+      "name": "h.7.attn.mix",
+      "ns": 1113525
+     },
+     {
+      "name": "h.7.attn",
+      "ns": 1670141
+     },
+     {
+      "name": "h.7.resid_mid",
+      "ns": 19584
+     },
+     {
+      "name": "h.7.ln_2",
+      "ns": 174122
+     },
+     {
+      "name": "h.7.mlp.c_fc",
+      "ns": 6803189
+     },
+     {
+      "name": "h.7.mlp.act",
+      "ns": 30500
+     },
+     {
+      "name": "h.7.mlp",
+      "ns": 7007810
+     },
+     {
+      "name": "h.7",
+      "ns": 21790
+     },
+     {
+      "name": "h.8.ln_1",
+      "ns": 172123
+     },
+     {
+      "name": "h.8.attn.c_attn",
+      "ns": 5049923
+     },
+     {
+      "name": "h.8.attn.kv_append",
+      "ns": 25999
+     },
+     {
+      "name": "h.8.attn.scores",
+      "ns": 605657
+     },
+     {
+      "name": "h.8.attn.probs",
+      "ns": 189414
+     },
+     {
+      "name": "h.8.attn.mix",
+      "ns": 1282106
+     },
+     {
+      "name": "h.8.attn",
+      "ns": 1685849
+     },
+     {
+      "name": "h.8.resid_mid",
+      "ns": 19166
+     },
+     {
+      "name": "h.8.ln_2",
+      "ns": 173997
+     },
+     {
+      "name": "h.8.mlp.c_fc",
+      "ns": 6810062
+     },
+     {
+      "name": "h.8.mlp.act",
+      "ns": 45041
+     },
+     {
+      "name": "h.8.mlp",
+      "ns": 6897145
+     },
+     {
+      "name": "h.8",
+      "ns": 16082
+     },
+     {
+      "name": "h.9.ln_1",
+      "ns": 172498
+     },
+     {
+      "name": "h.9.attn.c_attn",
+      "ns": 5015048
+     },
+     {
+      "name": "h.9.attn.kv_append",
+      "ns": 24417
+     },
+     {
+      "name": "h.9.attn.scores",
+      "ns": 605658
+     },
+     {
+      "name": "h.9.attn.probs",
+      "ns": 189789
+     },
+     {
+      "name": "h.9.attn.mix",
+      "ns": 1318688
+     },
+     {
+      "name": "h.9.attn",
+      "ns": 1817389
+     },
+     {
+      "name": "h.9.resid_mid",
+      "ns": 22499
+     },
+     {
+      "name": "h.9.ln_2",
+      "ns": 174873
+     },
+     {
+      "name": "h.9.mlp.c_fc",
+      "ns": 6717397
+     },
+     {
+      "name": "h.9.mlp.act",
+      "ns": 29624
+     },
+     {
+      "name": "h.9.mlp",
+      "ns": 7016477
+     },
+     {
+      "name": "h.9",
+      "ns": 16542
+     },
+     {
+      "name": "h.10.ln_1",
+      "ns": 171831
+     },
+     {
+      "name": "h.10.attn.c_attn",
+      "ns": 5094132
+     },
+     {
+      "name": "h.10.attn.kv_append",
+      "ns": 24958
+     },
+     {
+      "name": "h.10.attn.scores",
+      "ns": 605199
+     },
+     {
+      "name": "h.10.attn.probs",
+      "ns": 190372
+     },
+     {
+      "name": "h.10.attn.mix",
+      "ns": 1111733
+     },
+     {
+      "name": "h.10.attn",
+      "ns": 1855722
+     },
+     {
+      "name": "h.10.resid_mid",
+      "ns": 16374
+     },
+     {
+      "name": "h.10.ln_2",
+      "ns": 175914
+     },
+     {
+      "name": "h.10.mlp.c_fc",
+      "ns": 6696480
+     },
+     {
+      "name": "h.10.mlp.act",
+      "ns": 25917
+     },
+     {
+      "name": "h.10.mlp",
+      "ns": 7074392
+     },
+     {
+      "name": "h.10",
+      "ns": 17458
+     },
+     {
+      "name": "h.11.ln_1",
+      "ns": 171957
+     },
+     {
+      "name": "h.11.attn.c_attn",
+      "ns": 5196837
+     },
+     {
+      "name": "h.11.attn.kv_append",
+      "ns": 26708
+     },
+     {
+      "name": "h.11.attn.scores",
+      "ns": 606824
+     },
+     {
+      "name": "h.11.attn.probs",
+      "ns": 192372
+     },
+     {
+      "name": "h.11.attn.mix",
+      "ns": 1110441
+     },
+     {
+      "name": "h.11.attn",
+      "ns": 1674682
+     },
+     {
+      "name": "h.11.resid_mid",
+      "ns": 19500
+     },
+     {
+      "name": "h.11.ln_2",
+      "ns": 174122
+     },
+     {
+      "name": "h.11.mlp.c_fc",
+      "ns": 6823854
+     },
+     {
+      "name": "h.11.mlp.act",
+      "ns": 28500
+     },
+     {
+      "name": "h.11.mlp",
+      "ns": 6983352
+     },
+     {
+      "name": "h.11",
+      "ns": 17750
+     },
+     {
+      "name": "ln_f",
+      "ns": 172455
+     },
+     {
+      "name": "logits",
+      "ns": 826070
+     }
+    ],
+    [
+     {
+      "name": "emb",
+      "ns": 25832
+     },
+     {
+      "name": "h.0.ln_1",
+      "ns": 179038
+     },
+     {
+      "name": "h.0.attn.c_attn",
+      "ns": 10097721
+     },
+     {
+      "name": "h.0.attn.kv_append",
+      "ns": 45124
+     },
+     {
+      "name": "h.0.attn.scores",
+      "ns": 2527170
+     },
+     {
+      "name": "h.0.attn.probs",
+      "ns": 1012526
+     },
+     {
+      "name": "h.0.attn.mix",
+      "ns": 4137812
+     },
+     {
+      "name": "h.0.attn",
+      "ns": 3521488
+     },
+     {
+      "name": "h.0.resid_mid",
+      "ns": 37957
+     },
+     {
+      "name": "h.0.ln_2",
+      "ns": 172831
+     },
+     {
+      "name": "h.0.mlp.c_fc",
+      "ns": 12881053
+     },
+     {
+      "name": "h.0.mlp.act",
+      "ns": 61541
+     },
+     {
+      "name": "h.0.mlp",
+      "ns": 13581959
+     },
+     {
+      "name": "h.0",
+      "ns": 36749
+     },
+     {
+      "name": "h.1.ln_1",
+      "ns": 167331
+     },
+     {
+      "name": "h.1.attn.c_attn",
+      "ns": 9745434
+     },
+     {
+      "name": "h.1.attn.kv_append",
+      "ns": 43374
+     },
+     {
+      "name": "h.1.attn.scores",
+      "ns": 2598586
+     },
+     {
+      "name": "h.1.attn.probs",
+      "ns": 920694
+     },
+     {
+      "name": "h.1.attn.mix",
+      "ns": 4272726
+     },
+     {
+      "name": "h.1.attn",
+      "ns": 3380990
+     },
+     {
+      "name": "h.1.resid_mid",
+      "ns": 25292
+     },
+     {
+      "name": "h.1.ln_2",
+      "ns": 167164
+     },
+     {
+      "name": "h.1.mlp.c_fc",
+      "ns": 13061134
+     },
+     {
+      "name": "h.1.mlp.act",
+      "ns": 67999
+     },
+     {
+      "name": "h.1.mlp",
+      "ns": 13560293
+     },
+     {
+      "name": "h.1",
+      "ns": 40749
+     },
+     {
+      "name": "h.2.ln_1",
+      "ns": 165872
+     },
+     {
+      "name": "h.2.attn.c_attn",
+      "ns": 9764060
+     },
+     {
+      "name": "h.2.attn.kv_append",
+      "ns": 44208
+     },
+     {
+      "name": "h.2.attn.scores",
+      "ns": 2347172
+     },
+     {
+      "name": "h.2.attn.probs",
+      "ns": 929028
+     },
+     {
+      "name": "h.2.attn.mix",
+      "ns": 4434557
+     },
+     {
+      "name": "h.2.attn",
+      "ns": 3193576
+     },
+     {
+      "name": "h.2.resid_mid",
+      "ns": 25833
+     },
+     {
+      "name": "h.2.ln_2",
+      "ns": 166747
+     },
+     {
+      "name": "h.2.mlp.c_fc",
+      "ns": 13307172
+     },
+     {
+      "name": "h.2.mlp.act",
+      "ns": 88666
+     },
+     {
+      "name": "h.2.mlp",
+      "ns": 13252673
+     },
+     {
+      "name": "h.2",
+      "ns": 28917
+     },
+     {
+      "name": "h.3.ln_1",
+      "ns": 167247
+     },
+     {
+      "name": "h.3.attn.c_attn",
+      "ns": 9992015
+     },
+     {
+      "name": "h.3.attn.kv_append",
+      "ns": 53707
+     },
+     {
+      "name": "h.3.attn.scores",
+      "ns": 2462254
+     },
+     {
+      "name": "h.3.attn.probs",
+      "ns": 934861
+     },
+     {
+      "name": "h.3.attn.mix",
+      "ns": 4310517
+     },
+     {
+      "name": "h.3.attn",
+      "ns": 3390865
+     },
+     {
+      "name": "h.3.resid_mid",
+      "ns": 29666
+     },
+     {
+      "name": "h.3.ln_2",
+      "ns": 167705
+     },
+     {
+      "name": "h.3.mlp.c_fc",
+      "ns": 13099675
+     },
+     {
+      "name": "h.3.mlp.act",
+      "ns": 72082
+     },
+     {
+      "name": "h.3.mlp",
+      "ns": 13393254
+     },
+     {
+      "name": "h.3",
+      "ns": 31249
+     },
+     {
+      "name": "h.4.ln_1",
+      "ns": 166665
+     },
+     {
+      "name": "h.4.attn.c_attn",
+      "ns": 10028431
+     },
+     {
+      "name": "h.4.attn.kv_append",
+      "ns": 44875
+     },
+     {
+      "name": "h.4.attn.scores",
+      "ns": 2652584
+     },
+     {
+      "name": "h.4.attn.probs",
+      "ns": 942110
+     },
+     {
+      "name": "h.4.attn.mix",
+      "ns": 4313810
+     },
+     {
+      "name": "h.4.attn",
+      "ns": 3377574
+     },
+     {
+      "name": "h.4.resid_mid",
+      "ns": 34332
+     },
+     {
+      "name": "h.4.ln_2",
+      "ns": 167790
+     },
+     {
+      "name": "h.4.mlp.c_fc",
+      "ns": 13091967
+     },
+     {
+      "name": "h.4.mlp.act",
+      "ns": 68540
+     },
+     {
+      "name": "h.4.mlp",
+      "ns": 13393629
+     },
+     {
+      "name": "h.4",
+      "ns": 36625
+     },
+     {
+      "name": "h.5.ln_1",
+      "ns": 167706
+     },
+     {
+      "name": "h.5.attn.c_attn",
+      "ns": 9847141
+     },
+     {
+      "name": "h.5.attn.kv_append",
+      "ns": 43416
+     },
+     {
+      "name": "h.5.attn.scores",
+      "ns": 2531295
+     },
+     {
+      "name": "h.5.attn.probs",
+      "ns": 1117983
+     },
+     {
+      "name": "h.5.attn.mix",
+      "ns": 4167062
+     },
+     {
+      "name": "h.5.attn",
+      "ns": 3387448
+     },
+     {
+      "name": "h.5.resid_mid",
+      "ns": 28207
+     },
+     {
+      "name": "h.5.ln_2",
+      "ns": 181581
+     },
+     {
+      "name": "h.5.mlp.c_fc",
+      "ns": 13072550
+     },
+     {
+      "name": "h.5.mlp.act",
+      "ns": 62833
+     },
+     {
+      "name": "h.5.mlp",
+      "ns": 13575377
+     },
+     {
+      "name": "h.5",
+      "ns": 39792
+     },
+     {
+      "name": "h.6.ln_1",
+      "ns": 169288
+     },
+     {
+      "name": "h.6.attn.c_attn",
+      "ns": 9883849
+     },
+     {
+      "name": "h.6.attn.kv_append",
+      "ns": 43708
+     },
+     {
+      "name": "h.6.attn.scores",
+      "ns": 2545546
+     },
+     {
+      "name": "h.6.attn.probs",
+      "ns": 930194
+     },
+     {
+      "name": "h.6.attn.mix",
+      "ns": 4401558
+     },
+     {
+      "name": "h.6.attn",
+      "ns": 3356074
+     },
+     {
+      "name": "h.6.resid_mid",
+      "ns": 26124
+     },
+     {
+      "name": "h.6.ln_2",
+      "ns": 168332
+     },
+     {
+      "name": "h.6.mlp.c_fc",
+      "ns": 13305922
+     },
+     {
+      "name": "h.6.mlp.act",
+      "ns": 68457
+     },
+     {
+      "name": "h.6.mlp",
+      "ns": 13455212
+     },
+     {
+      "name": "h.6",
+      "ns": 39749
+     },
+     {
+      "name": "h.7.ln_1",
+      "ns": 166998
+     },
+     {
+      "name": "h.7.attn.c_attn",
+      "ns": 9877308
+     },
+     {
+      "name": "h.7.attn.kv_append",
+      "ns": 44749
+     },
+     {
+      "name": "h.7.attn.scores",
+      "ns": 2351797
+     },
+     {
+      "name": "h.7.attn.probs",
+      "ns": 935111
+     },
+     {
+      "name": "h.7.attn.mix",
+      "ns": 4453432
+     },
+     {
+      "name": "h.7.attn",
+      "ns": 3191909
+     },
+     {
+      "name": "h.7.resid_mid",
+      "ns": 25292
+     },
+     {
+      "name": "h.7.ln_2",
+      "ns": 166872
+     },
+     {
+      "name": "h.7.mlp.c_fc",
+      "ns": 13266840
+     },
+     {
+      "name": "h.7.mlp.act",
+      "ns": 78291
+     },
+     {
+      "name": "h.7.mlp",
+      "ns": 13128174
+     },
+     {
+      "name": "h.7",
+      "ns": 28000
+     },
+     {
+      "name": "h.8.ln_1",
+      "ns": 167622
+     },
+     {
+      "name": "h.8.attn.c_attn",
+      "ns": 9796351
+     },
+     {
+      "name": "h.8.attn.kv_append",
+      "ns": 44415
+     },
+     {
+      "name": "h.8.attn.scores",
+      "ns": 2535294
+     },
+     {
+      "name": "h.8.attn.probs",
+      "ns": 935736
+     },
+     {
+      "name": "h.8.attn.mix",
+      "ns": 4318267
+     },
+     {
+      "name": "h.8.attn",
+      "ns": 3373281
+     },
+     {
+      "name": "h.8.resid_mid",
+      "ns": 29292
+     },
+     {
+      "name": "h.8.ln_2",
+      "ns": 167039
+     },
+     {
+      "name": "h.8.mlp.c_fc",
+      "ns": 13078009
+     },
+     {
+      "name": "h.8.mlp.act",
+      "ns": 62957
+     },
+     {
+      "name": "h.8.mlp",
+      "ns": 13353963
+     },
+     {
+      "name": "h.8",
+      "ns": 30708
+     },
+     {
+      "name": "h.9.ln_1",
+      "ns": 166582
+     },
+     {
+      "name": "h.9.attn.c_attn",
+      "ns": 9972640
+     },
+     {
+      "name": "h.9.attn.kv_append",
+      "ns": 45875
+     },
+     {
+      "name": "h.9.attn.scores",
+      "ns": 2522502
+     },
+     {
+      "name": "h.9.attn.probs",
+      "ns": 960236
+     },
+     {
+      "name": "h.9.attn.mix",
+      "ns": 4279225
+     },
+     {
+      "name": "h.9.attn",
+      "ns": 3353574
+     },
+     {
+      "name": "h.9.resid_mid",
+      "ns": 36666
+     },
+     {
+      "name": "h.9.ln_2",
+      "ns": 168082
+     },
+     {
+      "name": "h.9.mlp.c_fc",
+      "ns": 12927136
+     },
+     {
+      "name": "h.9.mlp.act",
+      "ns": 161332
+     },
+     {
+      "name": "h.9.mlp",
+      "ns": 13177549
+     },
+     {
+      "name": "h.9",
+      "ns": 40666
+     },
+     {
+      "name": "h.10.ln_1",
+      "ns": 167248
+     },
+     {
+      "name": "h.10.attn.c_attn",
+      "ns": 9872891
+     },
+     {
+      "name": "h.10.attn.kv_append",
+      "ns": 42916
+     },
+     {
+      "name": "h.10.attn.scores",
+      "ns": 2540461
+     },
+     {
+      "name": "h.10.attn.probs",
+      "ns": 925320
+     },
+     {
+      "name": "h.10.attn.mix",
+      "ns": 4379766
+     },
+     {
+      "name": "h.10.attn",
+      "ns": 3379532
+     },
+     {
+      "name": "h.10.resid_mid",
+      "ns": 30375
+     },
+     {
+      "name": "h.10.ln_2",
+      "ns": 166955
+     },
+     {
+      "name": "h.10.mlp.c_fc",
+      "ns": 13224881
+     },
+     {
+      "name": "h.10.mlp.act",
+      "ns": 67499
+     },
+     {
+      "name": "h.10.mlp",
+      "ns": 13668750
+     },
+     {
+      "name": "h.10",
+      "ns": 36084
+     },
+     {
+      "name": "h.11.ln_1",
+      "ns": 167664
+     },
+     {
+      "name": "h.11.attn.c_attn",
+      "ns": 9877641
+     },
+     {
+      "name": "h.11.attn.kv_append",
+      "ns": 43625
+     },
+     {
+      "name": "h.11.attn.scores",
+      "ns": 2350131
+     },
+     {
+      "name": "h.11.attn.probs",
+      "ns": 1086483
+     },
+     {
+      "name": "h.11.attn.mix",
+      "ns": 4364975
+     },
+     {
+      "name": "h.11.attn",
+      "ns": 3191368
+     },
+     {
+      "name": "h.11.resid_mid",
+      "ns": 24291
+     },
+     {
+      "name": "h.11.ln_2",
+      "ns": 166289
+     },
+     {
+      "name": "h.11.mlp.c_fc",
+      "ns": 13353838
+     },
+     {
+      "name": "h.11.mlp.act",
+      "ns": 72665
+     },
+     {
+      "name": "h.11.mlp",
+      "ns": 13089842
+     },
+     {
+      "name": "h.11",
+      "ns": 29166
+     },
+     {
+      "name": "ln_f",
+      "ns": 166373
+     },
+     {
+      "name": "logits",
+      "ns": 852862
+     }
     ]
    ]
   }
