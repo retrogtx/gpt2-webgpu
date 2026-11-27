@@ -1,0 +1,37 @@
+
+> gpt2-webgpu@0.1.0 bench /Users/amrit/Code/gpt2-webgpu
+> node scripts/bench.ts --mode speculate --policy fixed --maxDraft 8
+
+Chrome 158.0.8127.37 (headless) -> http://localhost:5173/bench.html?mode=speculate&maxDraft=8&policy=fixed
+Adapter: apple / metal-3 / 0x0000 / Apple M4 Pro
+Browser: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 (headless)
+Power: AC Power, Low Power Mode off
+Engine: KV cache on, blocked matmul for many rows and split for one row, fast layernorm and attention. 256 new tokens per run, 3 runs with drafting off and 3 with it on, alternating; medians across runs.
+Drafter: n-gram, shortest match 2 tokens, matches compared up to 16 tokens back over the 8 most recent occurrences. Draft length: always 8.
+Tokens/sec is over the decode tokens (every token after the first), wall-clock from starting each pass to holding its sampled tokens.
+
+weights    workload       prompt  off tok/s  on tok/s  speedup  passes with draft  drafted  accepted   rate  tok/pass  same tokens  = replay
+fp32       code               82        282       569    2.02x      44         41      321       211    66%      5.80          yes       yes
+fp32       list               62        268       409    1.52x      77         41      324       178    55%      3.31          yes       yes
+fp32       code-sampled       82        273       433    1.59x      61         47      371       194    52%      4.18          yes       yes
+fp32       prose              98        270       212    0.79x     240         44      351        15     4%      1.06          yes       yes
+fp32       loop                8        280       768    2.74x      36         28      224       219    98%      7.08          yes       yes
+
+with draft: passes that carried a draft. rate: accepted draft tokens over drafted ones. tok/pass: decode tokens over decode passes (1.00 without drafting).
+
+code (code with a repeated shape (getters and setters), greedy):
+  "\n    return self.phone\n\ndef set_phone(self, value):\n\n    self.phone = value\n\ndef get_email(self):\n\n    return self.email\n\ndef set_phone(self, value):\n\n    self.phone = value\n\ndef get_phone(self):\n\n    return self.phone\n\ndef set_phone(self, value):\n\n    self.phone = value\n\ndef get_email(self):\n\n    return self.email\n\ndef set_email(self, value):\n\n    self.email = value\n\ndef get_phone(self):\n\n    return self.phone\n\ndef …"
+
+list (a list whose entries share a frame (a week's weather), greedy):
+  " rain in the afternoon, high of 20 degrees, wind from the north.\nFriday: rain in the afternoon, high of 22 degrees, wind from the south.\nSaturday: rain in the afternoon, high of 24 degrees, wind from the north.\nSunday: rain in the afternoon, high of 26 degrees, wind from the south.\nMonday: rain in the afternoon, high of 28 degrees, wind from the north.\nTuesday: rain in the afternoon, high of 30 degrees, wind from the…"
+
+code-sampled (the same code prompt, sampled at temperature 0.8 with top-k 40):
+  "\n   return self.phone\n\ndef set_phone(self, value):\n\n   self.phone = value\n\ndef get_address(self):\n\n   return self.address\n\ndef set_address(self, value):\n\n   self.address = value\n\ndef get_email(self):\n\n   return self.email\n\ndef set_email(self, value):\n\n   self.email = value\n\ndef get_phone(self):\n\n   return self.phone\n\ndef set_phone(self, value):\n\n   self.phone = value\n\ndef get_phone(self):\n\n   return self.phone\n\ndef s…"
+
+prose (ordinary prose, sampled at temperature 0.8 with top-k 40):
+  " there is no island anywhere to be seen. To see it, they have to walk up the slope, and then up the side of the bridge. On the day the bus first arrives at the island, the ferry goes back to the mainland. This is probably a sign that the new season is beginning, the weather is nice, the sun's just starting to warm up; but it is not clear to them whether the bus has arrived or not, and they don't know what to do. It i…"
+
+loop (GPT-2 small's own greedy continuation of a short prompt, which settles into a loop):
+  " not a programming language. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language mo…"
+
+Wrote /Users/amrit/Code/gpt2-webgpu/bench-results/speculate-fixed8-headless.json

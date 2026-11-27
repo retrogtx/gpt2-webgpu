@@ -6,6 +6,8 @@
 //   pnpm bench --mode prefill               one pass over prompts of several lengths, all three configurations
 //   pnpm bench --mode breakdown             where the time of a cached decode step goes
 //   pnpm bench --mode quality               what each weight precision does to memory and to the output
+//   pnpm bench --mode passes                what a cached pass over 1, 2, 3, 5, 9, 17 rows costs, and the break-even acceptance rate
+//   pnpm bench --mode speculate             speculative decoding off and on, on each workload of src/bench/workloads.ts
 //   pnpm bench --precision fp16             weights stored as fp16, int8, int8-mixed, or int8-tensor (needs --matmul blocked --matvec split)
 //   pnpm bench --headed                     visible Chrome window
 //
@@ -16,7 +18,9 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { breakEvenAcceptance } from "../src/bench/cost-model.ts";
 import type { KernelBench, RooflineBench } from "../src/bench/kernel-lab.ts";
+import type { PassesBench, SpeculateBench } from "../src/bench/speculative.ts";
 import type { BenchReport, BreakdownBench, GenerateBench, PrefillBench, QualityBench } from "../src/pages/bench.ts";
 import { assertRealGpu, describeGpu, headed, pageResult, root, withPage } from "./chrome.ts";
 
@@ -45,8 +49,8 @@ function powerState(): string {
 const power = powerState();
 
 // Options that are passed straight to the page when given.
-const passed = ["lengths", "kernels", "rows", "shapes", "mb", "configs", "matmul", "matvec", "others", "reps", "precision", "precisions"].filter((name) => process.argv.includes(`--${name}`)).map((name) => `&${name}=${encodeURIComponent(arg(name, ""))}`).join("");
-const url = mode === "generate" ? `bench.html?run=1&${CONFIGS[config]}&tokens=${tokens}&runs=${runs}${passed}` : `bench.html?mode=${mode}${passed}` + (mode === "quality" && process.argv.includes("--tokens") ? "&tokens=" + tokens : "");
+const passed = ["lengths", "kernels", "rows", "shapes", "mb", "configs", "matmul", "matvec", "others", "reps", "precision", "precisions", "workloads", "maxDraft", "minDraft", "policy", "minMatch", "maxMatch", "candidates", "slide", "temperature"].filter((name) => process.argv.includes(`--${name}`)).map((name) => `&${name}=${encodeURIComponent(arg(name, ""))}`).join("");
+const url = mode === "generate" ? `bench.html?run=1&${CONFIGS[config]}&tokens=${tokens}&runs=${runs}${passed}` : `bench.html?mode=${mode}${passed}` + ((mode === "quality" || mode === "speculate") && process.argv.includes("--tokens") ? "&tokens=" + tokens : "") + (mode === "speculate" && process.argv.includes("--runs") ? "&runs=" + runs : "");
 const report = await withPage(url, (page) => pageResult<BenchReport>(page, "__bench", 3_600_000), { args: mode === "generate" ? [] : ["--enable-webgpu-developer-features"] });
 assertRealGpu(report.gpu);
 const powerAfter = powerState();
@@ -246,7 +250,70 @@ function printRoofline(r: RooflineBench) {
   return { file: "roofline", summary: { peakGBs: best.gbPerSec, rows } };
 }
 
-const printed = report.mode === "generate" ? printGenerate(report) : report.mode === "prefill" ? printPrefill(report) : report.mode === "breakdown" ? printBreakdown(report) : report.mode === "quality" ? printQuality(report) : report.mode === "kernels" ? printKernels(report) : printRoofline(report);
+function printPasses(r: PassesBench) {
+  console.log("One cached pass over a few rows, " + r.reps + " repetitions each after 3 untimed, median wall-clock ms from starting the pass to holding an argmax for every row whose logits came back.");
+  console.log("verify: every row through the one-row kernels, logits for every row read back (the pass speculative decoding runs). many-<kernel>: the many-row kernels, logits computed for every row, last row read back.");
+  const summary: { precision: string; cacheLength: number; rows: number; best: string; cells: { name: string; ms: number; min: number; max: number; matmulMs: number; otherKernelsMs: number; gpuMs: number }[]; verifyRatio: number; breakEvenAcceptance: number; breakEvenMeanAccepted: number }[] = [];
+  for (const precision of [...new Set(r.configs.map((c) => c.precision))]) {
+    const configs = r.configs.filter((c) => c.precision === precision);
+    for (const cacheLength of r.cacheLengths) {
+      console.log("\n" + precision + ", " + cacheLength + " positions already cached:");
+      console.log(pad("rows", 5) + " " + configs.map((c) => pad(c.name, 14)).join(" ") + " " + pad("best", 14) + " " + pad("verify / 1 row", 15) + " " + pad("break-even p", 13) + " " + pad("verify GPU: matmuls", 20) + " " + pad("other kernels", 14) + " " + pad("outside kernels", 16));
+      const one = median(configs[0].cells.find((cell) => cell.cacheLength === cacheLength && cell.rows === 1)!.ms);
+      for (const rows of r.rows) {
+        const cells = configs.map((c) => {
+          const cell = c.cells.find((x) => x.cacheLength === cacheLength && x.rows === rows)!;
+          const matmulMs = sum(cell.profile.filter((p) => kernelGroup(p.name).includes("matmul")).map((p) => p.ns)) / 1e6;
+          const gpuMs = sum(cell.profile.map((p) => p.ns)) / 1e6;
+          return { name: c.name, ms: median(cell.ms), min: Math.min(...cell.ms), max: Math.max(...cell.ms), matmulMs, otherKernelsMs: gpuMs - matmulMs, gpuMs };
+        });
+        // One row is the same pass whatever the many-row kernel is.
+        const best = rows === 1 ? cells[0] : cells.reduce((a, b) => (b.ms < a.ms ? b : a));
+        const verify = cells[0];
+        const ratio = verify.ms / one;
+        const p = breakEvenAcceptance(ratio, rows - 1);
+        console.log(pad(rows, 5) + " " + cells.map((c) => pad(c.ms.toFixed(2), 14)).join(" ") + " " + pad(best.name, 14) + " " + pad(ratio.toFixed(2) + "x", 15) + " " + pad(rows === 1 ? "" : (p * 100).toFixed(0) + "%", 13) + " " + pad(verify.matmulMs.toFixed(2), 20) + " " + pad(verify.otherKernelsMs.toFixed(2), 14) + " " + pad((verify.ms - verify.gpuMs).toFixed(2), 16));
+        summary.push({ precision, cacheLength, rows, best: best.name, cells, verifyRatio: ratio, breakEvenAcceptance: p, breakEvenMeanAccepted: ratio - 1 });
+      }
+    }
+  }
+  console.log("\nverify / 1 row: the cost of a pass with rows - 1 draft tokens in one-token passes. A pass pays when it emits more tokens than that, so when more than that minus one of its drafts are accepted on average.");
+  console.log("break-even p: the chance of each draft token being right, taken as independent, at which a pass with rows - 1 drafts emits tokens exactly as fast as one-token passes.");
+  return { file: "passes", summary: { rows: summary } };
+}
+
+function printSpeculate(r: SpeculateBench) {
+  const s = r.settings;
+  console.log("Engine: KV cache on, blocked matmul for many rows and split for one row, fast layernorm and attention. " + r.tokens + " new tokens per run, " + r.runs + " runs with drafting off and " + r.runs + " with it on, alternating; medians across runs.");
+  console.log("Drafter: n-gram, shortest match " + r.drafter.minMatch + " tokens, matches compared up to " + r.drafter.maxMatch + " tokens back over the " + r.drafter.candidates + " most recent occurrences. Draft length: " + (s.policy === "fixed" ? "always " + s.maxDraft : "adaptive, " + s.minDraft + " doubling to " + s.maxDraft) + ".");
+  console.log("Tokens/sec is over the decode tokens (every token after the first), wall-clock from starting each pass to holding its sampled tokens." + (r.slideTo === null ? "" : " When the 1,024-token context fills, the most recent " + r.slideTo + " tokens are kept and run again as a prompt; those passes are not counted as decode.") + "\n");
+  console.log("weights".padEnd(11) + "workload".padEnd(14) + pad("prompt", 7) + pad("off tok/s", 11) + pad("on tok/s", 10) + pad("speedup", 9) + pad("passes", 8) + pad("with draft", 11) + pad("drafted", 9) + pad("accepted", 10) + pad("rate", 7) + pad("tok/pass", 10) + pad("same tokens", 13) + pad("= replay", 10));
+  const rows = r.results.map((x) => {
+    const n = x.ids.length - x.promptTokens - 1;
+    const off = median(x.off.map((run) => n / (run.decodeMs / 1000)));
+    const on = median(x.on.map((run) => n / (run.decodeMs / 1000)));
+    const passes = x.on[0].passes;
+    const drafted = sum(passes.map((p) => p.drafted));
+    const accepted = sum(passes.map((p) => p.accepted));
+    const withDraft = passes.filter((p) => p.drafted > 0);
+    const row = {
+      precision: x.precision, workload: x.workload, kind: x.kind, promptTokens: x.promptTokens, decodeTokens: n,
+      offTokensPerSec: off, offRange: [Math.min(...x.off.map((run) => n / (run.decodeMs / 1000))), Math.max(...x.off.map((run) => n / (run.decodeMs / 1000)))],
+      onTokensPerSec: on, onRange: [Math.min(...x.on.map((run) => n / (run.decodeMs / 1000))), Math.max(...x.on.map((run) => n / (run.decodeMs / 1000)))],
+      speedup: on / off, passes: passes.length, passesWithDraft: withDraft.length, drafted, accepted, acceptanceRate: drafted ? accepted / drafted : 0, tokensPerPass: n / passes.length,
+      medianOneTokenPassMs: median(passes.filter((p) => p.rows === 1).map((p) => p.ms).concat(passes.length ? [] : [0])), meanDraftPassMs: withDraft.length ? sum(withDraft.map((p) => p.ms)) / withDraft.length : 0, meanDraftPassRows: withDraft.length ? sum(withDraft.map((p) => p.rows)) / withDraft.length : 0,
+      identical: x.identical, replayMatches: x.replayMatches,
+    };
+    console.log(x.precision.padEnd(11) + x.workload.padEnd(14) + pad(x.promptTokens, 7) + pad(off.toFixed(0), 11) + pad(on.toFixed(0), 10) + pad(row.speedup.toFixed(2) + "x", 9) + pad(row.passes, 8) + pad(row.passesWithDraft, 11) + pad(drafted, 9) + pad(accepted, 10) + pad(drafted ? (row.acceptanceRate * 100).toFixed(0) + "%" : "-", 7) + pad(row.tokensPerPass.toFixed(2), 10) + pad(x.identical ? "yes" : "NO", 13) + pad(x.replayMatches === null ? "-" : x.replayMatches ? "yes" : "NO", 10));
+    return row;
+  });
+  console.log("\nwith draft: passes that carried a draft. rate: accepted draft tokens over drafted ones. tok/pass: decode tokens over decode passes (1.00 without drafting).");
+  for (const x of r.results.filter((x) => x.precision === r.results[0].precision)) console.log("\n" + x.workload + " (" + x.about + "):\n  " + JSON.stringify(x.text.length > 420 ? x.text.slice(0, 420) + "…" : x.text));
+  if (r.results.some((x) => !x.identical || x.replayMatches === false)) process.exitCode = 1;
+  return { file: "speculate" + (r.settings.policy === "fixed" ? "-fixed" + r.settings.maxDraft : "") + (r.slideTo === null ? "" : "-long"), summary: { rows } };
+}
+
+const printed = report.mode === "passes" ? printPasses(report) : report.mode === "speculate" ? printSpeculate(report) : report.mode === "generate" ? printGenerate(report) : report.mode === "prefill" ? printPrefill(report) : report.mode === "breakdown" ? printBreakdown(report) : report.mode === "quality" ? printQuality(report) : report.mode === "kernels" ? printKernels(report) : printRoofline(report);
 const dir = join(root, "bench-results");
 mkdirSync(dir, { recursive: true });
 const file = join(dir, `${printed.file}-${headed ? "headed" : "headless"}.json`);

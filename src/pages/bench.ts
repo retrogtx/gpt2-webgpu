@@ -1,4 +1,5 @@
 import { kernelBench, rooflineBench, type KernelBench, type RooflineBench } from "../bench/kernel-lab.ts";
+import { passesBench, speculateBench, type PassesBench, type SpeculateBench } from "../bench/speculative.ts";
 import { weightBytesPerToken } from "../engine/bandwidth.ts";
 import { BASELINE_OPTIONS, Engine, type EngineOptions } from "../engine/engine.ts";
 import { generate } from "../engine/generate.ts";
@@ -122,7 +123,7 @@ export interface QualityBench {
   }[];
 }
 
-export type BenchReport = GenerateBench | PrefillBench | BreakdownBench | QualityBench | KernelBench | RooflineBench;
+export type BenchReport = GenerateBench | PrefillBench | BreakdownBench | QualityBench | KernelBench | RooflineBench | PassesBench | SpeculateBench;
 
 declare global {
   interface Window {
@@ -419,6 +420,8 @@ async function run(): Promise<BenchReport> {
   if (mode === "prefill") return prefillBench(engine, gpu);
   if (mode === "breakdown") return breakdownBench(engine, gpu, device);
   if (mode === "quality") return qualityBench(engine, gpu);
+  if (mode === "passes") return passesBench(engine, gpu, query, say);
+  if (mode === "speculate") return speculateBench(engine, gpu, query, say);
   return generateBench(engine, gpu);
 }
 

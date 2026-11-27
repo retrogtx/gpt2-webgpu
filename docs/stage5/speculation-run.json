@@ -1,0 +1,54 @@
+{
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+ "recordedAt": "2026-11-27T10:28:34.799Z",
+ "acts": [
+  {
+   "workload": "code-sampled",
+   "prompt": "def get_name(self):\n    return self.name\n\ndef set_name(self, value):\n    self.name = value\n\ndef get_email(self):\n    return self.email\n\ndef set_email(self, value):\n    self.email = value\n\ndef get_phone(self):\n",
+   "temperature": 0.8,
+   "topK": 40,
+   "seed": 1,
+   "medianRateOff": 322.2825458988476,
+   "medianRateOn": 849.5605721876791,
+   "tokens": 9065,
+   "whileOn": {
+    "passes": 547,
+    "tokens": 7175,
+    "drafted": 6783,
+    "accepted": 6628
+   },
+   "tiles": {
+    "accepted": "98%",
+    "acceptedOf": "of draft tokens accepted: 3399 of the last 3478",
+    "tokensPerPass": "14.28",
+    "speedup": "2.59×",
+    "speedupOver": "against one token per pass, which runs at 319 tokens/sec here"
+   },
+   "status": "Stopped: 9082 tokens in 15.15 s."
+  },
+  {
+   "workload": "prose",
+   "prompt": "The ferry to the island runs twice a day in winter, and the second crossing is the one the islanders use. It leaves the mainland at four, when the school bus has come down the hill and the shop has sent over its boxes, and it takes forty minutes if the tide is with it. Nobody on board looks at the view. They have seen it, and in January there is not much of it to see. What they watch is the weather coming up the channel, because",
+   "temperature": 1,
+   "topK": 40,
+   "seed": 1,
+   "medianRateOff": 319.1169091821375,
+   "medianRateOn": 309.0707741647977,
+   "tokens": 4557,
+   "whileOn": {
+    "passes": 2582,
+    "tokens": 2705,
+    "drafted": 426,
+    "accepted": 123
+   },
+   "tiles": {
+    "accepted": "32%",
+    "acceptedOf": "of draft tokens accepted: 12 of the last 38",
+    "tokensPerPass": "1.05",
+    "speedup": "0.96×",
+    "speedupOver": "against one token per pass, which runs at 341 tokens/sec here"
+   },
+   "status": "Stopped: 4562 tokens in 15.14 s."
+  }
+ ]
+}

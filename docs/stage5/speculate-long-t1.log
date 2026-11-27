@@ -1,0 +1,27 @@
+
+> gpt2-webgpu@0.1.0 bench /Users/amrit/Code/gpt2-webgpu
+> node scripts/bench.ts --mode speculate --tokens 3000 --slide 256 --runs 1 --temperature 1 --workloads code-sampled\,prose --precisions fp32\,int8-mixed
+
+Chrome 158.0.8127.37 (headless) -> http://localhost:5173/bench.html?mode=speculate&precisions=fp32%2Cint8-mixed&workloads=code-sampled%2Cprose&slide=256&temperature=1&tokens=3000&runs=1
+Adapter: apple / metal-3 / 0x0000 / Apple M4 Pro
+Browser: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 (headless)
+Power: AC Power, Low Power Mode off
+Engine: KV cache on, blocked matmul for many rows and split for one row, fast layernorm and attention. 3000 new tokens per run, 1 runs with drafting off and 1 with it on, alternating; medians across runs.
+Drafter: n-gram, shortest match 3 tokens, matches compared up to 16 tokens back over the 8 most recent occurrences. Draft length: adaptive, 1 doubling to 16.
+Tokens/sec is over the decode tokens (every token after the first), wall-clock from starting each pass to holding its sampled tokens. When the 1,024-token context fills, the most recent 256 tokens are kept and run again as a prompt; those passes are not counted as decode.
+
+weights    workload       prompt  off tok/s  on tok/s  speedup  passes with draft  drafted  accepted   rate  tok/pass  same tokens  = replay
+fp32       code-sampled       82        256       323    1.26x    1973        767     1845      1023    55%      1.52          yes         -
+fp32       prose              98        255       256    1.00x    2944        180      224        52    23%      1.02          yes         -
+int8-mixed code-sampled       82        355       484    1.36x    1400        555     2198      1596    73%      2.14          yes         -
+int8-mixed prose              98        352       347    0.99x    2934        224      288        62    22%      1.02          yes         -
+
+with draft: passes that carried a draft. rate: accepted draft tokens over drafted ones. tok/pass: decode tokens over decode passes (1.00 without drafting).
+
+code-sampled (the same code prompt, sampled at temperature 0.8 with top-k 40):
+  "\n  \nlet g = \"google%20company%20company%20company%20company%20company%20company%20company%20company%20corporate%20company%20company%20company%20company%20temporarily%20employer%20company%20company%20company%20company%20co-governor%20company%20company%20company%20company%20company%20company%20company%20company%20company%20company%20name%20company%20company%20company%20company%20company%20company%20company%20company%20…"
+
+prose (ordinary prose, sampled at temperature 0.8 with top-k 40):
+  " of the strong sunlight. There are some lights that have been lost, but there is no sight of them. They go and look for signs of boats, which they say all the way to the coast. The sea is so high that there are no sounds to speak of, just long black snoring at the bottom, and even then all that is seen, except their boat, is that of the white-haired and handsome man who has given them his life for the island. He is a…"
+
+Wrote /Users/amrit/Code/gpt2-webgpu/bench-results/speculate-long-headless.json

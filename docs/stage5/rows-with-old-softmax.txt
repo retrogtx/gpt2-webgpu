@@ -1,0 +1,32 @@
+Speculative decoding: FAIL
+  Rows of one pass against the same rows in passes of their own, bit for bit:
+    blocked / naive, fast layernorm and attention, fp32         9 rows after  60 cached: 363489 of 452313 logits DIFFER, by at most 1.83e-4
+    blocked / naive, fast layernorm and attention, fp32        17 rows after 100 cached: identical (854369 logits)
+    blocked / naive, fast layernorm and attention, fp32         5 rows after 126 cached: 229001 of 251285 logits DIFFER, by at most 1.37e-4
+    blocked / tiled, fast layernorm and attention, fp32         9 rows after  60 cached: 363489 of 452313 logits DIFFER, by at most 1.83e-4
+    blocked / tiled, fast layernorm and attention, fp32        17 rows after 100 cached: identical (854369 logits)
+    blocked / tiled, fast layernorm and attention, fp32         5 rows after 126 cached: 229001 of 251285 logits DIFFER, by at most 1.37e-4
+    blocked / blocked, fast layernorm and attention, fp32       9 rows after  60 cached: 369046 of 452313 logits DIFFER, by at most 1.53e-4
+    blocked / blocked, fast layernorm and attention, fp32      17 rows after 100 cached: identical (854369 logits)
+    blocked / blocked, fast layernorm and attention, fp32       5 rows after 126 cached: 173416 of 251285 logits DIFFER, by at most 7.63e-5
+    blocked / split, fast layernorm and attention, fp32         9 rows after  60 cached: 365526 of 452313 logits DIFFER, by at most 1.53e-4
+    blocked / split, fast layernorm and attention, fp32        17 rows after 100 cached: identical (854369 logits)
+    blocked / split, fast layernorm and attention, fp32         5 rows after 126 cached: 168545 of 251285 logits DIFFER, by at most 6.10e-5
+    blocked / split-transposed, fast layernorm and attention, fp32  9 rows after  60 cached: 372877 of 452313 logits DIFFER, by at most 1.53e-4
+    blocked / split-transposed, fast layernorm and attention, fp32 17 rows after 100 cached: identical (854369 logits)
+    blocked / split-transposed, fast layernorm and attention, fp32  5 rows after 126 cached: 176033 of 251285 logits DIFFER, by at most 6.87e-5
+    naive / naive, naive layernorm and attention, fp32          9 rows after  60 cached: identical (452313 logits)
+    naive / naive, naive layernorm and attention, fp32         17 rows after 100 cached: identical (854369 logits)
+    naive / naive, naive layernorm and attention, fp32          5 rows after 126 cached: identical (251285 logits)
+    blocked / split, naive layernorm and attention, fp32        9 rows after  60 cached: identical (452313 logits)
+    blocked / split, naive layernorm and attention, fp32       17 rows after 100 cached: identical (854369 logits)
+    blocked / split, naive layernorm and attention, fp32        5 rows after 126 cached: identical (251285 logits)
+    blocked / split, fast layernorm and attention, fp16         9 rows after  60 cached: 322667 of 452313 logits DIFFER, by at most 1.22e-4
+    blocked / split, fast layernorm and attention, fp16        17 rows after 100 cached: identical (854369 logits)
+    blocked / split, fast layernorm and attention, fp16         5 rows after 126 cached: 176271 of 251285 logits DIFFER, by at most 7.63e-5
+    blocked / split, fast layernorm and attention, int8         9 rows after  60 cached: 336784 of 452313 logits DIFFER, by at most 1.22e-4
+    blocked / split, fast layernorm and attention, int8        17 rows after 100 cached: identical (854369 logits)
+    blocked / split, fast layernorm and attention, int8         5 rows after 126 cached: 136740 of 251285 logits DIFFER, by at most 6.10e-5
+    blocked / split, fast layernorm and attention, int8-mixed   9 rows after  60 cached: 314945 of 452313 logits DIFFER, by at most 1.22e-4
+    blocked / split, fast layernorm and attention, int8-mixed  17 rows after 100 cached: identical (854369 logits)
+    blocked / split, fast layernorm and attention, int8-mixed   5 rows after 126 cached: 156397 of 251285 logits DIFFER, by at most 7.63e-5

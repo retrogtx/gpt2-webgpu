@@ -1,0 +1,163 @@
+Pass times, fp32, 768 positions cached, ms by rows: 1: 3.70, 2: 4.20, 3: 5.10, 5: 7.20, 9: 11.30, 17: 19.50
+
+Shortest match 1 tokens, the most recent earlier occurrence. Predicted speedup (accepted/drafted):
+policy            code-sampled         prose   geo. mean
+fixed 1         1.24x 827/18890.98x 244/2239      1.101x
+fixed 2         1.26x 1194/30440.84x 280/4405      1.031x
+fixed 3         1.18x 1360/40680.72x 290/6576      0.923x
+fixed 4         1.08x 1433/51310.63x 292/8759      0.823x
+fixed 6         0.92x 1528/71220.50x 297/13107      0.680x
+fixed 8         0.80x 1573/91300.42x 298/17464      0.576x
+fixed 12        0.62x 1618/131400.31x 298/26178      0.440x
+fixed 16        0.50x 1625/173850.25x 298/34882      0.353x
+adaptive 1..4   1.25x 1055/25740.96x 248/2461      1.097x
+adaptive 1..8   1.24x 1080/26830.96x 248/2461      1.095x
+adaptive 1..16  1.24x 1088/27550.96x 248/2461      1.092x
+adaptive 2..4   1.24x 1323/35680.84x 281/4482      1.019x
+adaptive 2..8   1.22x 1350/37460.84x 281/4482      1.013x
+adaptive 2..16  1.22x 1358/38260.84x 281/4482      1.010x
+adaptive 4..8   1.06x 1495/55150.63x 292/8779      0.815x
+adaptive 4..16  1.05x 1504/56550.63x 292/8779      0.810x
+oracle, to 16            1.71x         1.09x      1.366x
+
+Shortest match 1 tokens, the longest match among the 8 most recent occurrences. Predicted speedup (accepted/drafted):
+policy            code-sampled         prose   geo. mean
+fixed 1         1.29x 925/17910.99x 259/2224      1.130x
+fixed 2         1.33x 1285/28610.85x 296/4373      1.063x
+fixed 3         1.23x 1421/38850.72x 304/6534      0.945x
+fixed 4         1.12x 1486/49200.63x 308/8695      0.841x
+fixed 6         0.95x 1566/68970.50x 311/13022      0.692x
+fixed 8         0.82x 1611/88310.42x 312/17349      0.587x
+fixed 12        0.63x 1640/128850.31x 312/26003      0.445x
+fixed 16        0.51x 1651/169820.25x 312/34647      0.358x
+adaptive 1..4   1.31x 1192/25740.97x 269/2467      1.128x
+adaptive 1..8   1.31x 1220/27000.97x 269/2467      1.125x
+adaptive 1..16  1.30x 1230/27870.97x 269/2467      1.121x
+adaptive 2..4   1.30x 1414/33830.84x 297/4457      1.049x
+adaptive 2..8   1.29x 1453/35830.84x 297/4461      1.044x
+adaptive 2..16  1.28x 1464/36810.84x 297/4461      1.040x
+adaptive 4..8   1.09x 1530/53680.63x 308/8719      0.827x
+adaptive 4..16  1.07x 1538/55040.63x 308/8719      0.823x
+oracle, to 16            1.73x         1.10x      1.377x
+
+Shortest match 2 tokens, the most recent earlier occurrence. Predicted speedup (accepted/drafted):
+policy            code-sampled         prose   geo. mean
+fixed 1         1.30x 864/1298 1.00x 123/873      1.140x
+fixed 2         1.34x 1143/20380.94x 145/1702      1.124x
+fixed 3         1.29x 1271/26730.88x 149/2541      1.067x
+fixed 4         1.24x 1351/32430.82x 154/3368      1.011x
+fixed 6         1.12x 1426/44120.73x 156/5039      0.905x
+fixed 8         1.02x 1468/55420.66x 157/6706      0.817x
+fixed 12        0.83x 1497/79540.55x 157/10041      0.675x
+fixed 16        0.70x 1501/105270.47x 157/13369      0.571x
+adaptive 1..4   1.33x 1143/2016 0.99x 129/986      1.150x
+adaptive 1..8   1.32x 1167/2165 0.99x 129/986      1.144x
+adaptive 1..16  1.31x 1173/2247 0.99x 129/986      1.140x
+adaptive 2..4   1.30x 1244/25280.94x 145/1756      1.107x
+adaptive 2..8   1.29x 1286/27180.94x 145/1756      1.103x
+adaptive 2..16  1.29x 1305/27960.94x 145/1756      1.102x
+adaptive 4..8   1.21x 1402/36510.82x 154/3392      0.996x
+adaptive 4..16  1.20x 1421/37430.82x 154/3392      0.994x
+oracle, to 16            1.62x         1.05x      1.301x
+
+Shortest match 2 tokens, the longest match among the 8 most recent occurrences. Predicted speedup (accepted/drafted):
+policy            code-sampled         prose   geo. mean
+fixed 1         1.30x 865/1297 1.00x 124/872      1.141x
+fixed 2         1.35x 1158/20080.95x 150/1692      1.130x
+fixed 3         1.30x 1277/26550.88x 153/2529      1.070x
+fixed 4         1.23x 1343/32750.83x 158/3352      1.009x
+fixed 6         1.11x 1416/44720.73x 159/5021      0.902x
+fixed 8         1.00x 1453/56620.66x 160/6682      0.811x
+fixed 12        0.82x 1480/81580.55x 160/10005      0.669x
+fixed 16        0.69x 1491/106870.47x 160/13321      0.568x
+adaptive 1..4   1.32x 1127/2012 1.00x 133/987      1.147x
+adaptive 1..8   1.32x 1161/2142 1.00x 133/987      1.145x
+adaptive 1..16  1.31x 1171/2230 1.00x 133/987      1.141x
+adaptive 2..4   1.32x 1266/24680.94x 150/1748      1.117x
+adaptive 2..8   1.31x 1306/26600.94x 150/1752      1.112x
+adaptive 2..16  1.30x 1311/27860.94x 150/1752      1.104x
+adaptive 4..8   1.20x 1393/36550.82x 158/3376      0.995x
+adaptive 4..16  1.19x 1405/37630.82x 158/3376      0.991x
+oracle, to 16            1.61x         1.05x      1.300x
+
+Shortest match 3 tokens, the most recent earlier occurrence. Predicted speedup (accepted/drafted):
+policy            code-sampled         prose   geo. mean
+fixed 1         1.25x 746/1049  1.01x 48/184      1.123x
+fixed 2         1.29x 981/1628  1.00x 54/356      1.133x
+fixed 3         1.28x 1114/2043  0.98x 59/519      1.123x
+fixed 4         1.25x 1179/2463  0.97x 61/684      1.099x
+fixed 6         1.16x 1240/3326 0.94x 61/1024      1.043x
+fixed 8         1.08x 1281/4101 0.91x 62/1353      0.994x
+fixed 12        0.93x 1307/5829 0.86x 62/2021      0.896x
+fixed 16        0.80x 1314/7653 0.82x 62/2689      0.813x
+adaptive 1..4   1.29x 1003/1622  1.01x 52/224      1.140x
+adaptive 1..8   1.29x 1039/1762  1.01x 52/224      1.138x
+adaptive 1..16  1.27x 1047/1877  1.01x 52/224      1.132x
+adaptive 2..4   1.28x 1095/2010  0.99x 55/376      1.128x
+adaptive 2..8   1.26x 1129/2236  0.99x 55/380      1.120x
+adaptive 2..16  1.25x 1139/2328  0.99x 55/380      1.116x
+adaptive 4..8   1.22x 1226/2807  0.97x 61/692      1.086x
+adaptive 4..16  1.22x 1246/2867  0.97x 61/692      1.086x
+oracle, to 16            1.50x         1.02x      1.235x
+
+Shortest match 3 tokens, the longest match among the 8 most recent occurrences. Predicted speedup (accepted/drafted):
+policy            code-sampled         prose   geo. mean
+fixed 1         1.25x 742/1053  1.01x 48/184      1.122x
+fixed 2         1.29x 984/1622  1.00x 55/354      1.134x
+fixed 3         1.28x 1106/2067  0.98x 59/519      1.120x
+fixed 4         1.24x 1166/2515  0.97x 61/684      1.093x
+fixed 6         1.15x 1229/3392 0.94x 61/1024      1.037x
+fixed 8         1.06x 1261/4261 0.91x 62/1353      0.983x
+fixed 12        0.91x 1288/6057 0.86x 62/2021      0.885x
+fixed 16        0.79x 1297/7925 0.82x 62/2689      0.803x
+adaptive 1..4   1.28x 986/1629  1.01x 52/224      1.136x
+adaptive 1..8   1.28x 1015/1757  1.01x 52/224      1.133x
+adaptive 1..16  1.27x 1026/1845  1.01x 52/224      1.130x
+adaptive 2..4   1.28x 1086/2018  0.99x 55/376      1.126x
+adaptive 2..8   1.27x 1125/2180  0.99x 55/380      1.123x
+adaptive 2..16  1.26x 1135/2294  0.99x 55/380      1.117x
+adaptive 4..8   1.21x 1213/2827  0.97x 61/692      1.082x
+adaptive 4..16  1.20x 1225/2943  0.97x 61/692      1.078x
+oracle, to 16            1.49x         1.02x      1.232x
+
+Shortest match 4 tokens, the most recent earlier occurrence. Predicted speedup (accepted/drafted):
+policy            code-sampled         prose   geo. mean
+fixed 1          1.22x 652/841   1.00x 15/51      1.105x
+fixed 2         1.26x 855/1276   1.00x 20/92      1.122x
+fixed 3         1.26x 971/1566  1.00x 22/132      1.123x
+fixed 4         1.23x 1016/1907  0.99x 22/175      1.106x
+fixed 6         1.18x 1082/2462  0.99x 22/261      1.080x
+fixed 8         1.12x 1109/3062  0.98x 23/339      1.048x
+fixed 12        1.01x 1137/4250  0.96x 23/507      0.985x
+fixed 16        0.90x 1145/5534  0.95x 23/675      0.925x
+adaptive 1..4   1.25x 870/1344   1.00x 17/64      1.118x
+adaptive 1..8   1.25x 907/1474   1.00x 17/68      1.117x
+adaptive 1..16  1.24x 918/1549   1.00x 17/68      1.114x
+adaptive 2..4   1.25x 947/1612  1.00x 21/104      1.116x
+adaptive 2..8   1.24x 984/1760  1.00x 21/108      1.114x
+adaptive 2..16  1.23x 996/1862  1.00x 21/108      1.110x
+adaptive 4..8   1.21x 1059/2211  0.99x 22/179      1.095x
+adaptive 4..16  1.21x 1077/2283  0.99x 22/179      1.094x
+oracle, to 16            1.41x         1.01x      1.190x
+
+Shortest match 4 tokens, the longest match among the 8 most recent occurrences. Predicted speedup (accepted/drafted):
+policy            code-sampled         prose   geo. mean
+fixed 1          1.21x 644/849   1.00x 15/51      1.103x
+fixed 2         1.26x 861/1264   1.00x 20/92      1.124x
+fixed 3         1.26x 968/1575  1.00x 22/132      1.122x
+fixed 4         1.22x 1008/1939  0.99x 22/175      1.103x
+fixed 6         1.17x 1070/2534  0.99x 22/261      1.074x
+fixed 8         1.10x 1096/3166  0.98x 23/339      1.040x
+fixed 12        0.99x 1122/4430  0.96x 23/507      0.975x
+fixed 16        0.88x 1130/5774  0.95x 23/675      0.914x
+adaptive 1..4   1.24x 851/1352   1.00x 17/64      1.114x
+adaptive 1..8   1.24x 884/1440   1.00x 17/68      1.115x
+adaptive 1..16  1.24x 895/1505   1.00x 17/68      1.113x
+adaptive 2..4   1.25x 951/1592  1.00x 21/104      1.118x
+adaptive 2..8   1.25x 985/1728  1.00x 21/108      1.116x
+adaptive 2..16  1.24x 996/1822  1.00x 21/108      1.112x
+adaptive 4..8   1.21x 1052/2199  0.99x 22/179      1.095x
+adaptive 4..16  1.20x 1064/2319  0.99x 22/179      1.090x
+oracle, to 16            1.40x         1.01x      1.188x
+
+oracle: each pass drafts exactly the tokens that will be accepted, which no policy can know; it bounds what choosing the draft length better could add.

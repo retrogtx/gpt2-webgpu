@@ -1,0 +1,283 @@
+
+> gpt2-webgpu@0.1.0 compare /Users/amrit/Code/gpt2-webgpu
+> node scripts/compare.ts
+
+Chrome 158.0.8127.37 (headless) -> http://localhost:5173/compare.html
+Adapter: apple / metal-3
+Browser: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+Reference: PyTorch 2.15.0, transformers 5.24.1, cpu float32
+Tolerance per tensor: max abs err <= max(10 x fp32-vs-fp64 PyTorch gap, 0.000001 x max(1, max |reference|))
+Tokenizer vs Python: short match, long match
+
+Full forward pass, prompt "short" (8 tokens): PASS
+  tensor             max abs err mean abs err  max |ref|  tolerance  fp32-fp64
+  emb                    0.00e+0      0.00e+0      4.443    4.44e-6    1.64e-7  ok 
+  h.0                    1.53e-5      8.85e-7      104.0    3.00e-4    3.00e-5  ok 
+  h.1                    6.10e-5      1.02e-6      591.5    7.52e-3    7.52e-4  ok 
+  h.2                    7.32e-4      1.42e-6       2478    5.50e-2    5.50e-3  ok 
+  h.3                    4.88e-4      1.80e-6       2635    3.79e-2    3.79e-3  ok 
+  h.4                    4.88e-4      2.02e-6       2777    3.01e-2    3.01e-3  ok 
+  h.5                    4.88e-4      2.24e-6       2871    2.46e-2    2.46e-3  ok 
+  h.6                    4.88e-4      2.66e-6       2927    2.22e-2    2.22e-3  ok 
+  h.7                    4.88e-4      3.07e-6       2962    2.23e-2    2.23e-3  ok 
+  h.8                    4.88e-4      3.57e-6       2983    2.02e-2    2.02e-3  ok 
+  h.9                    4.88e-4      4.23e-6       2993    2.07e-2    2.07e-3  ok 
+  h.10                   4.88e-4      5.13e-6       2995    2.06e-2    2.06e-3  ok 
+  h.11                   9.16e-4      6.76e-6      359.2    3.59e-2    3.59e-3  ok 
+  ln_f                   1.34e-4      7.55e-7      277.9    3.61e-3    3.61e-4  ok 
+  logits                 1.14e-4      2.40e-5      179.8    3.51e-3    3.51e-4  ok 
+  123/123 tensors within tolerance; worst is h.1.attn.probs at 27.1% of its tolerance
+  final logits top-1: match; top-5: match; max logit err in top-5 4.58e-5
+  argmax matches PyTorch at 8/8 positions
+
+Full forward pass, prompt "long" (131 tokens): PASS
+  tensor             max abs err mean abs err  max |ref|  tolerance  fp32-fp64
+  emb                    0.00e+0      0.00e+0      4.546    4.55e-6    8.94e-8  ok 
+  h.0                    1.07e-4      9.45e-7      95.12    7.40e-4    7.40e-5  ok 
+  h.1                    4.27e-4      1.05e-6      597.5    7.02e-3    7.02e-4  ok 
+  h.2                    4.27e-4      1.59e-6       2463    8.43e-3    8.43e-4  ok 
+  h.3                    4.88e-4      2.09e-6       2619    1.61e-2    1.61e-3  ok 
+  h.4                    7.32e-4      2.35e-6       2761    1.57e-2    1.57e-3  ok 
+  h.5                    9.77e-4      2.65e-6       2854    1.62e-2    1.62e-3  ok 
+  h.6                    9.77e-4      3.04e-6       2911    1.75e-2    1.75e-3  ok 
+  h.7                    9.77e-4      3.60e-6       2945    1.93e-2    1.93e-3  ok 
+  h.8                    1.22e-3      4.32e-6       2966    1.82e-2    1.82e-3  ok 
+  h.9                    1.22e-3      5.26e-6       2977    1.68e-2    1.68e-3  ok 
+  h.10                   1.22e-3      6.57e-6       2978    1.80e-2    1.80e-3  ok 
+  h.11                   1.34e-3      8.56e-6      356.6    1.34e-2    1.34e-3  ok 
+  ln_f                   1.98e-4      9.69e-7      287.8    2.89e-3    2.89e-4  ok 
+  logits                 3.05e-4      4.14e-5      317.7    7.65e-3    7.65e-4  ok 
+  123/123 tensors within tolerance; worst is h.5.mlp at 37.9% of its tolerance
+  final logits top-1: match; top-5: match; max logit err in top-5 3.05e-5
+  argmax matches PyTorch at 131/131 positions
+
+KV cache, short: prefill of all 8 tokens: PASS
+  tensor             max abs err mean abs err  max |ref|  tolerance  fp32-fp64
+  emb                    0.00e+0      0.00e+0      4.443    4.44e-6    1.64e-7  ok 
+  h.0                    1.53e-5      8.85e-7      104.0    3.00e-4    3.00e-5  ok 
+  h.1                    6.10e-5      1.02e-6      591.5    7.52e-3    7.52e-4  ok 
+  h.2                    7.32e-4      1.42e-6       2478    5.50e-2    5.50e-3  ok 
+  h.3                    4.88e-4      1.80e-6       2635    3.79e-2    3.79e-3  ok 
+  h.4                    4.88e-4      2.02e-6       2777    3.01e-2    3.01e-3  ok 
+  h.5                    4.88e-4      2.24e-6       2871    2.46e-2    2.46e-3  ok 
+  h.6                    4.88e-4      2.66e-6       2927    2.22e-2    2.22e-3  ok 
+  h.7                    4.88e-4      3.07e-6       2962    2.23e-2    2.23e-3  ok 
+  h.8                    4.88e-4      3.57e-6       2983    2.02e-2    2.02e-3  ok 
+  h.9                    4.88e-4      4.23e-6       2993    2.07e-2    2.07e-3  ok 
+  h.10                   4.88e-4      5.13e-6       2995    2.06e-2    2.06e-3  ok 
+  h.11                   9.16e-4      6.76e-6      359.2    3.59e-2    3.59e-3  ok 
+  ln_f                   1.34e-4      7.55e-7      277.9    3.61e-3    3.61e-4  ok 
+  logits                 1.14e-4      2.40e-5      179.8    3.51e-3    3.51e-4  ok 
+  123/123 tensors within tolerance; worst is h.1.attn.probs at 27.1% of its tolerance
+  final logits top-1: match; top-5: match; max logit err in top-5 4.58e-5
+  argmax matches PyTorch at 8/8 positions
+
+KV cache, short: prefill of 3, then 5 one-token decode steps: PASS
+  tensor             max abs err mean abs err  max |ref|  tolerance  fp32-fp64
+  emb                    0.00e+0      0.00e+0      4.443    4.44e-6    1.64e-7  ok 
+  h.0                    1.53e-5      8.85e-7      104.0    3.00e-4    3.00e-5  ok 
+  h.1                    6.10e-5      1.02e-6      591.5    7.52e-3    7.52e-4  ok 
+  h.2                    7.32e-4      1.42e-6       2478    5.50e-2    5.50e-3  ok 
+  h.3                    4.88e-4      1.80e-6       2635    3.79e-2    3.79e-3  ok 
+  h.4                    4.88e-4      2.02e-6       2777    3.01e-2    3.01e-3  ok 
+  h.5                    4.88e-4      2.24e-6       2871    2.46e-2    2.46e-3  ok 
+  h.6                    4.88e-4      2.66e-6       2927    2.22e-2    2.22e-3  ok 
+  h.7                    4.88e-4      3.07e-6       2962    2.23e-2    2.23e-3  ok 
+  h.8                    4.88e-4      3.57e-6       2983    2.02e-2    2.02e-3  ok 
+  h.9                    4.88e-4      4.23e-6       2993    2.07e-2    2.07e-3  ok 
+  h.10                   4.88e-4      5.13e-6       2995    2.06e-2    2.06e-3  ok 
+  h.11                   9.16e-4      6.76e-6      359.2    3.59e-2    3.59e-3  ok 
+  ln_f                   1.34e-4      7.55e-7      277.9    3.61e-3    3.61e-4  ok 
+  logits                 1.14e-4      2.40e-5      179.8    3.51e-3    3.51e-4  ok 
+  123/123 tensors within tolerance; worst is h.1.attn.probs at 27.1% of its tolerance
+  final logits top-1: match; top-5: match; max logit err in top-5 4.58e-5
+  argmax matches PyTorch at 8/8 positions
+
+KV cache, long: prefill of all 131 tokens: PASS
+  tensor             max abs err mean abs err  max |ref|  tolerance  fp32-fp64
+  emb                    0.00e+0      0.00e+0      4.546    4.55e-6    8.94e-8  ok 
+  h.0                    1.07e-4      9.45e-7      95.12    7.40e-4    7.40e-5  ok 
+  h.1                    4.27e-4      1.05e-6      597.5    7.02e-3    7.02e-4  ok 
+  h.2                    4.27e-4      1.59e-6       2463    8.43e-3    8.43e-4  ok 
+  h.3                    4.88e-4      2.09e-6       2619    1.61e-2    1.61e-3  ok 
+  h.4                    7.32e-4      2.35e-6       2761    1.57e-2    1.57e-3  ok 
+  h.5                    9.77e-4      2.65e-6       2854    1.62e-2    1.62e-3  ok 
+  h.6                    9.77e-4      3.04e-6       2911    1.75e-2    1.75e-3  ok 
+  h.7                    9.77e-4      3.60e-6       2945    1.93e-2    1.93e-3  ok 
+  h.8                    1.22e-3      4.32e-6       2966    1.82e-2    1.82e-3  ok 
+  h.9                    1.22e-3      5.26e-6       2977    1.68e-2    1.68e-3  ok 
+  h.10                   1.22e-3      6.57e-6       2978    1.80e-2    1.80e-3  ok 
+  h.11                   1.34e-3      8.56e-6      356.6    1.34e-2    1.34e-3  ok 
+  ln_f                   1.98e-4      9.69e-7      287.8    2.89e-3    2.89e-4  ok 
+  logits                 3.05e-4      4.14e-5      317.7    7.65e-3    7.65e-4  ok 
+  123/123 tensors within tolerance; worst is h.5.mlp at 37.9% of its tolerance
+  final logits top-1: match; top-5: match; max logit err in top-5 3.05e-5
+  argmax matches PyTorch at 131/131 positions
+
+KV cache, long: prefill of 5, then 126 one-token decode steps: PASS
+  tensor             max abs err mean abs err  max |ref|  tolerance  fp32-fp64
+  emb                    0.00e+0      0.00e+0      4.546    4.55e-6    8.94e-8  ok 
+  h.0                    1.07e-4      9.45e-7      95.12    7.40e-4    7.40e-5  ok 
+  h.1                    4.27e-4      1.05e-6      597.5    7.02e-3    7.02e-4  ok 
+  h.2                    4.27e-4      1.59e-6       2463    8.43e-3    8.43e-4  ok 
+  h.3                    4.88e-4      2.09e-6       2619    1.61e-2    1.61e-3  ok 
+  h.4                    7.32e-4      2.35e-6       2761    1.57e-2    1.57e-3  ok 
+  h.5                    9.77e-4      2.65e-6       2854    1.62e-2    1.62e-3  ok 
+  h.6                    9.77e-4      3.04e-6       2911    1.75e-2    1.75e-3  ok 
+  h.7                    9.77e-4      3.60e-6       2945    1.93e-2    1.93e-3  ok 
+  h.8                    1.22e-3      4.32e-6       2966    1.82e-2    1.82e-3  ok 
+  h.9                    1.22e-3      5.26e-6       2977    1.68e-2    1.68e-3  ok 
+  h.10                   1.22e-3      6.57e-6       2978    1.80e-2    1.80e-3  ok 
+  h.11                   1.34e-3      8.56e-6      356.6    1.34e-2    1.34e-3  ok 
+  ln_f                   1.98e-4      9.69e-7      287.8    2.89e-3    2.89e-4  ok 
+  logits                 3.05e-4      4.14e-5      317.7    7.65e-3    7.65e-4  ok 
+  123/123 tensors within tolerance; worst is h.5.mlp at 37.9% of its tolerance
+  final logits top-1: match; top-5: match; max logit err in top-5 3.05e-5
+  argmax matches PyTorch at 131/131 positions
+
+Option logits=last, last row against the reference: short max abs err 1.14e-4 (tolerance 3.51e-3) ok; long max abs err 1.07e-4 (tolerance 7.65e-3) ok
+
+Greedy generation: 64/64 tokens match PyTorch (smallest reference top-1/top-2 gap 0.0136)
+  " not a programming language. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model"
+
+KV cache, greedy: 64/64 tokens match PyTorch
+
+Other kernels, same reference and tolerance. A matmul kernel's name means it is selected for both many rows and one row;
+fast is the fast layernorm and attention kernels with the naive matmul; blocked/split+fast is everything on:
+  kernels                pass                                                  tensors worst tensor     % of tol  top-1/5  argmax
+  tiled                  short: full forward pass                              123/123 h.1.attn.probs       27.1  match    8/8  PASS
+  tiled                  short: prefill of all 8 tokens with the cache         123/123 h.1.attn.probs       27.1  match    8/8  PASS
+  tiled                  short: prefill of 3, then 5 one-token decode steps    123/123 h.1.attn.probs       27.1  match    8/8  PASS
+  tiled                  long: full forward pass                               123/123 h.5.mlp              37.9  match    131/131  PASS
+  tiled                  long: prefill of all 131 tokens with the cache        123/123 h.5.mlp              37.9  match    131/131  PASS
+  tiled                  long: prefill of 5, then 126 one-token decode steps   123/123 h.5.mlp              37.9  match    131/131  PASS
+  tiled                  greedy with the KV cache: 64/64 tokens match PyTorch
+  blocked                short: full forward pass                              123/123 h.2.ln_1             25.9  match    8/8  PASS
+  blocked                short: prefill of all 8 tokens with the cache         123/123 h.2.ln_1             25.9  match    8/8  PASS
+  blocked                short: prefill of 3, then 5 one-token decode steps    123/123 h.2.ln_1             25.9  match    8/8  PASS
+  blocked                long: full forward pass                               123/123 h.0.ln_1             32.3  match    131/131  PASS
+  blocked                long: prefill of all 131 tokens with the cache        123/123 h.0.ln_1             32.3  match    131/131  PASS
+  blocked                long: prefill of 5, then 126 one-token decode steps   123/123 h.0.ln_1             32.3  match    131/131  PASS
+  blocked                greedy with the KV cache: 64/64 tokens match PyTorch
+  split                  short: full forward pass                              123/123 h.7.ln_1             23.8  match    8/8  PASS
+  split                  short: prefill of all 8 tokens with the cache         123/123 h.7.ln_1             23.8  match    8/8  PASS
+  split                  short: prefill of 3, then 5 one-token decode steps    123/123 h.7.ln_1             23.8  match    8/8  PASS
+  split                  long: full forward pass                               123/123 h.0.ln_1             32.3  match    131/131  PASS
+  split                  long: prefill of all 131 tokens with the cache        123/123 h.0.ln_1             32.3  match    131/131  PASS
+  split                  long: prefill of 5, then 126 one-token decode steps   123/123 h.0.ln_1             32.3  match    131/131  PASS
+  split                  greedy with the KV cache: 64/64 tokens match PyTorch
+  split-transposed       short: full forward pass                              123/123 h.2.ln_1             21.6  match    8/8  PASS
+  split-transposed       short: prefill of all 8 tokens with the cache         123/123 h.2.ln_1             21.6  match    8/8  PASS
+  split-transposed       short: prefill of 3, then 5 one-token decode steps    123/123 h.2.ln_1             21.6  match    8/8  PASS
+  split-transposed       long: full forward pass                               123/123 h.0.ln_1             32.3  match    131/131  PASS
+  split-transposed       long: prefill of all 131 tokens with the cache        123/123 h.0.ln_1             32.3  match    131/131  PASS
+  split-transposed       long: prefill of 5, then 126 one-token decode steps   123/123 h.0.ln_1             32.3  match    131/131  PASS
+  split-transposed       greedy with the KV cache: 64/64 tokens match PyTorch
+  fast                   short: full forward pass                              123/123 h.8.mlp.act          19.1  match    8/8  PASS
+  fast                   short: prefill of all 8 tokens with the cache         123/123 h.8.mlp.act          19.1  match    8/8  PASS
+  fast                   short: prefill of 3, then 5 one-token decode steps    123/123 h.7.attn.probs       24.1  match    8/8  PASS
+  fast                   long: full forward pass                               123/123 h.4.mlp              17.7  match    131/131  PASS
+  fast                   long: prefill of all 131 tokens with the cache        123/123 h.4.mlp              17.7  match    131/131  PASS
+  fast                   long: prefill of 5, then 126 one-token decode steps   123/123 h.11.mlp.act         50.1  match    131/131  PASS
+  fast                   greedy with the KV cache: 64/64 tokens match PyTorch
+  blocked/split+fast     short: full forward pass                              123/123 h.8.attn             23.5  match    8/8  PASS
+  blocked/split+fast     short: prefill of all 8 tokens with the cache         123/123 h.8.attn             23.5  match    8/8  PASS
+  blocked/split+fast     short: prefill of 3, then 5 one-token decode steps    123/123 h.0.ln_1             17.9  match    8/8  PASS
+  blocked/split+fast     long: full forward pass                               123/123 h.7.attn             17.3  match    131/131  PASS
+  blocked/split+fast     long: prefill of all 131 tokens with the cache        123/123 h.7.attn             17.3  match    131/131  PASS
+  blocked/split+fast     long: prefill of 5, then 126 one-token decode steps   123/123 h.2.ln_1             16.0  match    131/131  PASS
+  blocked/split+fast     greedy with the KV cache: 64/64 tokens match PyTorch
+
+Quantized weights, blocked/split+fast, each against PyTorch running the same quantized weights,
+same rule, with each tensor's rounding scale the larger of the gaps measured with the quantized and with the fp32 weights:
+  fp16                   weights on the GPU identical to PyTorch's (SHA-256)     49/49 tensors, quantized in 0.3 s  PASS
+  fp16                   short: full forward pass                              123/123 h.0.mlp.act          38.1  match    8/8  PASS
+  fp16                   short: prefill of all 8 tokens with the cache         123/123 h.0.mlp.act          38.1  match    8/8  PASS
+  fp16                   short: prefill of 3, then 5 one-token decode steps    123/123 h.0.mlp.act          38.1  match    8/8  PASS
+  fp16                   long: full forward pass                               123/123 h.6.mlp.act          15.6  match    131/131  PASS
+  fp16                   long: prefill of all 131 tokens with the cache        123/123 h.6.mlp.act          15.6  match    131/131  PASS
+  fp16                   long: prefill of 5, then 126 one-token decode steps   123/123 h.0.attn.probs       15.7  match    131/131  PASS
+  fp16                   greedy with the KV cache: 64/64 tokens match PyTorch
+  int8                   weights on the GPU identical to PyTorch's (SHA-256)     49/49 tensors, quantized in 2.5 s  PASS
+  int8                   short: full forward pass                              123/123 h.0.mlp              19.8  match    8/8  PASS
+  int8                   short: prefill of all 8 tokens with the cache         123/123 h.0.mlp              19.8  match    8/8  PASS
+  int8                   short: prefill of 3, then 5 one-token decode steps    123/123 h.0.mlp              19.8  match    8/8  PASS
+  int8                   long: full forward pass                               123/123 h.4.mlp              37.6  match    131/131  PASS
+  int8                   long: prefill of all 131 tokens with the cache        123/123 h.4.mlp              37.6  match    131/131  PASS
+  int8                   long: prefill of 5, then 126 one-token decode steps   123/123 h.4.mlp              37.6  match    131/131  PASS
+  int8                   greedy with the KV cache: 64/64 tokens match PyTorch
+  int8-mixed             weights on the GPU identical to PyTorch's (SHA-256)     49/49 tensors, quantized in 0.1 s  PASS
+  int8-mixed             short: full forward pass                              123/123 h.9.mlp.act          30.5  match    8/8  PASS
+  int8-mixed             short: prefill of all 8 tokens with the cache         123/123 h.9.mlp.act          30.5  match    8/8  PASS
+  int8-mixed             short: prefill of 3, then 5 one-token decode steps    123/123 h.9.mlp.act          30.5  match    8/8  PASS
+  int8-mixed             long: full forward pass                               123/123 h.5.mlp              24.7  match    131/131  PASS
+  int8-mixed             long: prefill of all 131 tokens with the cache        123/123 h.5.mlp              24.7  match    131/131  PASS
+  int8-mixed             long: prefill of 5, then 126 one-token decode steps   123/123 h.5.mlp              24.7  match    131/131  PASS
+  int8-mixed             greedy with the KV cache: 64/64 tokens match PyTorch
+  int8-tensor            weights on the GPU identical to PyTorch's (SHA-256)     49/49 tensors, quantized in 1.9 s  PASS
+  int8-tensor            short: full forward pass                              123/123 h.4.attn.probs       83.9  match    8/8  PASS
+  int8-tensor            short: prefill of all 8 tokens with the cache         123/123 h.4.attn.probs       83.9  match    8/8  PASS
+  int8-tensor            short: prefill of 3, then 5 one-token decode steps    123/123 h.4.attn.probs       83.9  match    8/8  PASS
+  int8-tensor            long: full forward pass                               123/123 h.7.ln_2             36.9  match    131/131  PASS
+  int8-tensor            long: prefill of all 131 tokens with the cache        123/123 h.7.ln_2             36.9  match    131/131  PASS
+  int8-tensor            long: prefill of 5, then 126 one-token decode steps   123/123 h.7.ln_2             36.9  match    131/131  PASS
+  int8-tensor            greedy with the KV cache: 64/64 tokens match PyTorch
+
+Settings switched during greedy generation at fp32 (6: logits for the last position only; 12: KV cache on; 20: blocked matmul for many rows; 26: split matmul for one row; 32: fast layernorm and attention; 40: KV cache off; 46: KV cache on; 52: naive kernels; 58: the naive baseline):
+  64/64 tokens match PyTorch, 64/64 match the plain greedy run
+Weight precision switched during greedy generation, each stretch against a fresh run at that precision from the text before it:
+  fp32 from token 0: 16/16; int8 from token 16: 16/16; fp16 from token 32: 16/16; int8-mixed from token 48: 16/16
+
+Speculative decoding: PASS
+  Rows of one pass against the same rows in passes of their own, bit for bit:
+    blocked / naive, fast layernorm and attention, fp32         9 rows after  60 cached: identical (452313 logits)
+    blocked / naive, fast layernorm and attention, fp32        17 rows after 100 cached: identical (854369 logits)
+    blocked / naive, fast layernorm and attention, fp32         5 rows after 126 cached: identical (251285 logits)
+    blocked / tiled, fast layernorm and attention, fp32         9 rows after  60 cached: identical (452313 logits)
+    blocked / tiled, fast layernorm and attention, fp32        17 rows after 100 cached: identical (854369 logits)
+    blocked / tiled, fast layernorm and attention, fp32         5 rows after 126 cached: identical (251285 logits)
+    blocked / blocked, fast layernorm and attention, fp32       9 rows after  60 cached: identical (452313 logits)
+    blocked / blocked, fast layernorm and attention, fp32      17 rows after 100 cached: identical (854369 logits)
+    blocked / blocked, fast layernorm and attention, fp32       5 rows after 126 cached: identical (251285 logits)
+    blocked / split, fast layernorm and attention, fp32         9 rows after  60 cached: identical (452313 logits)
+    blocked / split, fast layernorm and attention, fp32        17 rows after 100 cached: identical (854369 logits)
+    blocked / split, fast layernorm and attention, fp32         5 rows after 126 cached: identical (251285 logits)
+    blocked / split-transposed, fast layernorm and attention, fp32  9 rows after  60 cached: identical (452313 logits)
+    blocked / split-transposed, fast layernorm and attention, fp32 17 rows after 100 cached: identical (854369 logits)
+    blocked / split-transposed, fast layernorm and attention, fp32  5 rows after 126 cached: identical (251285 logits)
+    naive / naive, naive layernorm and attention, fp32          9 rows after  60 cached: identical (452313 logits)
+    naive / naive, naive layernorm and attention, fp32         17 rows after 100 cached: identical (854369 logits)
+    naive / naive, naive layernorm and attention, fp32          5 rows after 126 cached: identical (251285 logits)
+    blocked / split, naive layernorm and attention, fp32        9 rows after  60 cached: identical (452313 logits)
+    blocked / split, naive layernorm and attention, fp32       17 rows after 100 cached: identical (854369 logits)
+    blocked / split, naive layernorm and attention, fp32        5 rows after 126 cached: identical (251285 logits)
+    blocked / split, fast layernorm and attention, fp16         9 rows after  60 cached: identical (452313 logits)
+    blocked / split, fast layernorm and attention, fp16        17 rows after 100 cached: identical (854369 logits)
+    blocked / split, fast layernorm and attention, fp16         5 rows after 126 cached: identical (251285 logits)
+    blocked / split, fast layernorm and attention, int8         9 rows after  60 cached: identical (452313 logits)
+    blocked / split, fast layernorm and attention, int8        17 rows after 100 cached: identical (854369 logits)
+    blocked / split, fast layernorm and attention, int8         5 rows after 126 cached: identical (251285 logits)
+    blocked / split, fast layernorm and attention, int8-mixed   9 rows after  60 cached: identical (452313 logits)
+    blocked / split, fast layernorm and attention, int8-mixed  17 rows after 100 cached: identical (854369 logits)
+    blocked / split, fast layernorm and attention, int8-mixed   5 rows after 126 cached: identical (251285 logits)
+  Greedy, drafting off and on, against PyTorch:
+    short, blocked / split, fast layernorm and attention, fp32           off 64/64, on 64/64, on = off 64/64; 46 of 48 drafts accepted in 17 passes, 1 rejections, 54 tokens after the first
+    forecast, blocked / split, fast layernorm and attention, fp32        off 96/96, on 96/96, on = off 96/96; 31 of 66 drafts accepted in 64 passes, 14 rejections, 89 tokens after the first
+    code, blocked / split, fast layernorm and attention, fp32            off 96/96, on 96/96, on = off 96/96; 59 of 89 drafts accepted in 36 passes, 8 rejections, 85 tokens after the first
+    short, naive / naive, naive layernorm and attention, fp32            off 64/64, on 64/64, on = off 64/64; 46 of 48 drafts accepted in 17 passes, 1 rejections, 54 tokens after the first
+    forecast, naive / naive, naive layernorm and attention, fp32         off 96/96, on 96/96, on = off 96/96; 31 of 66 drafts accepted in 64 passes, 14 rejections, 89 tokens after the first
+    code, naive / naive, naive layernorm and attention, fp32             off 96/96, on 96/96, on = off 96/96; 59 of 89 drafts accepted in 36 passes, 8 rejections, 85 tokens after the first
+  Sampling (temperature 0.8, top-k 40, seed 1), drafting off against on:
+    forecast, blocked / split, fast layernorm and attention, fp32        160/160 tokens identical; 54 of 102 drafts accepted, 19 rejections
+    code, blocked / split, fast layernorm and attention, fp32            160/160 tokens identical; 101 of 133 drafts accepted, 15 rejections
+    forecast, blocked / split, fast layernorm and attention, fp16        160/160 tokens identical; 63 of 109 drafts accepted, 16 rejections
+    code, blocked / split, fast layernorm and attention, fp16            160/160 tokens identical; 75 of 122 drafts accepted, 21 rejections
+    forecast, blocked / split, fast layernorm and attention, int8        160/160 tokens identical; 52 of 98 drafts accepted, 23 rejections
+    code, blocked / split, fast layernorm and attention, int8            160/160 tokens identical; 23 of 56 drafts accepted, 18 rejections
+    forecast, blocked / split, fast layernorm and attention, int8-mixed  160/160 tokens identical; 51 of 106 drafts accepted, 21 rejections
+    code, blocked / split, fast layernorm and attention, int8-mixed      160/160 tokens identical; 37 of 76 drafts accepted, 19 rejections
+  Past the end of the context (code, 2200 tokens, the context slid to 256 tokens 2 times): 2200/2200 tokens identical with drafting off and on; 1935 of 2094 drafts accepted
+KV cache, sampling (temperature 0.8, top-k 40, seed 1): 64/64 tokens identical with the cache off and on
+  " I'm a culture builder, I'm a community builder, I'm a writer, I'm a musician, I'm a philosopher, I'm a programmer, I'm a scholar, I'm a musician, I'm a writer, I'm a musician...and I'm doing an incredibly beautiful and complex series of things"
+
+PASS
