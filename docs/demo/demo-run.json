@@ -1,0 +1,152 @@
+{
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "recordedAt": "2026-11-27T09:01:53.555Z",
+  "promptCharacters": 1971,
+  "temperature": "0.8",
+  "seed": "1",
+  "status": "Stopped: 11304 tokens in 78.47 s.",
+  "steps": [
+    {
+      "step": "naive baseline",
+      "rate": "3.1",
+      "gauge": "1.7 GB/s",
+      "gaugeShare": "1% of the measured peak; 1.5 GB/s over the whole token",
+      "prefill": "338 ms",
+      "prefillOf": "last prefill: 413 tokens in one pass, 0.82 ms each",
+      "caption": "No cache: every token reruns the whole text. The matmuls are busy with the arithmetic for every row, and memory is barely used.",
+      "medianRate": "3.1",
+      "minRate": "3.0",
+      "maxRate": "3.2"
+    },
+    {
+      "step": "last-position logits",
+      "rate": "4.0",
+      "gauge": "2.3 GB/s",
+      "gaugeShare": "1% of the measured peak; 2.0 GB/s over the whole token",
+      "prefill": "338 ms",
+      "prefillOf": "last prefill: 413 tokens in one pass, 0.82 ms each",
+      "caption": "No cache: every token reruns the whole text. The matmuls are busy with the arithmetic for every row, and memory is barely used.",
+      "medianRate": "4.1",
+      "minRate": "4.0",
+      "maxRate": "4.2"
+    },
+    {
+      "step": "KV cache",
+      "rate": "33.9",
+      "gauge": "26 GB/s",
+      "gaugeShare": "10% of the measured peak; 17 GB/s over the whole token",
+      "prefill": "257 ms",
+      "prefillOf": "last prefill: 477 tokens in one pass, 0.54 ms each",
+      "caption": "One GPU thread per output walks a whole row of weights alone, so most of the GPU waits. The matmuls use 10% of the memory bandwidth.",
+      "medianRate": "34.7",
+      "minRate": "33.4",
+      "maxRate": "36.2"
+    },
+    {
+      "step": "prompt matmul: blocked",
+      "rate": "32.5",
+      "gauge": "27 GB/s",
+      "gaugeShare": "11% of the measured peak; 16 GB/s over the whole token",
+      "prefill": "118 ms",
+      "prefillOf": "last prefill: 776 tokens in one pass, 0.15 ms each",
+      "caption": "One GPU thread per output walks a whole row of weights alone, so most of the GPU waits. The matmuls use 11% of the memory bandwidth.",
+      "medianRate": "32.5",
+      "minRate": "31.9",
+      "maxRate": "33.5"
+    },
+    {
+      "step": "token matmul: split",
+      "rate": "75.1",
+      "gauge": "218 GB/s",
+      "gaugeShare": "86% of the measured peak; 37 GB/s over the whole token",
+      "prefill": "34 ms",
+      "prefillOf": "last prefill: 256 tokens in one pass, 0.13 ms each",
+      "caption": "The matmuls now read the weights at 86% of the peak. Most of each token is layernorm and attention, still on their slow kernels.",
+      "medianRate": "83.0",
+      "minRate": "59.2",
+      "maxRate": "100.2"
+    },
+    {
+      "step": "fast layernorm and attention",
+      "rate": "246",
+      "gauge": "222 GB/s",
+      "gaugeShare": "88% of the measured peak; 122 GB/s over the whole token",
+      "prefill": "23 ms",
+      "prefillOf": "last prefill: 256 tokens in one pass, 0.09 ms each",
+      "caption": "Decode is memory-bound: every token reads 494 MB of weights, and the matmuls read them at 88% of the fastest this GPU can.",
+      "medianRate": "229.1",
+      "minRate": "188.7",
+      "maxRate": "252.0"
+    },
+    {
+      "step": "fp16 weights",
+      "rate": "306",
+      "gauge": "177 GB/s",
+      "gaugeShare": "70% of the measured peak; 76 GB/s over the whole token",
+      "prefill": "18 ms",
+      "prefillOf": "last prefill: 256 tokens in one pass, 0.07 ms each",
+      "caption": "Fewer bytes per token (247 MB), so tokens/sec went up, but GB/s went down: the matmuls no longer wait for memory. They are busy turning each stored weight into a number.",
+      "medianRate": "295.9",
+      "minRate": "263.2",
+      "maxRate": "335.9"
+    },
+    {
+      "step": "int8 weights",
+      "rate": "310",
+      "gauge": "103 GB/s",
+      "gaugeShare": "41% of the measured peak; 39 GB/s over the whole token",
+      "prefill": "24 ms",
+      "prefillOf": "last prefill: 256 tokens in one pass, 0.09 ms each",
+      "caption": "Fewer bytes per token (124 MB), so tokens/sec went up, but GB/s went down: the matmuls no longer wait for memory. They are busy turning each stored weight into a number.",
+      "medianRate": "317.5",
+      "minRate": "250.8",
+      "maxRate": "365.0"
+    },
+    {
+      "step": "int8-mixed weights",
+      "rate": "329",
+      "gauge": "138 GB/s",
+      "gaugeShare": "55% of the measured peak; 54 GB/s over the whole token",
+      "prefill": "25 ms",
+      "prefillOf": "last prefill: 256 tokens in one pass, 0.10 ms each",
+      "caption": "Fewer bytes per token (162 MB), so tokens/sec went up, but GB/s went down: the matmuls no longer wait for memory. They are busy turning each stored weight into a number.",
+      "medianRate": "314.4",
+      "minRate": "178.6",
+      "maxRate": "355.6"
+    }
+  ],
+  "marks": [
+    {
+      "t": 11.224100000023842,
+      "label": "last-position logits"
+    },
+    {
+      "t": 18.36839999997616,
+      "label": "KV cache on"
+    },
+    {
+      "t": 27.261799999952316,
+      "label": "prompt matmul: blocked"
+    },
+    {
+      "t": 33.26939999997616,
+      "label": "token matmul: split"
+    },
+    {
+      "t": 42.29,
+      "label": "fast layernorm and attention"
+    },
+    {
+      "t": 51.301399999976155,
+      "label": "fp16 weights"
+    },
+    {
+      "t": 60.322799999952316,
+      "label": "int8 weights"
+    },
+    {
+      "t": 69.33889999997616,
+      "label": "int8-mixed weights"
+    }
+  ]
+}
