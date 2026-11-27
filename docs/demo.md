@@ -6,7 +6,7 @@ Part of [gpt2-webgpu](../README.md). File paths in this document are relative to
 
 `pnpm dev` serves the page at http://localhost:5173. It runs one generation and lets every optimization be switched while the text streams, so the effect of each is something you watch, not something you compare across two runs. **Play the tour** plays the whole story unattended, and `pnpm record` records the page playing it.
 
-The screenshots in this document are from the recording of the tour, made on AC power with other jobs using the CPU, so the rates in them are about half of the quiet-machine rates in the tables below. [What the recordings measured](#what-the-recordings-measured) has both.
+The screenshots in this document are from the recording of the tour, made on AC power on a quiet machine. [What the recordings measured](#what-the-recordings-measured) has both.
 
 ## What is on the page
 
@@ -124,21 +124,23 @@ The whole-token figure depends on the token rate, and so on the context length. 
 
 ## What the recordings measured
 
-**The recording of the tour** (`docs/demo/demo-run.json`; 2026-11-27, 92.8 seconds, Chrome 158.0.8127.37 in a visible window, the page at 1280 x 720 at 1.5 device pixels per pixel, captured at 1920 x 1080). MacBook Pro, Apple M4 Pro, 16-core GPU, 24 GB, on AC power with Low Power Mode off, but with six CPU jobs from other work running on the machine (load average 10), which the end card says. Its int8-mixed rate is 49% under the first page's quiet-machine recording, so it shows the page and the story; its rates are not the project's results.
+**The recording of the tour** (`docs/demo/demo-run.json`; 2026-11-27, 92.4 seconds, Chrome 158.0.8127.37 in a visible window, the page at 1280 x 720 at 1.5 device pixels per pixel, captured at 1920 x 1080). MacBook Pro, Apple M4 Pro, 16-core GPU, 24 GB, on AC power with Low Power Mode off and no other jobs running (load average 3.2 when it began). Its int8-mixed rate is 15% under the first page's recording, in three takes in a row (247, 262, 265); why was not investigated. The tour measures each step for the few seconds after its switch, and these are the page's numbers, not benchmark numbers.
 
 | Step | Median tokens/sec in this recording | The first page's recording, quiet machine on AC |
 | --- | ---: | ---: |
-| naive baseline | 1.6 | 3.1 |
-| KV cache and last-position logits | 32.4 | 34.7 |
-| blocked and split matmuls | 68.7 | 80.0 |
-| fast layernorm and attention | 133 | 224.3 |
-| fp16 weights | 153 | 290.8 |
-| int8-mixed weights | 160 | 313.0 |
-| code, speculative decoding off | 185 | 324 (sampled code) |
-| code, speculative decoding on | 583 | 858 (sampled code) |
-| prose, speculative decoding on | 171 | 324.1 |
+| naive baseline | 2.8 | 3.1 |
+| KV cache and last-position logits | 34.0 | 34.7 |
+| blocked and split matmuls | 74.6 | 80.0 |
+| fast layernorm and attention | 206 | 224.3 |
+| fp16 weights | 244 | 290.8 |
+| int8-mixed weights | 265 | 313.0 |
+| code, speculative decoding off | 259 | 324 (sampled code) |
+| code, speculative decoding on | 892 | 858 (sampled code) |
+| prose, speculative decoding on | 270 | 324.1 |
 
-On the prose the recording's own comparison read 0.82x against one token per pass, at 1.00 tokens per pass. A headless run of the same tour a few minutes earlier, with two of those jobs running instead of six, read 2.6, 34, 75, 210, 245, 251, then 256 and 712 on code and 267 on prose.
+On the prose the recording's own comparison read 0.79x against one token per pass, at 1.02 tokens per pass. An earlier take the same day, with six CPU jobs from other work running, read 1.6, 32, 69, 133, 153, 160, then 185 and 583 on code and 171 on prose.
+
+**The transcript.** `demo-run.json` holds the prompt and every token the page wrote in each beat of the recording, so the text in the video can be read: GPT-2 writes what it writes, and a video is shown to people. `pnpm record` saves it for every take. **Music** is added afterwards by `pnpm score`; [music.md](demo/music.md) has the two tracks, their licenses, and the measured loudness.
 
 ### The page stays smooth while the model is slow
 
@@ -150,17 +152,17 @@ The page now hands a slow pass over many rows to the GPU six kernels at a time a
 
 | Distinct frames per second, of the video's 30 | First recording | This recording |
 | --- | ---: | ---: |
-| title card (still by design) | 4.2 | 4.7 |
-| naive baseline | 3.0 | 20.2 |
-| step 1, KV cache | 8.3 | 15.9 |
-| step 2, matmul kernels | 16.6 | 18.4 |
-| step 3, layernorm and attention | 17.8 | 18.6 |
-| the gauge (close shot) | 12.5 | 11.2 |
-| step 4, smaller weights | 18.0 | 18.2 |
-| step 5 on code | 16.0 | 16.0 |
-| step 5 on prose | 15.2 | 15.3 |
+| title card (still by design) | 4.2 | 4.5 |
+| naive baseline | 3.0 | 22.3 |
+| step 1, KV cache | 8.3 | 16.2 |
+| step 2, matmul kernels | 16.6 | 19.0 |
+| step 3, layernorm and attention | 17.8 | 18.9 |
+| the gauge (close shot) | 12.5 | 10.3 |
+| step 4, smaller weights | 18.0 | 18.5 |
+| step 5 on code | 16.0 | 15.8 |
+| step 5 on prose | 15.2 | 15.0 |
 
-By 10-second window the first recording had 40 and 54 distinct frames in its first two windows and 144 to 182 after; this one has 132 and 184, then 147 to 193. The page updates its numbers 10 times a second and its chart 5, so a close shot with no text in it tops out near 11; streaming text and the sweeping line account for the rest.
+By 10-second window the first recording had 40 and 54 distinct frames in its first two windows and 144 to 182 after; this one has 143 and 190, then 141 to 199. The page updates its numbers 10 times a second and its chart 5, so a close shot with no text in it tops out near 11; streaming text and the sweeping line account for the rest.
 
 **What it costs.** With the option off and on in turn, six pairs of nine-token runs on the 413-token prompt in a visible window gave medians of 2.44 and 2.39 tokens/sec for the naive baseline: 2%. Under heavier load earlier the same day, five kernels at a time cost 11% (1.65 against 1.47, three pairs). The page drawing at all is most of that: the waits themselves are about a millisecond each. Fast passes are not split (a pass under 150 ms goes whole, since splitting an all-kernels prefill took it from 66 ms to 164 ms when every kernel was its own piece), and one-row passes never are. The switch is "Keep the page drawing during slow passes" under Details; the tour always uses it, and the baseline rate on its end card is the rate with it on.
 
