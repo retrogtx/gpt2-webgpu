@@ -29,7 +29,7 @@ export interface GenerateOptions extends SamplingOptions {
   /**
    * Hand a pass over more than one row to the GPU this many kernels at a time; see
    * RunOptions.kernelsPerSubmit. Read before every pass, so it can change while text is
-   * streaming. One-row passes are short and are never split.
+   * streaming. One-row passes and passes carrying a draft are short and are never split.
    */
   manyRowKernelsPerSubmit?: number;
 }
@@ -48,7 +48,7 @@ export interface GeneratedToken {
    * token whose pass had to fill the KV cache again; "decode" for every other token.
    */
   phase: "prefill" | "decode";
-  /** Rows the pass processed: the whole sequence without the cache or in a prefill, one in a cached decode step. */
+  /** Rows the pass processed: the whole sequence without the cache or in a prefill, one in a cached decode step, the draft plus one when the step carries a draft. */
   rows: number;
   /** GPU nanoseconds per kernel, on the passes profileEvery picked. */
   profile?: { name: string; ns: number }[];
@@ -66,10 +66,10 @@ export interface GeneratedToken {
 
 /**
  * Whether a KV cache filled under one set of options can be used as it is under another.
- * The cache holds keys and values. They depend on the weights, so not across precisions;
- * they do not depend on which kernels computed them, beyond rounding. A change of the
- * many-row matmul kernel is still treated as a reason to refill, because the prefill is the
- * only pass that kernel takes part in with the cache on: refilling is how the change shows.
+ * The cached keys and values depend on the weights, so not across precisions; beyond
+ * rounding, they do not depend on which kernels computed them. A change of the many-row
+ * matmul kernel still forces a refill: with the cache on, the prefill is the only pass that
+ * kernel takes part in, so refilling is how the change shows.
  */
 export function cacheSurvives(before: EngineOptions, after: EngineOptions): boolean {
   return before.kvCache && after.kvCache && before.precision === after.precision && before.matmul === after.matmul;

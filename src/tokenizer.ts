@@ -1,5 +1,5 @@
-// GPT-2's byte-pair encoding. The engine is hand-written; the tokenizer is a library for now.
-// r50k_base is the 50,257-token vocabulary GPT-2 shipped with.
+// GPT-2's byte-pair encoding, from a library. r50k_base is the 50,257-token vocabulary
+// GPT-2 shipped with.
 import { decode as bpeDecode, encode as bpeEncode } from "gpt-tokenizer/encoding/r50k_base";
 
 export const END_OF_TEXT = 50256;

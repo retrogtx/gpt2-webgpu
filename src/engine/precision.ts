@@ -7,9 +7,9 @@ import type { Storage } from "../model/quantize.ts";
  * fp32, and for int8 each output is multiplied by its scale before the bias is added.
  * Everything else in a kernel, the arithmetic included, stays fp32 and stays as written.
  *
- * int8 weights are packed four to a u32, which is how WGSL can hold them at all, and
- * unpack4xI8 turns one u32 back into four integers. It is one of the packed 4x8 integer
- * builtins, a WGSL language feature rather than a device feature.
+ * int8 weights are packed four to a u32, since WGSL has no 8-bit type, and unpack4xI8 turns
+ * one u32 back into four integers. It is one of the packed 4x8 integer builtins, a WGSL
+ * language feature rather than a device feature.
  */
 
 const F16 = "enable f16;\n";

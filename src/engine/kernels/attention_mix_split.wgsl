@@ -4,11 +4,12 @@
 // buffer (the QKV projection's output in a full pass, a layer's cache with the KV cache).
 //
 // With one row there are only n_embd outputs, each a sum over every position so far: a long
-// serial loop in few invocations. Three differences from those kernels. The sum over positions is shared: SPLIT invocations
-// each add up a short slice of j and leave a partial sum in workgroup storage, and the first
-// of them combines the partials. Each invocation computes 4 adjacent outputs, which are one
-// vec4 of a value row, so every probability it loads is used 4 times. And the sum stops at
-// the row's own position, since the probabilities after it are exactly zero.
+// serial loop in few invocations. Three differences from those kernels. The sum over
+// positions is shared: SPLIT invocations each add up a short slice of j and leave a partial
+// sum in workgroup storage, and the first of them combines the partials. Each invocation
+// computes 4 adjacent outputs, which are one vec4 of a value row, so every probability it
+// loads is used 4 times. And the sum stops at the row's own position, since the
+// probabilities after it are exactly zero.
 //
 // New row i sits at sequence position start + i. Dispatch (n_embd / 4 / ITEMS, count).
 

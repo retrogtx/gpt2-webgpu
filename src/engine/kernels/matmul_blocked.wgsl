@@ -1,8 +1,8 @@
 // out[r, n] = sum_k x[r, k] * w[k, n] + bias[n]
 // Register blocking: one invocation computes a 4 x 4 block of the output (4 rows, 4 columns)
 // and keeps all 16 running sums in registers. Each step of its loop covers 4 values of k and
-// loads 8 vec4s, 4 from x and 4 from w, for 64 multiply-adds: 8 multiply-adds per value
-// loaded, where the naive kernel gets half of one.
+// loads 8 vec4s, 4 from x and 4 from w, for 64 multiply-adds: 8 multiply-adds per load,
+// where the naive kernel gets half of one.
 //
 // Same bindings and Params as matmul_naive.wgsl, read as vec4s. k must be a multiple of 4,
 // and so must n unless the weights are stored (n, k).

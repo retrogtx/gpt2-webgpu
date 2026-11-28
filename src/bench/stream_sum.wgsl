@@ -12,7 +12,7 @@ struct Params {
 @group(0) @binding(1) var<storage, read> data: array<vec4<f32>>;
 @group(0) @binding(2) var<storage, read_write> out: array<f32>;
 
-const GROUP: u32 = 64u; // invocations per workgroup
+const GROUP: u32 = 64u;
 
 @compute @workgroup_size(GROUP)
 fn main(@builtin(global_invocation_id) id: vec3<u32>) {

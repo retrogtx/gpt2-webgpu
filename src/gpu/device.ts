@@ -1,6 +1,6 @@
 export class WebGpuUnavailable extends Error {}
 
-/** The limits later stages size their kernels and buffers against. */
+/** The limits the kernels and buffers are sized against. */
 export const REPORTED_LIMITS = [
   "maxBufferSize",
   "maxStorageBufferBindingSize",
@@ -22,9 +22,7 @@ export interface GpuReport {
   shaderF16: boolean;
   timestampQuery: boolean;
   features: string[];
-  /** What the adapter supports. */
   adapterLimits: Record<(typeof REPORTED_LIMITS)[number], number>;
-  /** What the device was actually created with. */
   deviceLimits: Record<(typeof REPORTED_LIMITS)[number], number>;
 }
 

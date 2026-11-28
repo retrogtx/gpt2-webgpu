@@ -40,7 +40,6 @@ export interface SafetensorsFile extends SafetensorsHeader {
 
 const MAX_HEADER_BYTES = 100_000_000;
 
-/** Reads the header length from the first 8 bytes of a file. */
 export function headerLength(first8: Uint8Array): number {
   if (first8.byteLength < 8) throw new Error("safetensors: file is shorter than its 8-byte length prefix");
   const n = new DataView(first8.buffer, first8.byteOffset, 8).getBigUint64(0, true);

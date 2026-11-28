@@ -6,14 +6,13 @@
 // demo-run.json also holds the transcript: the prompt and every token the page wrote in each beat,
 // so what the video shows can be read before it is shown to anyone.
 //
-// It then checks its own take: frames that differ from the one before, per second, in each beat of
+// The script then checks its own take: frames that differ from the one before, per second, in each beat of
 // the tour. A beat in which the model is running and that falls far below the others is a page that
 // stalled, and the take fails.
 //
-// The video is a straight recording: the script presses "Play the tour" and does nothing else.
-// The title card, the narration, the camera moves, the pointer, and the end card with the
-// run's own numbers are all the page's. Frames come from Chrome's own screencast of the page,
-// so only the page is captured and nothing else on the screen. The system ffmpeg encodes them.
+// The script only presses "Play the tour": the title card, narration, camera moves, pointer, and
+// end card with the run's own numbers are all the page's. Frames come from Chrome's screencast of
+// the page, so nothing else on the screen is captured. The system ffmpeg encodes them.
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -30,7 +29,7 @@ const endHold = Number(arg("end", "7")) * 1000;
 const viewport = { width: 1280, height: 720 };
 const WIDTH = 1920;
 const HEIGHT = 1080;
-// The stills: the beat each is taken in, how far into it, and its name.
+// ms is how far into its beat a still is taken.
 const STILLS: { beat: string; ms: number; name: string }[] = [
   { beat: "title", ms: 2500, name: "title" },
   { beat: "baseline", ms: 3000, name: "baseline" },

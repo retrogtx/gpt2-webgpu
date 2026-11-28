@@ -1,5 +1,5 @@
 // out[r, n] = sum_k x[r, k] * w[k, n] + bias[n]
-// The classic tiled matmul. A workgroup of TILE x TILE invocations computes a TILE x TILE
+// Tiled matmul. A workgroup of TILE x TILE invocations computes a TILE x TILE
 // block of the output. The inner dimension is walked DEPTH values at a time: the workgroup
 // first copies a TILE x DEPTH piece of x and a DEPTH x TILE piece of w into workgroup
 // storage, each invocation loading DEPTH / TILE values of each, and after a barrier every

@@ -42,7 +42,7 @@ export function sinceLastSwitch(run: Run): number | null {
   return median(run.samples.filter((sample) => sample.t >= from).map((sample) => sample.rate));
 }
 
-// The tour's camera enlarges the page up to this much, so the chart is drawn with that many more pixels.
+// Extra canvas pixels per CSS pixel, so the chart stays sharp when the tour's camera enlarges the page.
 const OVERSAMPLE = 1.6;
 
 export function drawChart(canvas: HTMLCanvasElement, run: Run | null) {

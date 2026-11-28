@@ -3,18 +3,20 @@
 //   pnpm bench --config last                generation, logits for the last position only
 //   pnpm bench --config kv-cache            generation with the KV cache
 //   pnpm bench --tokens 1000 --runs 1       how far and how many times (default 256 tokens, 3 runs)
-//   pnpm bench --mode prefill               one pass over prompts of several lengths, all three configurations
+//   pnpm bench --mode prefill               one pass over prompts of several lengths: KV cache with the naive, tiled, and blocked matmul
 //   pnpm bench --mode breakdown             where the time of a cached decode step goes
 //   pnpm bench --mode quality               what each weight precision does to memory and to the output
 //   pnpm bench --mode passes                what a cached pass over 1, 2, 3, 5, 9, 17 rows costs, and the break-even acceptance rate
 //   pnpm bench --mode speculate             speculative decoding off and on, on each workload of src/bench/workloads.ts
+//   pnpm bench --mode kernels               each matmul kernel alone on random data, at GPT-2's matrix shapes
+//   pnpm bench --mode roofline              how fast the GPU reads memory: a kernel that only sums a large buffer
 //   pnpm bench --precision fp16             weights stored as fp16, int8, int8-mixed, or int8-tensor (needs --matmul blocked --matvec split)
 //   pnpm bench --headed                     visible Chrome window
 //
 // Time is wall-clock (performance.now) around each pass: from starting it to holding the
 // result after the logits were read back from the GPU, so work is only counted once it has
-// finished. The breakdown also uses GPU timestamp queries, and starts Chrome with
-// --enable-webgpu-developer-features so those are not rounded to 100 microseconds.
+// finished. The profiling modes also use GPU timestamp queries; every mode but generation starts
+// Chrome with --enable-webgpu-developer-features so those are not rounded to 100 microseconds.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -48,7 +50,7 @@ function powerState(): string {
 }
 const power = powerState();
 
-// Options that are passed straight to the page when given.
+// Options passed straight to the page when given.
 const passed = ["lengths", "kernels", "rows", "shapes", "mb", "configs", "matmul", "matvec", "others", "reps", "precision", "precisions", "workloads", "maxDraft", "minDraft", "policy", "minMatch", "maxMatch", "candidates", "slide", "temperature"].filter((name) => process.argv.includes(`--${name}`)).map((name) => `&${name}=${encodeURIComponent(arg(name, ""))}`).join("");
 const url = mode === "generate" ? `bench.html?run=1&${CONFIGS[config]}&tokens=${tokens}&runs=${runs}${passed}` : `bench.html?mode=${mode}${passed}` + ((mode === "quality" || mode === "speculate") && process.argv.includes("--tokens") ? "&tokens=" + tokens : "") + (mode === "speculate" && process.argv.includes("--runs") ? "&runs=" + runs : "");
 const report = await withPage(url, (page) => pageResult<BenchReport>(page, "__bench", 3_600_000), { args: mode === "generate" ? [] : ["--enable-webgpu-developer-features"] });

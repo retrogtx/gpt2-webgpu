@@ -1,4 +1,4 @@
-// Puts a music track under a recording of the tour, without touching the picture.
+// Puts a music track under a recording of the tour.
 //   pnpm score --track audio/pad.wav                       renders/demo.mp4 -> renders/demo-pad.mp4
 //   pnpm score --video a.mp4 --track b.wav --out c.mp4     other files
 //   pnpm score --track b.wav --lufs -22                     a quieter bed (default -20 LUFS integrated)

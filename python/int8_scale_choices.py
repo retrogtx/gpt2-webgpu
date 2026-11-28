@@ -1,4 +1,4 @@
-"""Which int8 scale costs what: a PyTorch-only experiment behind the README's stage 4 notes.
+"""Which int8 scale costs what, measured in PyTorch alone.
 
 Quantizes GPT-2 small's matmul weights to int8 with the scale taken along different axes,
 for the block matrices and the embedding table separately, and measures perplexity and

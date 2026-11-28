@@ -1,8 +1,8 @@
 import type { Engine } from "./engine.ts";
 
 /**
- * The fastest this project's reference machine (Apple M4 Pro, 16-core GPU) was measured to
- * read memory from a compute shader: pnpm bench --mode roofline, stage 3.
+ * The fastest a compute shader was measured to read memory on the reference machine
+ * (Apple M4 Pro, 16-core GPU): pnpm bench --mode roofline.
  */
 export const MEASURED_PEAK_GB_PER_SEC = 252;
 /** Apple's published memory bandwidth for the M4 Pro. Quoted, not verified here. */

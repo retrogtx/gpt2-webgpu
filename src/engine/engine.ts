@@ -20,8 +20,8 @@ import { MATMUL_KERNELS, type MatmulKernel, type MatmulName } from "./matmul.ts"
 import { embeddingForPrecision, matmulForPrecision } from "./precision.ts";
 
 /**
- * Runtime switches. The defaults are the naive baseline, and every optimization a later
- * stage adds is another value here, so before and after are measurable in one build.
+ * Runtime switches. The defaults are the naive baseline, and every optimization is another
+ * value here, so before and after are measurable in one build.
  */
 export interface EngineOptions {
   /** The matmul kernel for passes over more than one row: a prefill, and every pass without the KV cache. */
@@ -78,25 +78,24 @@ export interface RunOptions {
    */
   skipCompute?: boolean;
   /**
-   * Cached passes only. Run every row through the kernels a one-row pass uses, whatever the
-   * number of rows, and return the logits of every row. Each row's arithmetic is then the
-   * same as if it had been computed alone in its own pass, bit for bit, which is what lets
-   * speculative decoding check several draft tokens in one pass and still emit exactly the
-   * tokens that one-token steps would. At most MAX_ROWS_WITH_LOGITS rows.
+   * Cached passes only. Run every row through the kernels a one-row pass uses and return
+   * every row's logits. Each row's arithmetic is then bit for bit what it would be alone in
+   * its own pass, so speculative decoding can check several draft tokens in one pass and
+   * still emit exactly the tokens one-token steps would. At most MAX_ROWS_WITH_LOGITS rows.
    */
   everyRow?: boolean;
   /**
-   * Hand the GPU the pass a few kernels at a time: submit this many kernels as one command
-   * buffer and wait for them to finish before submitting the next. The kernels, their order,
-   * and their buffers are the same, so the result is the same, bit for bit; the comparison
-   * checks that. The demo page asks for it on slow many-row passes, which otherwise hold the
-   * GPU until their token is done and leave the browser unable to draw a frame. Each wait
-   * costs about a millisecond, so no benchmark sets it. Unset: the whole pass at once.
+   * Submit this many kernels as one command buffer and wait for them to finish before
+   * submitting the next. The kernels, their order, and their buffers are the same, so the
+   * result is the same, bit for bit; the comparison checks that. The demo page asks for it
+   * on slow many-row passes, which otherwise hold the GPU until their token is done and
+   * leave the browser unable to draw a frame. Each wait costs about a millisecond, so no
+   * benchmark sets it. Unset: the whole pass at once.
    */
   kernelsPerSubmit?: number;
 }
 
-/** What the demo page asks for on slow many-row passes: six kernels, about half a layer, at a time. */
+/** kernelsPerSubmit on the demo page's slow many-row passes: about half a layer at a time. */
 export const DEMO_KERNELS_PER_SUBMIT = 6;
 
 /** The most rows a pass can return logits for with everyRow: 32 rows of logits are 6.4 MB. */
@@ -121,7 +120,7 @@ export interface ForwardResult {
 const GRID = 8; // 2D kernels: one invocation per output element
 const ROWS = 64; // one invocation per row
 const FLAT = 256; // elementwise kernels
-const MIX_ITEMS = 4; // attention_mix_split: groups of 4 outputs per workgroup
+const MIX_ITEMS = 4; // attention_mix_split: items of 4 outputs per workgroup
 
 // Every step is described for `count` rows that sit at sequence positions
 // start .. start + count - 1. A full forward pass is start = 0, count = sequence length.
@@ -133,7 +132,7 @@ interface ComputeStep {
   paramsBuffer: GPUBuffer;
   params: (count: number, start: number) => Uint32Array<ArrayBuffer>;
   workgroups: (count: number, start: number) => [number, number, number];
-  /** Used in place of the four fields above when the pass has exactly one row. */
+  /** Replaces pipeline, bindGroup, params, and workgroups when the pass has exactly one row or is an everyRow pass. */
   oneRow?: Pick<ComputeStep, "pipeline" | "bindGroup" | "params" | "workgroups">;
   output: GPUBuffer;
   /** Shape of the output for tracing, or null when the output is not a tensor of its own (cache appends). */
@@ -163,7 +162,7 @@ interface Plan {
   logits: GPUBuffer;
   /** In the cached plan: the output head over every row with the one-row kernel, for everyRow passes. */
   rowLogits?: ComputeStep;
-  /** The count and start the params buffers currently hold. */
+  /** The count, start, and everyRow the params buffers currently hold. */
   paramsWrittenFor: string;
 }
 
@@ -624,7 +623,7 @@ export class Engine {
 
   /**
    * Runs the whole model over `tokens` and resolves once the last position's logits have
-   * been read back, which is the point at which the GPU work is known to be finished.
+   * been read back, which is when the GPU work is known to be finished.
    */
   async forward(tokens: ArrayLike<number>, options: RunOptions = {}): Promise<ForwardResult> {
     if (tokens.length < 1 || tokens.length > this.maxTokens) throw new Error(`Sequence length ${tokens.length} is outside 1..${this.maxTokens}`);
@@ -634,8 +633,8 @@ export class Engine {
   /**
    * The KV-cache path: runs only `newTokens`, which follow the `cachedLength` positions
    * already in the cache, and adds their keys and values to it. The first call after
-   * `reset` is the prefill over the whole prompt; later calls pass one token each.
-   * Resolves with the logits of the last new token.
+   * `reset` is the prefill over the whole prompt; later calls pass one token, or one token
+   * and the draft after it. Resolves with the logits of the last new token.
    */
   async extend(newTokens: ArrayLike<number>, options: RunOptions = {}): Promise<ForwardResult> {
     const start = this.cachedLengthValue;

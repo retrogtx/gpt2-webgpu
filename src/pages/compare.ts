@@ -39,8 +39,8 @@ export interface CompareReport {
   greedyCached: GreedyResult;
   /**
    * Every matmul kernel other than the naive one, selected for both many rows and one row,
-   * then the fast layernorm and attention kernels, alone and with the fastest
-   * matmul kernels. Each: the full pass, a cached prefill of the whole prompt, and a short
+   * then the fast layernorm and attention kernels, alone and with the blocked and split
+   * matmuls. Each: the full pass, a cached prefill of the whole prompt, and a short
    * prefill followed by one-token decode steps, on both prompts, and greedy generation with
    * the cache.
    */
@@ -132,7 +132,6 @@ async function run(): Promise<CompareReport> {
     lastRows.push({ name: prompt.name, ids: prompt.token_ids, expected: tensorF32(reference, "logits").slice((logits.shape[0] - 1) * vocab), tolerance: tolerance(logits) });
   }
 
-  // The same forward pass with logits computed for the last position only.
   await engine.setOptions({ ...BASELINE_OPTIONS, logits: "last" });
   const lastPositionOnly: CompareReport["lastPositionOnly"] = [];
   for (const row of lastRows) {

@@ -1,7 +1,7 @@
-// Starts the Vite dev server and drives the real, installed Google Chrome against it.
-// The Mac's GPU is used through Metal in both headless and headed mode; every script
-// prints the adapter and refuses a software fallback, so a number can never silently
-// come from SwiftShader.
+// Starts the Vite dev server and drives the installed Google Chrome against it.
+// The Mac's GPU is used through Metal in both headless and headed mode. bench and compare
+// print the adapter and refuse a software fallback (assertRealGpu), so a number cannot
+// silently come from SwiftShader.
 import { join } from "node:path";
 import { chromium, type Page } from "playwright-core";
 import { createServer } from "vite";

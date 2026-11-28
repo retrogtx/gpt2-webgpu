@@ -51,7 +51,7 @@ describe("quantize", () => {
 
 describe("digest", () => {
   it("hashes the stored bytes followed by the scales", async () => {
-    // SHA-256 of the bytes 01 02 03 04 followed by 1.0f little-endian (00 00 80 3f).
+    // 1.0f little-endian is 00 00 80 3f.
     const withScale = await digest({ data: new Uint8Array([1, 2, 3, 4]), scale: new Float32Array([1]) });
     const concatenated = await digest({ data: new Uint8Array([1, 2, 3, 4, 0, 0, 0x80, 0x3f]), scale: null });
     expect(withScale).toBe(concatenated);

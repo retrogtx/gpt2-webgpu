@@ -20,8 +20,8 @@ const PRECISIONS = [
 ].map((p) => ({ ...p, decode: load<GenerateBench>("kv-cache-blocked-split-fast" + suffix(p.name) + "-1000"), breakdown: load<BreakdownBench>("breakdown-split-fast" + suffix(p.name)) }));
 const prefill = load<PrefillBench>("prefill");
 const quality = load<QualityBench>("quality");
-// What stage 3b said halving and quartering the bytes could give at most, at a short context:
-// the fp32 step with its matmul time divided by 2 and by 4.
+// The most that halving and quartering the bytes could give at a short context, in tokens/sec
+// (docs/stage3b.md): the fp32 step with its matmul time divided by 2 and by 4.
 const CEILING: Record<string, number> = { fp16: 408, int8: 529 };
 
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];

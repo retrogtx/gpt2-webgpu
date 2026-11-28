@@ -1,6 +1,6 @@
 // Measurement only: the split matrix-times-vector kernel with scalar loads and both weight
 // layouts, so the effect of the layout (stride) and of the invocation count (SPLIT) can be
-// measured one at a time, with nothing else changing. SPLIT = 1 is the naive kernel.
+// measured one at a time. SPLIT = 1 is the naive kernel.
 
 struct Params {
   rows: u32,

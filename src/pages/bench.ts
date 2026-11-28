@@ -43,7 +43,7 @@ export interface PrefillBench {
   reps: number;
   /**
    * ms[lengthIndex][rep]: wall-clock milliseconds from starting the pass to holding the last position's logits.
-   * profiles[lengthIndex]: GPU nanoseconds per kernel for one more, untimed-by-the-clock pass; empty without timestamp queries.
+   * profiles[lengthIndex]: GPU nanoseconds per kernel for one further pass the clock does not time; empty without timestamp queries.
    */
   configs: { name: string; options: EngineOptions; ms: number[][]; profiles: { name: string; ns: number }[][] }[];
 }
@@ -432,7 +432,7 @@ document.querySelector<HTMLImageElement>("#precision-chart")!.src = precisionCha
 
 const median = (values: number[]) => [...values].sort((x, y) => x - y)[Math.floor(values.length / 2)];
 
-/** Shows a kernel-level result in the page; pnpm bench prints the same numbers. */
+/** Tables for the kernels, roofline, and quality modes; pnpm bench prints the same numbers. */
 function renderTable(report: BenchReport) {
   let html = "";
   if (report.mode === "kernels") {

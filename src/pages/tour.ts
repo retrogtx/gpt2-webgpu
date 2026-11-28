@@ -1,7 +1,7 @@
 // The guided tour: one button that plays the whole story on the real page. It sets the prompt,
-// starts generation, presses each switch in the order the project built them, moves the page's
-// own camera to what matters, and writes the narration for each beat. Every number it shows,
-// the end card included, is measured while it plays.
+// starts generation, presses each switch in the journey's order, moves the page's own camera
+// to what matters, and writes the narration for each beat. Every number it shows, the end
+// card included, is measured while it plays.
 import prosePrompt from "../../scripts/record-prompt.txt?raw";
 import { WORKLOADS } from "../bench/workloads.ts";
 import { BASELINE_OPTIONS, type EngineOptions } from "../engine/engine.ts";
@@ -196,7 +196,6 @@ export function createTour(api: TourApi) {
     await sleep(160);
     action();
   };
-  /** Moves the camera to a step of the journey, then presses a control in it. */
   /** One switch of the journey: the whole page stays in frame with the text and the number lit, the step is lifted, and the pointer presses it. */
   const flip = async (step: string, control: HTMLElement, action: () => void, slowModel = false) => {
     if (slowModel) await afterToken();
@@ -297,7 +296,6 @@ export function createTour(api: TourApi) {
     await sleep(4700);
     note("kvCache");
 
-    // Step 2: the matmul kernels.
     beat("matmul");
     await flip("step-matmul", choice("matmul", "blocked"), () => {
       api.narrate("Step 2 · Matmul kernels", "Rewrite the matmul, the kernel every layer leans on, so the whole GPU works on each token.");
@@ -311,7 +309,6 @@ export function createTour(api: TourApi) {
     await sleep(4300);
     note("matmul");
 
-    // Step 3: layernorm and attention.
     beat("others");
     await flip("step-others", $("others"), () => {
       api.narrate("Step 3 · Layernorm and attention", "Give layernorm and attention the same treatment. What is left is mostly reading weights from memory.");

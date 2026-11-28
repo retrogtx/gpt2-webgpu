@@ -53,7 +53,7 @@ const SPECULATE_HINT = "Guess the next tokens by copying what followed the same 
 const SPECULATE_NEEDS_CACHE = "Needs the KV cache: a draft is checked by one cached pass. Turn the KV cache on first.";
 const LOOKS_LIKE_CODE = /(^|\n)[ \t]*(def |class |import |function |const |let |var |#include |public |return )|[{};]\s*(\n|$)/;
 
-/** Lights an element up for a moment. */
+/** Replays the element's .changed animation; reading offsetWidth forces the reflow that lets it restart. */
 function flash(element: Element) {
   element.classList.remove("changed");
   void (element as HTMLElement).offsetWidth;
@@ -129,7 +129,7 @@ async function main() {
   await engine.setOptions(BASELINE_OPTIONS);
   const canProfile = device.features.has("timestamp-query");
 
-  // The controls. wanted is what they show; while text is streaming it is applied after the token in flight.
+  // wanted is what the controls show; while text is streaming it is applied after the token in flight.
   let wanted: EngineOptions = { ...BASELINE_OPTIONS };
   let wantedSpeculate = false;
   let pending: { options: EngineOptions; speculate: boolean; keep: boolean } | null = null;
@@ -192,7 +192,7 @@ async function main() {
     }
     if (speculate !== wantedSpeculate) flash($("step-speculate"));
     if (next.precision !== "fp32" && !quantizedAllowed(next)) {
-      // The engine refuses quantized weights with the older kernels, so the weights go back to fp32 and the page says so.
+      // The engine reads quantized weights only with the blocked and split matmuls, so the weights go back to fp32 and the page says so.
       note = "Weights are back to fp32: " + next.precision + " weights are read only by the blocked and split matmuls.";
       next.precision = "fp32";
     }
@@ -350,7 +350,6 @@ async function main() {
     if (withChart) drawChart(chart, run);
   };
 
-  // The details drawer.
   const setDrawer = (open: boolean) => {
     drawerOpen = open;
     $("details").classList.toggle("shown", open);
@@ -408,8 +407,8 @@ async function main() {
       };
       output.append(lead());
       const ids: number[] = [];
-      // Everything this page has written, for a script that needs the text itself (the tour keeps a transcript for scripts/record.ts).
       const fresh: number[] = [];
+      // Everything this page has written; the tour builds the transcript scripts/record.ts saves from it.
       generations.push({ prompt: input("prompt").value, ids, fresh });
       // Tokens wait here until the next tick, and a character split across tokens waits for its last one.
       let waiting: Node[] = [];
@@ -425,7 +424,7 @@ async function main() {
       $("delta").hidden = true;
       $("rate").textContent = "0.0";
       $("rate").classList.add("idle");
-      // Scripts that drive this page (scripts/record.ts) read the run from here.
+      // The current run, exposed for the console and for scripts that drive this page.
       (window as unknown as { __run: Run }).__run = current;
       // The page shares the GPU with the model, and every repaint takes time from it. So the text
       // and the numbers change 10 times a second and the chart 5 times, not on every frame.

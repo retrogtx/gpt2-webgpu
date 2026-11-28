@@ -1,5 +1,5 @@
-// One command: run the engine in real Chrome on this machine's GPU and compare every
-// saved tensor with the PyTorch reference. Exits non-zero on any mismatch.
+// Runs the engine in real Chrome on this machine's GPU and compares every saved tensor
+// with the PyTorch reference. Exits non-zero on any mismatch.
 //   pnpm compare            headless Chrome
 //   pnpm compare --headed   visible Chrome window
 //   pnpm compare --all      print every tensor instead of a per-block summary

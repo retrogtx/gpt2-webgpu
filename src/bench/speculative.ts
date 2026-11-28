@@ -1,5 +1,5 @@
-// Stage 5 measurements: what a cached pass over a few rows costs, and what speculative
-// decoding does to generation speed on several kinds of text.
+// What a cached pass over a few rows costs, and what speculative decoding does to
+// generation speed on several kinds of text.
 import { BASELINE_OPTIONS, type Engine, type EngineOptions } from "../engine/engine.ts";
 import { generate } from "../engine/generate.ts";
 import { MATMUL_KERNELS, type MatmulName } from "../engine/matmul.ts";
