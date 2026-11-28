@@ -15,6 +15,9 @@ Source page for the first track: <https://opengameart.org/content/first-light-pa
 pnpm record                                              # renders/demo.mp4, silent
 pnpm score --track audio/first-light-particles.wav       # renders/demo-first-light-particles.mp4
 pnpm score --track audio/pad.wav                         # renders/demo-pad.mp4
+
+pnpm versus:video                                        # renders/demo-versus.mp4: the take with the comparison card after it, silent
+pnpm score --video renders/demo-versus.mp4 --track audio/first-light-particles.wav      # renders/demo-versus-first-light-particles.mp4
 ```
 
 `pnpm score` copies the video stream, loops the track if it is shorter than the video, fades it in over the title card and out over the last four seconds, brings it to -20 LUFS integrated with one fixed gain (no compressor), keeps the true peak under -1.5 dBTP, encodes AAC at 192 kb/s, and prints the loudness and true peak it measures on the finished file. `--lufs -23` makes a quieter bed.
@@ -24,4 +27,5 @@ Nobody has listened to either mix: they were made and measured by script. On the
 | Version | Gain applied | Integrated loudness | True peak |
 | --- | ---: | ---: | ---: |
 | First Light Particles | +0.9 dB | -20.0 LUFS | -5.9 dBTP |
+| First Light Particles, on the take with the comparison card after it (the published video, 103.5 s) | +0.6 dB | -20.0 LUFS | -6.1 dBTP |
 | Synthesized pad | -3.6 dB | -20.0 LUFS | -9.6 dBTP |

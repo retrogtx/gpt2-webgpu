@@ -199,5 +199,93 @@
    "seconds": 12.52,
    "distinctPerSecond": 1.9
   }
- ]
+ ],
+ "comparison": {
+  "at": 88.5,
+  "seconds": 15,
+  "from": "docs/comparison/results.json",
+  "measured": "2026-11-28T11:08:20.131Z",
+  "rows": [
+   {
+    "config": "llama-cpu-f32",
+    "label": "llama.cpp",
+    "where": "native, CPU",
+    "tokensPerSecond": 345.24754520839906,
+    "shown": "345"
+   },
+   {
+    "config": "mlx-fp32",
+    "label": "MLX",
+    "where": "native, Metal",
+    "tokensPerSecond": 334.49837096659496,
+    "shown": "334"
+   },
+   {
+    "config": "llama-metal-f32",
+    "label": "llama.cpp",
+    "where": "native, Metal",
+    "tokensPerSecond": 319.7083856740435,
+    "shown": "320"
+   },
+   {
+    "config": "ours-fp32",
+    "label": "This engine",
+    "where": "browser, WebGPU",
+    "tokensPerSecond": 275.52691811209826,
+    "shown": "276"
+   },
+   {
+    "config": "tjs-wasm-fp32",
+    "label": "transformers.js",
+    "where": "browser, WASM on the CPU",
+    "tokensPerSecond": 233.0189717808521,
+    "shown": "233"
+   },
+   {
+    "config": "torch-mps-fp32",
+    "label": "PyTorch",
+    "where": "native, Metal (MPS)",
+    "tokensPerSecond": 232.4440670024599,
+    "shown": "232"
+   },
+   {
+    "config": "torch-cpu-fp32",
+    "label": "PyTorch",
+    "where": "native, CPU",
+    "tokensPerSecond": 147.84994743759745,
+    "shown": "148"
+   },
+   {
+    "config": "tjs-webgpu-fp32",
+    "label": "transformers.js",
+    "where": "browser, WebGPU",
+    "tokensPerSecond": 110.4780131355748,
+    "shown": "110"
+   }
+  ],
+  "shown": [
+   "Ahead of transformers.js and PyTorch.",
+   "Behind llama.cpp and MLX, which run natively.",
+   "Tokens per second with 32-bit weights: same Mac, same model, same tokens out.",
+   "llama.cppnative, CPU",
+   "345",
+   "MLXnative, Metal",
+   "334",
+   "llama.cppnative, Metal",
+   "320",
+   "This enginebrowser, WebGPU",
+   "276",
+   "transformers.jsbrowser, WASM on the CPU",
+   "233",
+   "PyTorchnative, Metal (MPS)",
+   "232",
+   "PyTorchnative, CPU",
+   "148",
+   "transformers.jsbrowser, WebGPU",
+   "110",
+   "A separate benchmark from the tour: headless, 8-token prompt, median of 10 runs.",
+   "With smaller weights, llama.cpp and MLX lead by more.",
+   "Method and every run: github.com/retrogtx/gpt2-webgpu"
+  ]
+ }
 }

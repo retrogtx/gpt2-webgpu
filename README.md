@@ -6,9 +6,9 @@ It starts from a deliberately naive baseline and adds one optimization at a time
 
 [![A silent clip from the demo video: the naive baseline crawling, the KV cache switched on and the text taking off, the tokens-per-second number climbing, speculative decoding on repeating code, and the end card](docs/video/preview.gif)](docs/video/demo.mp4?raw=true)
 
-**[Download the 92-second demo, with sound (25 MB)](docs/video/demo.mp4?raw=true)** · **[The whole project explained](EXPLAINED.md)** · [Run it yourself](#run-it)
+**[Download the 103-second demo, with sound (26 MB)](docs/video/demo.mp4?raw=true)** · **[The whole project explained](EXPLAINED.md)** · [Run it yourself](#run-it)
 
-The clip is cut from that video, a straight recording of the demo page playing its guided tour on a quiet machine on AC power. GitHub does not play a video stored in a repository, so the link downloads the file. `pnpm dev`, then **Play the tour**, plays the same story on your own GPU. The demo is a local page: it runs on your machine and is not hosted anywhere.
+The clip is cut from that video: a straight recording of the demo page playing its guided tour on a quiet machine on AC power, followed by a 15-second card that sets this engine beside [four others](#compared-with-other-engines). GitHub does not play a video stored in a repository, so the link downloads the file. `pnpm dev`, then **Play the tour**, plays the same story on your own GPU. The demo is a local page: it runs on your machine and is not hosted anywhere.
 
 [EXPLAINED.md](EXPLAINED.md) is the place to start if GPU kernels are new to you: what the model does for each token, why each of the five steps worked, and what did not go as predicted. This README is the reference: the results, how they were measured, and how to run everything.
 
@@ -172,6 +172,7 @@ On the page: press **Play the tour** to watch the whole story with narration, or
 | `pnpm record` | Records the demo page playing its guided tour in a visible Chrome window: a title card, the naive baseline, each step switched on in the order it was built, speculative decoding on code and on prose, and an end card with that run's own numbers. It presses "Play the tour" and does nothing else, then counts the distinct frames per second in each beat and fails the take if the page stalled. Writes `renders/demo.mp4` (1920 x 1080, about 90 seconds), ten stills, and what the page measured. Run it on AC power with nothing else busy; the end card states the power state and says so if the machine was loaded. Needs ffmpeg. |
 | `pnpm pad` | Synthesizes `audio/pad.wav`, a calm pad to sit under the video: four slow chords, soft bells, a reverb. Arithmetic only, so it has no license. |
 | `pnpm score --track audio/pad.wav` | Puts a music track under `renders/demo.mp4` without re-encoding the picture: fades, a fixed gain to -20 LUFS, true peak under -1.5 dBTP, AAC. Prints the measured loudness. [docs/demo/music.md](docs/demo/music.md) has the tracks and their licenses. |
+| `pnpm versus:video` | Adds the comparison with other engines to the end of `renders/demo.mp4`: a 15-second card after the tour's end card, with every 32-bit configuration in `docs/comparison/results.json`, fastest first. Every number and name on the card is read from that file, and the script stops if the results no longer support the card's sentences. The take's frames are copied, not re-encoded. Writes `renders/demo-versus.mp4`; `pnpm score --video renders/demo-versus.mp4 --track audio/first-light-particles.wav` then adds the music. |
 | `pnpm test` | Unit tests: safetensors parser, tokenizer against Python, sampler, weight quantization, the n-gram drafter, the draft-length policy, replay, and the break-even arithmetic. |
 | `pnpm inspect-weights` | Lists every tensor in the checkpoint using the project's own parser. |
 | `pnpm typecheck` | `tsc --noEmit`. |
@@ -196,7 +197,7 @@ On the page: press **Play the tour** to watch the whole story with narration, or
 
 ## The recordings
 
-[docs/video/demo.mp4](docs/video/demo.mp4) is the demo video: 92 seconds, 1920 x 1080, the page playing its own tour with nothing composited, and music added afterwards. The text GPT-2 wrote in it is in [docs/demo/demo-run.json](docs/demo/demo-run.json). The [v1.0 release](https://github.com/retrogtx/gpt2-webgpu/releases/tag/v1.0) holds the other recordings: the same take silent and with a second music track, the first demo page's recording, and a short recording from each stage.
+[docs/video/demo.mp4](docs/video/demo.mp4) is the demo video: 103 seconds, 1920 x 1080. The first 88 seconds are the page playing its own tour with nothing composited. The last 15 are a card comparing this engine with four others, which `pnpm versus:video` draws from [docs/comparison/results.json](docs/comparison/results.json); it is a separate benchmark from the tour's live numbers, and [docs/comparison.md](docs/comparison.md#in-the-demo-video) says how the two differ. The music was added afterwards. The text GPT-2 wrote in the video and the numbers on the card are in [docs/demo/demo-run.json](docs/demo/demo-run.json). The [v1.0 release](https://github.com/retrogtx/gpt2-webgpu/releases/tag/v1.0) holds the other recordings: the video as first published, without the comparison, the same take silent and with a second music track, the first demo page's recording, and a short recording from each stage.
 
 ## How this was built
 

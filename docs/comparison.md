@@ -138,6 +138,12 @@ Each engine ran at its defaults after the alternatives below were tried, two run
 - The 8-bit rows are three different quantization schemes with different accuracy.
 - Every engine but this one was run as its users would run it, at its defaults; none was tuned beyond the settings listed above, and this engine was not changed for the comparison.
 
+## In the demo video
+
+The [demo video](video/demo.mp4) ends with a 15-second card of the decode rates above at 32 bits: all eight like-for-like configurations, fastest first, drawn from `comparison/results.json` by `pnpm versus:video`. It shows 32 bits because that is the one precision every engine was measured at. It is also the precision at which this engine is closest to llama.cpp and MLX, and the card says that they lead by more with smaller weights. The script checks each sentence on the card against the results before it draws anything, and every number and name on the card is read from the file.
+
+The tour before the card shows lower numbers for this engine: 206 tokens/sec at 32 bits, where the card says 276. They are different measurements. The tour's numbers were taken live while it played, in a visible window that was being recorded, on a 413-token prompt sampled at temperature 1.0. The card's are from the benchmark on this page: headless, an 8-token prompt, greedy decoding, the median of 10 runs.
+
 ## Run it yourself
 
 ```sh
@@ -146,6 +152,7 @@ pnpm versus:setup             # llama.cpp, transformers.js, the ONNX and GGUF mo
 pnpm versus                   # every configuration, five rounds: about 15 minutes on a quiet machine
 pnpm versus --engine llama.cpp   # one engine: ours, transformers.js, llama.cpp, pytorch, mlx
 pnpm versus:chart             # redraws comparison/comparison.svg and .png, prints the tables above
+pnpm versus:video             # puts the 32-bit decode rates on a card at the end of renders/demo.mp4 (needs a take from pnpm record)
 ```
 
 `pnpm versus` needs macOS on Apple silicon, Google Chrome, and uv. It writes every run to [comparison/results.json](comparison/results.json): each token's arrival time, how many tokens matched PyTorch's, the engine's own timings where it gives them, and the machine's power state and idle CPU just before. It refuses to measure on battery, in Low Power Mode, or on a busy machine unless you pass `--any-conditions`. `uv run versus_torch.py --workload` in `python/` rebuilds the workload file.
