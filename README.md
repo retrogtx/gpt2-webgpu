@@ -4,11 +4,11 @@ A from-scratch inference engine for GPT-2 small (124 million parameters, 12 laye
 
 It starts from a deliberately naive baseline and adds one optimization at a time. Each is a runtime switch beside the baseline, each was checked against PyTorch before it was timed, and each was measured against a prediction made before it was built. The demo page lets you flip them while text is streaming.
 
-[![A silent clip from the demo video: the naive baseline crawling, the KV cache switched on and the text taking off, the tokens-per-second number climbing, speculative decoding on repeating code, and the end card](docs/video/preview.gif)](docs/video/demo.mp4)
+[![A silent clip from the demo video: the naive baseline crawling, the KV cache switched on and the text taking off, the tokens-per-second number climbing, speculative decoding on repeating code, and the end card](docs/video/preview.gif)](docs/video/demo.mp4?raw=true)
 
-**[Watch the 92-second demo, with sound](docs/video/demo.mp4)** · **[The whole project explained](EXPLAINED.md)** · [Run it yourself](#run-it)
+**[Download the 92-second demo, with sound (25 MB)](docs/video/demo.mp4?raw=true)** · **[The whole project explained](EXPLAINED.md)** · [Run it yourself](#run-it)
 
-The clip is cut from that video, a straight recording of the demo page playing its guided tour on a quiet machine on AC power. `pnpm dev`, then **Play the tour**, plays the same story on your own GPU. The demo is a local page: it runs on your machine and is not hosted anywhere.
+The clip is cut from that video, a straight recording of the demo page playing its guided tour on a quiet machine on AC power. GitHub does not play a video stored in a repository, so the link downloads the file. `pnpm dev`, then **Play the tour**, plays the same story on your own GPU. The demo is a local page: it runs on your machine and is not hosted anywhere.
 
 [EXPLAINED.md](EXPLAINED.md) is the place to start if GPU kernels are new to you: what the model does for each token, why each of the five steps worked, and what did not go as predicted. This README is the reference: the results, how they were measured, and how to run everything.
 
