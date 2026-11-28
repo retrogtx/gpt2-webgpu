@@ -1,5 +1,5 @@
 
-> gpt2-webgpu@0.1.0 bench /Users/amrit/Code/gpt2-webgpu
+> gpt2-webgpu@0.1.0 bench .
 > node scripts/bench.ts --mode speculate --policy fixed --maxDraft 8
 
 Chrome 158.0.8127.37 (headless) -> http://localhost:5173/bench.html?mode=speculate&maxDraft=8&policy=fixed
@@ -34,4 +34,4 @@ prose (ordinary prose, sampled at temperature 0.8 with top-k 40):
 loop (GPT-2 small's own greedy continuation of a short prompt, which settles into a loop):
   " not a programming language. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language model. I'm a language mo…"
 
-Wrote /Users/amrit/Code/gpt2-webgpu/bench-results/speculate-fixed8-headless.json
+Wrote bench-results/speculate-fixed8-headless.json

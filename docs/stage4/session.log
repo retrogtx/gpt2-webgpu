@@ -3,7 +3,7 @@ Now drawing from 'AC Power'
  powermode            0
 Fri Nov 27 07:40:56 UTC 2026
 
-> gpt2-webgpu@0.1.0 bench /Users/amrit/Code/gpt2-webgpu
+> gpt2-webgpu@0.1.0 bench .
 > node scripts/bench.ts --mode quality
 
 Chrome 158.0.8127.37 (headless) -> http://localhost:5173/bench.html?mode=quality
@@ -46,13 +46,13 @@ int8                               0                       5                    
 int8-mixed                   all 200                       5                       1                 all 200                      18
 int8-tensor                        0                       2                       5                       3                       4
 
-Wrote /Users/amrit/Code/gpt2-webgpu/bench-results/quality-headless.json
+Wrote bench-results/quality-headless.json
 === decode fp32
 Now drawing from 'AC Power'
  powermode            0
 Fri Nov 27 07:42:23 UTC 2026
 
-> gpt2-webgpu@0.1.0 bench /Users/amrit/Code/gpt2-webgpu
+> gpt2-webgpu@0.1.0 bench .
 > node scripts/bench.ts --config kv-cache --matmul blocked --matvec split --others fast --precision fp32 --tokens 1000 --runs 3
 
 Chrome 158.0.8127.37 (headless) -> http://localhost:5173/bench.html?run=1&logits=last&kv=1&tokens=1000&runs=3&matmul=blocked&matvec=split&others=fast&precision=fp32
@@ -76,13 +76,13 @@ new tokens final seq len decode tok/s  range across runs overall tok/s  ms/token
        768           776       262.91      262.46-270.18        262.51                     4.00
       1000          1008       258.73      258.18-263.71        258.43                     4.10
 
-Wrote /Users/amrit/Code/gpt2-webgpu/bench-results/kv-cache-blocked-split-fast-1000-headless.json
+Wrote bench-results/kv-cache-blocked-split-fast-1000-headless.json
 === decode fp16
 Now drawing from 'AC Power'
  powermode            0
 Fri Nov 27 07:43:21 UTC 2026
 
-> gpt2-webgpu@0.1.0 bench /Users/amrit/Code/gpt2-webgpu
+> gpt2-webgpu@0.1.0 bench .
 > node scripts/bench.ts --config kv-cache --matmul blocked --matvec split --others fast --precision fp16 --tokens 1000 --runs 3
 
 Chrome 158.0.8127.37 (headless) -> http://localhost:5173/bench.html?run=1&logits=last&kv=1&tokens=1000&runs=3&matmul=blocked&matvec=split&others=fast&precision=fp16
@@ -106,13 +106,13 @@ new tokens final seq len decode tok/s  range across runs overall tok/s  ms/token
        768           776       340.69      339.95-352.04        339.96                     3.10
       1000          1008       334.92      334.07-342.91        334.38                     3.10
 
-Wrote /Users/amrit/Code/gpt2-webgpu/bench-results/kv-cache-blocked-split-fast-fp16-1000-headless.json
+Wrote bench-results/kv-cache-blocked-split-fast-fp16-1000-headless.json
 === decode int8
 Now drawing from 'AC Power'
  powermode            0
 Fri Nov 27 07:44:16 UTC 2026
 
-> gpt2-webgpu@0.1.0 bench /Users/amrit/Code/gpt2-webgpu
+> gpt2-webgpu@0.1.0 bench .
 > node scripts/bench.ts --config kv-cache --matmul blocked --matvec split --others fast --precision int8 --tokens 1000 --runs 3
 
 Chrome 158.0.8127.37 (headless) -> http://localhost:5173/bench.html?run=1&logits=last&kv=1&tokens=1000&runs=3&matmul=blocked&matvec=split&others=fast&precision=int8
@@ -136,13 +136,13 @@ new tokens final seq len decode tok/s  range across runs overall tok/s  ms/token
        768           776       367.53      366.70-380.91        366.55                     2.90
       1000          1008       360.27      358.84-369.58        359.56                     3.00
 
-Wrote /Users/amrit/Code/gpt2-webgpu/bench-results/kv-cache-blocked-split-fast-int8-1000-headless.json
+Wrote bench-results/kv-cache-blocked-split-fast-int8-1000-headless.json
 === decode int8-mixed
 Now drawing from 'AC Power'
  powermode            0
 Fri Nov 27 07:45:13 UTC 2026
 
-> gpt2-webgpu@0.1.0 bench /Users/amrit/Code/gpt2-webgpu
+> gpt2-webgpu@0.1.0 bench .
 > node scripts/bench.ts --config kv-cache --matmul blocked --matvec split --others fast --precision int8-mixed --tokens 1000 --runs 3
 
 Chrome 158.0.8127.37 (headless) -> http://localhost:5173/bench.html?run=1&logits=last&kv=1&tokens=1000&runs=3&matmul=blocked&matvec=split&others=fast&precision=int8-mixed
@@ -166,13 +166,13 @@ new tokens final seq len decode tok/s  range across runs overall tok/s  ms/token
        768           776       367.67      366.28-382.11        366.71                     2.90
       1000          1008       360.22      358.99-371.20        359.52                     3.00
 
-Wrote /Users/amrit/Code/gpt2-webgpu/bench-results/kv-cache-blocked-split-fast-int8-mixed-1000-headless.json
+Wrote bench-results/kv-cache-blocked-split-fast-int8-mixed-1000-headless.json
 === decode fp32 again
 Now drawing from 'AC Power'
  powermode            0
 Fri Nov 27 07:46:10 UTC 2026
 
-> gpt2-webgpu@0.1.0 bench /Users/amrit/Code/gpt2-webgpu
+> gpt2-webgpu@0.1.0 bench .
 > node scripts/bench.ts --config kv-cache --matmul blocked --matvec split --others fast --precision fp32 --tokens 1000 --runs 3
 
 Chrome 158.0.8127.37 (headless) -> http://localhost:5173/bench.html?run=1&logits=last&kv=1&tokens=1000&runs=3&matmul=blocked&matvec=split&others=fast&precision=fp32
@@ -196,13 +196,13 @@ new tokens final seq len decode tok/s  range across runs overall tok/s  ms/token
        768           776       262.17      261.96-269.98        261.77                     4.00
       1000          1008       258.42      258.02-263.63        258.12                     4.10
 
-Wrote /Users/amrit/Code/gpt2-webgpu/bench-results/kv-cache-blocked-split-fast-1000-headless.json
+Wrote bench-results/kv-cache-blocked-split-fast-1000-headless.json
 === breakdown fp32
 Now drawing from 'AC Power'
  powermode            0
 Fri Nov 27 07:47:08 UTC 2026
 
-> gpt2-webgpu@0.1.0 bench /Users/amrit/Code/gpt2-webgpu
+> gpt2-webgpu@0.1.0 bench .
 > node scripts/bench.ts --mode breakdown --matmul blocked --matvec split --others fast --precision fp32
 
 Chrome 158.0.8127.37 (headless) -> http://localhost:5173/bench.html?mode=breakdown&matmul=blocked&matvec=split&others=fast&precision=fp32
@@ -238,13 +238,13 @@ GPU: sum of the kernels' own time                    2.78       2.79       2.82 
 weights read: GB/s (weights x tokens/sec)           145.5      141.3      141.3      137.4      126.8
 weights + cached keys and values: GB/s              145.8      143.4      146.6      147.6      145.4
 
-Wrote /Users/amrit/Code/gpt2-webgpu/bench-results/breakdown-split-fast-headless.json
+Wrote bench-results/breakdown-split-fast-headless.json
 === breakdown fp16
 Now drawing from 'AC Power'
  powermode            0
 Fri Nov 27 07:47:43 UTC 2026
 
-> gpt2-webgpu@0.1.0 bench /Users/amrit/Code/gpt2-webgpu
+> gpt2-webgpu@0.1.0 bench .
 > node scripts/bench.ts --mode breakdown --matmul blocked --matvec split --others fast --precision fp16
 
 Chrome 158.0.8127.37 (headless) -> http://localhost:5173/bench.html?mode=breakdown&matmul=blocked&matvec=split&others=fast&precision=fp16
@@ -280,13 +280,13 @@ GPU: sum of the kernels' own time                    1.91       1.92       1.99 
 weights read: GB/s (weights x tokens/sec)            95.2       95.2       95.2       88.4       82.5
 weights + cached keys and values: GB/s               95.7       98.0      102.3      101.6      106.6
 
-Wrote /Users/amrit/Code/gpt2-webgpu/bench-results/breakdown-split-fast-fp16-headless.json
+Wrote bench-results/breakdown-split-fast-fp16-headless.json
 === breakdown int8
 Now drawing from 'AC Power'
  powermode            0
 Fri Nov 27 07:48:18 UTC 2026
 
-> gpt2-webgpu@0.1.0 bench /Users/amrit/Code/gpt2-webgpu
+> gpt2-webgpu@0.1.0 bench .
 > node scripts/bench.ts --mode breakdown --matmul blocked --matvec split --others fast --precision int8
 
 Chrome 158.0.8127.37 (headless) -> http://localhost:5173/bench.html?mode=breakdown&matmul=blocked&matvec=split&others=fast&precision=int8
@@ -322,13 +322,13 @@ GPU: sum of the kernels' own time                    1.71       1.71       1.77 
 weights read: GB/s (weights x tokens/sec)            51.9       51.9       51.9       47.9       44.5
 weights + cached keys and values: GB/s               52.4       55.0       59.6       62.1       70.3
 
-Wrote /Users/amrit/Code/gpt2-webgpu/bench-results/breakdown-split-fast-int8-headless.json
+Wrote bench-results/breakdown-split-fast-int8-headless.json
 === breakdown int8-mixed
 Now drawing from 'AC Power'
  powermode            0
 Fri Nov 27 07:48:55 UTC 2026
 
-> gpt2-webgpu@0.1.0 bench /Users/amrit/Code/gpt2-webgpu
+> gpt2-webgpu@0.1.0 bench .
 > node scripts/bench.ts --mode breakdown --matmul blocked --matvec split --others fast --precision int8-mixed
 
 Chrome 158.0.8127.37 (headless) -> http://localhost:5173/bench.html?mode=breakdown&matmul=blocked&matvec=split&others=fast&precision=int8-mixed
@@ -364,13 +364,13 @@ GPU: sum of the kernels' own time                    1.68       1.71       1.75 
 weights read: GB/s (weights x tokens/sec)            67.9       67.9       67.9       65.2       60.4
 weights + cached keys and values: GB/s               68.4       71.0       75.6       79.9       87.1
 
-Wrote /Users/amrit/Code/gpt2-webgpu/bench-results/breakdown-split-fast-int8-mixed-headless.json
+Wrote bench-results/breakdown-split-fast-int8-mixed-headless.json
 === prefill
 Now drawing from 'AC Power'
  powermode            0
 Fri Nov 27 07:49:31 UTC 2026
 
-> gpt2-webgpu@0.1.0 bench /Users/amrit/Code/gpt2-webgpu
+> gpt2-webgpu@0.1.0 bench .
 > node scripts/bench.ts --mode prefill --configs kv-cache+blocked+fast+fp32\,kv-cache+blocked+fast+fp16\,kv-cache+blocked+fast+int8\,kv-cache+blocked+fast+int8-mixed
 
 Chrome 158.0.8127.37 (headless) -> http://localhost:5173/bench.html?mode=prefill&configs=kv-cache%2Bblocked%2Bfast%2Bfp32%2Ckv-cache%2Bblocked%2Bfast%2Bfp16%2Ckv-cache%2Bblocked%2Bfast%2Bint8%2Ckv-cache%2Bblocked%2Bfast%2Bint8-mixed
@@ -403,13 +403,13 @@ MLP matmul 2 (3072 -> 768)                              22.98                17.
 output head matmul (768 -> 50257)                        0.64                 0.39                 0.39                 0.41
 sum                                                     89.17                72.39                94.74                95.18
 
-Wrote /Users/amrit/Code/gpt2-webgpu/bench-results/prefill-kv-cache-blocked-fast-fp32_kv-cache-blocked-fast-fp16_kv-cache-blocked-fast-int8_kv-cache-blocked-fast-int8-mixed-headless.json
+Wrote bench-results/prefill-kv-cache-blocked-fast-fp32_kv-cache-blocked-fast-fp16_kv-cache-blocked-fast-int8_kv-cache-blocked-fast-int8-mixed-headless.json
 === prefill reversed
 Now drawing from 'AC Power'
  powermode            0
 Fri Nov 27 07:50:11 UTC 2026
 
-> gpt2-webgpu@0.1.0 bench /Users/amrit/Code/gpt2-webgpu
+> gpt2-webgpu@0.1.0 bench .
 > node scripts/bench.ts --mode prefill --configs kv-cache+blocked+fast+int8-mixed\,kv-cache+blocked+fast+int8\,kv-cache+blocked+fast+fp16\,kv-cache+blocked+fast+fp32
 
 Chrome 158.0.8127.37 (headless) -> http://localhost:5173/bench.html?mode=prefill&configs=kv-cache%2Bblocked%2Bfast%2Bint8-mixed%2Ckv-cache%2Bblocked%2Bfast%2Bint8%2Ckv-cache%2Bblocked%2Bfast%2Bfp16%2Ckv-cache%2Bblocked%2Bfast%2Bfp32
@@ -442,7 +442,7 @@ MLP matmul 2 (3072 -> 768)                              25.01                24.
 output head matmul (768 -> 50257)                        0.40                 0.40                 0.39                 0.63
 sum                                                     94.74                94.88                72.56                89.47
 
-Wrote /Users/amrit/Code/gpt2-webgpu/bench-results/prefill-kv-cache-blocked-fast-int8-mixed_kv-cache-blocked-fast-int8_kv-cache-blocked-fast-fp16_kv-cache-blocked-fast-fp32-headless.json
+Wrote bench-results/prefill-kv-cache-blocked-fast-int8-mixed_kv-cache-blocked-fast-int8_kv-cache-blocked-fast-fp16_kv-cache-blocked-fast-fp32-headless.json
 === end
 Now drawing from 'AC Power'
  powermode            0

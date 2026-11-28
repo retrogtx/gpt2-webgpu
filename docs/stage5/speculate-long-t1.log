@@ -1,5 +1,5 @@
 
-> gpt2-webgpu@0.1.0 bench /Users/amrit/Code/gpt2-webgpu
+> gpt2-webgpu@0.1.0 bench .
 > node scripts/bench.ts --mode speculate --tokens 3000 --slide 256 --runs 1 --temperature 1 --workloads code-sampled\,prose --precisions fp32\,int8-mixed
 
 Chrome 158.0.8127.37 (headless) -> http://localhost:5173/bench.html?mode=speculate&precisions=fp32%2Cint8-mixed&workloads=code-sampled%2Cprose&slide=256&temperature=1&tokens=3000&runs=1
@@ -24,4 +24,4 @@ code-sampled (the same code prompt, sampled at temperature 0.8 with top-k 40):
 prose (ordinary prose, sampled at temperature 0.8 with top-k 40):
   " of the strong sunlight. There are some lights that have been lost, but there is no sight of them. They go and look for signs of boats, which they say all the way to the coast. The sea is so high that there are no sounds to speak of, just long black snoring at the bottom, and even then all that is seen, except their boat, is that of the white-haired and handsome man who has given them his life for the island. He is a…"
 
-Wrote /Users/amrit/Code/gpt2-webgpu/bench-results/speculate-long-headless.json
+Wrote bench-results/speculate-long-headless.json

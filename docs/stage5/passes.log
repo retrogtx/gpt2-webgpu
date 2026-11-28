@@ -1,5 +1,5 @@
 
-> gpt2-webgpu@0.1.0 bench /Users/amrit/Code/gpt2-webgpu
+> gpt2-webgpu@0.1.0 bench .
 > node scripts/bench.ts --mode passes --precisions fp32\,fp16\,int8-mixed
 
 Chrome 158.0.8127.37 (headless) -> http://localhost:5173/bench.html?mode=passes&precisions=fp32%2Cfp16%2Cint8-mixed
@@ -66,4 +66,4 @@ int8-mixed, 768 positions already cached:
 verify / 1 row: the cost of a pass with rows - 1 draft tokens in one-token passes. A pass pays when it emits more tokens than that, so when more than that minus one of its drafts are accepted on average.
 break-even p: the chance of each draft token being right, taken as independent, at which a pass with rows - 1 drafts emits tokens exactly as fast as one-token passes.
 
-Wrote /Users/amrit/Code/gpt2-webgpu/bench-results/passes-headless.json
+Wrote bench-results/passes-headless.json

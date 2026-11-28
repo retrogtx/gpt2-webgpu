@@ -1,5 +1,5 @@
 
-> gpt2-webgpu@0.1.0 compare /Users/amrit/Code/gpt2-webgpu
+> gpt2-webgpu@0.1.0 compare .
 > node scripts/compare.ts
 
 Chrome 158.0.8127.37 (headless) -> http://localhost:5173/compare.html
