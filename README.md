@@ -69,6 +69,20 @@ Stage 5. What a cached pass costs by its number of rows, and decode speed with d
 
 ![What a cached pass costs by its number of rows at fp32 and fp16, decode speed with speculative decoding on as a multiple of off for five workloads at three precisions, and the same for runs of 3,000 tokens](docs/stage5/speculative.png)
 
+## Compared with other engines
+
+The same weights and prompts on this Mac, on this engine and on llama.cpp, MLX, PyTorch, and transformers.js, every 32-bit run checked token for token against PyTorch. Decode, in tokens per second:
+
+| Weights | This engine (browser, WebGPU) | transformers.js (browser, WebGPU) | PyTorch (Metal) | llama.cpp (Metal) | MLX (Metal) | llama.cpp (CPU) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 32-bit | 276 | 110 | 232 | 320 | 334 | 345 |
+| 16-bit | 365 | 118 | 303 | 471 | 507 | 594 |
+| 8-bit | 393 | | | 574 | | 872 |
+
+This engine is 2.5 times as fast as transformers.js on the same WebGPU and ahead of PyTorch on Metal. It is behind llama.cpp and MLX, by 14% to 17% at 32 bits and by more as the weights shrink, and its prefill of a 1,000-token prompt takes 89.5 ms against llama.cpp's 51.3. The fastest way to run GPT-2 small on this machine is llama.cpp on the CPU with 8-bit weights. [docs/comparison.md](docs/comparison.md) has the full table, the method, and the likely reason for each gap; `pnpm versus` reproduces it.
+
+![Decode tokens per second and prefill time for every engine and precision](docs/comparison/comparison.png)
+
 ## Prefill and decode are different problems
 
 A matmul in prefill and a matmul in decode are the same formula, and what limits them is different. Every weight is 4 bytes and takes part in one multiply-add per input row.
@@ -153,6 +167,7 @@ On the page: press **Play the tour** to watch the whole story with narration, or
 | `pnpm compare` | Runs the engine in real Chrome on this machine's GPU and compares every saved tensor with PyTorch, at fp32 and, for each quantized precision, with PyTorch running the same quantized weights; then checks that switching settings mid-generation changes nothing, and that speculative decoding changes nothing: rows of a multi-row pass bit for bit, greedy and seeded runs with drafting off and on. Exits non-zero on a mismatch. |
 | `pnpm bench` | Tokens/sec in real Chrome, prefill and decode reported separately. `--config baseline`, `last`, or `kv-cache`, with `--matmul` and `--matvec` naming the matmul kernels for many rows and for one row, `--others fast` for the fast layernorm and attention kernels, and `--precision fp16`, `int8`, `int8-mixed`, or `int8-tensor` for how the weights are stored. `--mode prefill`, `--mode breakdown`, `--mode quality` (memory and output quality at every precision), `--mode kernels` (each matmul kernel alone), and `--mode roofline` (read bandwidth) for the other measurements. Results also go to `bench-results/`. `--mode passes` times a cached pass over 1 to 17 rows and prints the break-even acceptance rate; `--mode speculate` runs the workloads of `src/bench/workloads.ts` with speculative decoding off and on (`--tokens 3000 --slide 256` for long runs, `--precisions`, `--policy`, `--maxDraft`, `--minMatch` to vary it) and fails if the tokens differ. |
 | `pnpm chart` | Redraws `docs/stage2/kv-cache`, `docs/stage3/kernels`, `docs/stage3b/others`, `docs/stage4/precision`, and `docs/stage5/speculative` (`.svg` and `.png`) from the runs saved beside them. |
+| `pnpm versus` | Runs the same two prompts on this engine, transformers.js, llama.cpp, PyTorch, and MLX, interleaved over five rounds, checks every run's tokens against PyTorch's, and saves every run to `docs/comparison/results.json`. `--engine <name>` runs one of them. `pnpm versus:setup` first fetches the other engines and their model files into `engines/` (about 3 GB, gitignored); `pnpm versus:chart` redraws the chart and prints the tables. macOS on Apple silicon only. [docs/comparison.md](docs/comparison.md) has the method. |
 | `pnpm tune` | Predicts, without the GPU, the speedup of every drafter setting and draft-length policy on the token streams saved by `pnpm bench --mode speculate`, priced with the pass times saved by `--mode passes`. |
 | `pnpm record` | Records the demo page playing its guided tour in a visible Chrome window: a title card, the naive baseline, each step switched on in the order it was built, speculative decoding on code and on prose, and an end card with that run's own numbers. It presses "Play the tour" and does nothing else, then counts the distinct frames per second in each beat and fails the take if the page stalled. Writes `renders/demo.mp4` (1920 x 1080, about 90 seconds), ten stills, and what the page measured. Run it on AC power with nothing else busy; the end card states the power state and says so if the machine was loaded. Needs ffmpeg. |
 | `pnpm pad` | Synthesizes `audio/pad.wav`, a calm pad to sit under the video: four slow chords, soft bells, a reverb. Arithmetic only, so it has no license. |
@@ -175,6 +190,7 @@ On the page: press **Play the tour** to watch the whole story with narration, or
 | [docs/stage3b.md](docs/stage3b.md) | The layernorm and attention kernels, and the prediction for quantization. |
 | [docs/stage4.md](docs/stage4.md) | fp16 and int8: predicted against measured, prefill, quality, where int8 loses accuracy, how the quantized modes are checked. |
 | [docs/stage5.md](docs/stage5.md) | Speculative decoding: what a pass costs by its rows, the break-even, how the output is kept identical and the two divergences found, the drafter's tuning, five workloads, long runs, and the estimate for a second model. |
+| [docs/comparison.md](docs/comparison.md) | This engine against llama.cpp, MLX, PyTorch, and transformers.js on the same Mac: the table, where it wins and loses and why, and how it was measured. |
 | [docs/demo.md](docs/demo.md) | The demo page: what is on it and why it looks the way it does, the guided tour, what each switch does mid-generation, the gauge's definition, and the recorded runs. |
 | [EXPLAINED.md](EXPLAINED.md) | The whole project for a reader new to GPU kernels: the concepts, the five steps, the ideas to take away, and questions to test yourself. |
 
