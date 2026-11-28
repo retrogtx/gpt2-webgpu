@@ -24,7 +24,10 @@
     "chart": "node scripts/chart.ts && node scripts/chart-kernels.ts && node scripts/chart-others.ts && node scripts/chart-precision.ts && node scripts/chart-speculative.ts",
     "record": "node scripts/record.ts",
     "pad": "node scripts/pad.ts",
-    "score": "node scripts/score.ts"
+    "score": "node scripts/score.ts",
+    "versus": "node scripts/versus.ts",
+    "versus:setup": "node scripts/versus-setup.ts",
+    "versus:chart": "node scripts/chart-versus.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

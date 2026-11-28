@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/pages/style.css" />
+    <title>GPT-2 WebGPU: against other engines</title>
+  </head>
+  <body class="doc">
+    <header class="top">
+      <a class="brand" href="/"><i></i>GPT-2 small <span>on WebGPU</span></a>
+      <nav><a href="/">Demo</a><a href="/compare.html">Compare with PyTorch</a><a href="/bench.html">Benchmark</a></nav>
+    </header>
+    <main>
+      <h1>Against other engines</h1>
+      <p class="muted">This page runs one engine on the prompts of <code>docs/comparison/workload.json</code> and times it: this project's engine, or transformers.js on ONNX Runtime Web. <code>pnpm versus</code> drives it and the native engines, and <code>docs/comparison.md</code> has the results. Query parameters: <code>engine</code> (<code>ours</code> or <code>transformers.js</code>), <code>runs</code>; for this engine <code>config</code> (<code>naive</code> or <code>fast</code>), <code>precision</code>, <code>speculate=1</code>; for transformers.js <code>device</code> (<code>webgpu</code> or <code>wasm</code>), <code>dtype</code> (<code>fp32</code>, <code>fp16</code>, <code>q8</code>), <code>threads</code>.</p>
+      <p id="status">Starting…</p>
+      <pre id="out"></pre>
+    </main>
+    <script type="module" src="/src/pages/versus.ts"></script>
+  </body>
+</html>

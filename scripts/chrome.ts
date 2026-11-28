@@ -17,6 +17,8 @@ export interface PageOptions {
   headed?: boolean;
   /** Extra Chrome command-line flags. */
   args?: string[];
+  /** Response headers the dev server adds to everything it sends. */
+  headers?: Record<string, string>;
 }
 
 export function describeGpu(gpu: GpuReport): string {
@@ -32,7 +34,7 @@ export function assertRealGpu(gpu: GpuReport): void {
 }
 
 export async function withPage<T>(path: string, run: (page: Page) => Promise<T>, options: PageOptions = {}): Promise<T> {
-  const server = await createServer({ root, logLevel: "warn", server: { open: false } });
+  const server = await createServer({ root, logLevel: "warn", server: { open: false, headers: options.headers } });
   await server.listen();
   const url = server.resolvedUrls!.local[0];
   const browser = await chromium.launch({ channel: "chrome", headless: !(options.headed ?? headed), args: ["--enable-unsafe-webgpu", "--enable-features=WebGPU", ...(options.args ?? [])] });

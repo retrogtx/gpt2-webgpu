@@ -41,6 +41,7 @@ export default defineConfig({
         main: join(root, "index.html"),
         compare: join(root, "compare.html"),
         bench: join(root, "bench.html"),
+        versus: join(root, "versus.html"),
       },
     },
   },
