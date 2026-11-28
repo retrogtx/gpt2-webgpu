@@ -27,7 +27,8 @@
     "score": "node scripts/score.ts",
     "versus": "node scripts/versus.ts",
     "versus:setup": "node scripts/versus-setup.ts",
-    "versus:chart": "node scripts/chart-versus.ts"
+    "versus:chart": "node scripts/chart-versus.ts",
+    "versus:video": "node scripts/versus-video.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
