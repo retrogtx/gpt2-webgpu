@@ -1,7 +1,14 @@
 {
   "name": "gpt2-webgpu",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
+  "description": "GPT-2 small in the browser: a from-scratch inference engine in TypeScript and hand-written WebGPU compute shaders",
+  "license": "MIT",
+  "author": "Amrit Rai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/retrogtx/gpt2-webgpu.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
