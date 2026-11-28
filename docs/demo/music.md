@@ -1,6 +1,6 @@
 # Music for the demo video
 
-The recording of the tour is silent. `pnpm score` puts a music track under it without re-encoding the picture, and two tracks have been used. Neither audio file is in this repository: `audio/` is ignored by git, and the two commands below put both files back.
+The recording of the tour is silent. `pnpm score` puts a music track under it without re-encoding the picture, and two tracks have been used. The published video, [docs/video/demo.mp4](../video/demo.mp4), carries the first of them. Neither audio file is in this repository: `audio/` is ignored by git, and the two commands below put both files back.
 
 | Track | What it is | License | How to get it |
 | --- | --- | --- | --- |

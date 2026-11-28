@@ -4,11 +4,13 @@ A from-scratch inference engine for GPT-2 small (124 million parameters, 12 laye
 
 It starts from a deliberately naive baseline and adds one optimization at a time. Each is a runtime switch beside the baseline, each was checked against PyTorch before it was timed, and each was measured against a prediction made before it was built. The demo page lets you flip them while text is streaming.
 
-![The demo page with every step on: the prompt and the streaming text on the left, tokens per second, the memory bandwidth gauge and the running chart on the right, and the five steps of the journey along the bottom](docs/demo/demo-page.png)
+[![A silent clip from the demo video: the naive baseline crawling, the KV cache switched on and the text taking off, the tokens-per-second number climbing, speculative decoding on repeating code, and the end card](docs/video/preview.gif)](docs/video/demo.mp4)
 
-The demo page, from the recording of its guided tour, made on AC power on a quiet machine. The video itself is not in the repository. `pnpm dev`, then **Play the tour**, plays the whole story on your own GPU.
+**[Watch the 92-second demo, with sound](docs/video/demo.mp4)** · **[The whole project explained](EXPLAINED.md)** · [Run it yourself](#run-it)
 
-Everything runs locally. Nothing is deployed or uploaded.
+The clip is cut from that video, a straight recording of the demo page playing its guided tour on a quiet machine on AC power. `pnpm dev`, then **Play the tour**, plays the same story on your own GPU. The demo is a local page: it runs on your machine and is not hosted anywhere.
+
+[EXPLAINED.md](EXPLAINED.md) is the place to start if GPU kernels are new to you: what the model does for each token, why each of the five steps worked, and what did not go as predicted. This README is the reference: the results, how they were measured, and how to run everything.
 
 ## The result
 
@@ -139,7 +141,9 @@ pnpm dev               # the demo page at http://localhost:5173
 pnpm reference         # only for pnpm compare: PyTorch reference dumps into reference/ (814 MB; creates python/.venv on first run, ~800 MB)
 ```
 
-`weights/` and `reference/` are gitignored. The Python side loads the same `weights/gpt2` folder, so the model is on disk once.
+`weights/` and `reference/` are not in this repository or its releases: the two commands above recreate them. The Python side loads the same `weights/gpt2` folder, so the model is on disk once.
+
+![The demo page with every step on: the prompt and the streaming text on the left, tokens per second, the memory bandwidth gauge and the running chart on the right, and the five steps of the journey along the bottom](docs/demo/demo-page.png)
 
 On the page: press **Play the tour** to watch the whole story with narration, or type a prompt, press Generate, and flip the five steps along the bottom while the text streams. "Naive baseline" and "Everything on" are the two ends, and **Details** holds the sampling settings, the definitions, and every finished run. The page needs a browser with WebGPU and says so plainly if there is none; with every precision resident it holds 869 MB on the GPU. [docs/demo.md](docs/demo.md) explains each number on it.
 
@@ -172,3 +176,22 @@ On the page: press **Play the tour** to watch the whole story with narration, or
 | [docs/stage4.md](docs/stage4.md) | fp16 and int8: predicted against measured, prefill, quality, where int8 loses accuracy, how the quantized modes are checked. |
 | [docs/stage5.md](docs/stage5.md) | Speculative decoding: what a pass costs by its rows, the break-even, how the output is kept identical and the two divergences found, the drafter's tuning, five workloads, long runs, and the estimate for a second model. |
 | [docs/demo.md](docs/demo.md) | The demo page: what is on it and why it looks the way it does, the guided tour, what each switch does mid-generation, the gauge's definition, and the recorded runs. |
+| [EXPLAINED.md](EXPLAINED.md) | The whole project for a reader new to GPU kernels: the concepts, the five steps, the ideas to take away, and questions to test yourself. |
+
+## The recordings
+
+[docs/video/demo.mp4](docs/video/demo.mp4) is the demo video: 92 seconds, 1920 x 1080, the page playing its own tour with nothing composited, and music added afterwards. The text GPT-2 wrote in it is in [docs/demo/demo-run.json](docs/demo/demo-run.json). The [v1.0 release](https://github.com/retrogtx/gpt2-webgpu/releases/tag/v1.0) holds the other recordings: the same take silent and with a second music track, the first demo page's recording, and a short recording from each stage.
+
+## How this was built
+
+Amrit Rai directed AI coding agents that wrote the implementation, one stage at a time. Each stage had to pass the layer-by-layer comparison with PyTorch, and be measured, before the next one began. Each stage's prediction, result, and raw data are in `docs/`.
+
+## Credits and license
+
+- **GPT-2** is by OpenAI (Radford et al., 2019). Its weights are not redistributed here: `pnpm fetch-weights` downloads them from Hugging Face (`openai-community/gpt2`) and checks their SHA-256.
+- **The tokenizer** is [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer) (MIT), the one part of inference that is a library. It is tested against the Python tokenizer.
+- **The reference** is PyTorch and Hugging Face Transformers, run locally by `pnpm reference`.
+- **The music in the video** is "First Light Particles" by Yoiyami, CC0 1.0: [docs/video/MUSIC-LICENSE.txt](docs/video/MUSIC-LICENSE.txt).
+- **Tooling:** Vite, TypeScript, Vitest, and playwright-core driving the installed Chrome.
+
+The code and documents in this repository are under the [MIT license](LICENSE), copyright 2026 Amrit Rai.
